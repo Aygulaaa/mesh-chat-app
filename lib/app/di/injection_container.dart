@@ -1,0 +1,215 @@
+import 'package:flutter/services.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:get_it/get_it.dart';
+import 'package:path_provider/path_provider.dart';
+
+import '../../core/background/background_service.dart';
+import '../../core/crypto/crypto_service.dart';
+import '../../core/database/app_database.dart';
+import '../../core/lifecycle/app_visibility.dart';
+import '../../core/mesh/mesh_node.dart';
+import '../../core/mesh/transport/ble/ble_mesh_transport.dart';
+import '../../core/mesh/transport/mesh_transport.dart';
+import '../../core/notifications/notification_service.dart';
+import '../../core/permissions/permission_service.dart';
+import '../../core/power/mesh_power_controller.dart';
+import '../../core/storage/media_store.dart';
+import '../../features/chat/data/datasources/attachment_local_data_source.dart';
+import '../../features/chat/data/datasources/chat_mesh_data_source.dart';
+import '../../features/chat/data/datasources/message_local_data_source.dart';
+import '../../features/chat/data/device/media_picker_impl.dart';
+import '../../features/chat/data/device/voice_recorder_impl.dart';
+import '../../features/chat/data/media/media_processor.dart';
+import '../../features/chat/data/repositories/chat_repository_impl.dart';
+import '../../features/chat/data/transfer/file_transfer_manager.dart';
+import '../../features/chat/domain/repositories/chat_repository.dart';
+import '../../features/chat/domain/services/device_media.dart';
+import '../../features/chat/domain/usecases/chat_usecases.dart';
+import '../../features/chat/presentation/cubit/chat_cubit.dart';
+import '../../features/chat/presentation/cubit/chat_list_cubit.dart';
+import '../../features/contacts/data/datasources/contact_local_data_source.dart';
+import '../../features/contacts/data/datasources/peer_discovery_data_source.dart';
+import '../../features/contacts/data/repositories/contact_repository_impl.dart';
+import '../../features/contacts/domain/repositories/contact_repository.dart';
+import '../../features/contacts/domain/usecases/contact_usecases.dart';
+import '../../features/contacts/presentation/cubit/contacts_cubit.dart';
+import '../../features/identity/data/datasources/identity_local_data_source.dart';
+import '../../features/identity/data/repositories/identity_repository_impl.dart';
+import '../../features/identity/domain/repositories/identity_repository.dart';
+import '../../features/identity/domain/usecases/identity_usecases.dart';
+import '../../features/identity/presentation/cubit/identity_cubit.dart';
+import '../../features/mesh/data/repositories/mesh_repository_impl.dart';
+import '../../features/mesh/domain/repositories/mesh_repository.dart';
+import '../../features/mesh/domain/usecases/mesh_usecases.dart';
+import '../../features/mesh/presentation/cubit/mesh_cubit.dart';
+import '../../features/stickers/data/repositories/sticker_repository_impl.dart';
+import '../../features/stickers/domain/repositories/sticker_repository.dart';
+import '../../features/stickers/domain/usecases/sticker_usecases.dart';
+import '../../features/stickers/presentation/cubit/stickers_cubit.dart';
+import '../notifications/message_notifier.dart';
+
+/// Service locator. This is the **composition root**: the only place that
+/// knows which concrete class implements which interface. To swap BLE for
+/// another radio, change one line here.
+final GetIt sl = GetIt.instance;
+
+Future<void> initDependencies() async {
+  // ---------------------------------------------------------------- core
+  final mediaStore = MediaStore(await getApplicationDocumentsDirectory());
+  await mediaStore.ensureDirs();
+  sl
+    ..registerLazySingleton<CryptoService>(CryptoService.new)
+    ..registerLazySingleton<PermissionService>(PermissionService.new)
+    ..registerSingleton<AppVisibility>(AppVisibility())
+    ..registerLazySingleton<BackgroundService>(BackgroundService.new)
+    ..registerLazySingleton<NotificationService>(NotificationService.new)
+    ..registerLazySingleton<MeshTransport>(BleMeshTransport.new)
+    ..registerLazySingleton<MeshNode>(
+      () => MeshNode(transport: sl<MeshTransport>()),
+    )
+    ..registerLazySingleton(
+      () => MeshPowerController(
+        node: sl(),
+        visibility: sl(),
+        background: sl(),
+      ),
+    )
+    ..registerSingleton<MediaStore>(mediaStore);
+  sl.registerSingleton<AppDatabase>(await AppDatabase.open());
+
+  // ------------------------------------------------------------ identity
+  sl
+    ..registerLazySingleton(
+      () => IdentityLocalDataSource(const FlutterSecureStorage()),
+    )
+    ..registerLazySingleton<IdentityRepository>(
+      () => IdentityRepositoryImpl(local: sl(), crypto: sl()),
+    )
+    ..registerLazySingleton(() => GetIdentity(sl()))
+    ..registerLazySingleton(() => CreateIdentity(sl()))
+    ..registerLazySingleton(() => GetContactCard(sl()))
+    ..registerFactory(
+      () => IdentityCubit(getIdentity: sl(), createIdentity: sl()),
+    );
+
+  // ------------------------------------------------------------ contacts
+  sl
+    ..registerLazySingleton(() => ContactLocalDataSource(sl()))
+    ..registerLazySingleton(
+      () => PeerDiscoveryDataSource(node: sl(), crypto: sl()),
+    )
+    // Repositories that listen to the mesh are created eagerly (below) so
+    // no packet is missed.
+    ..registerLazySingleton<ContactRepository>(
+      () => ContactRepositoryImpl(local: sl(), discovery: sl(), crypto: sl()),
+    )
+    ..registerLazySingleton(() => WatchContacts(sl()))
+    ..registerLazySingleton(() => GetContact(sl()))
+    ..registerLazySingleton(() => AddContactFromQr(sl()))
+    ..registerFactory(
+      () => ContactsCubit(watchContacts: sl(), addContactFromQr: sl()),
+    );
+
+  // ------------------------------------------------------------ stickers
+  sl
+    ..registerLazySingleton<StickerRepository>(
+      () => StickerRepositoryImpl(bundle: rootBundle, store: sl()),
+    )
+    ..registerLazySingleton(() => GetStickerPacks(sl()))
+    ..registerLazySingleton(() => ImportCustomSticker(sl()))
+    ..registerLazySingleton(() => DeleteCustomSticker(sl()))
+    ..registerFactory(
+      () => StickersCubit(
+        getPacks: sl(),
+        importSticker: sl(),
+        deleteSticker: sl(),
+      ),
+    );
+
+  // ---------------------------------------------------------------- chat
+  sl
+    ..registerLazySingleton(() => MessageLocalDataSource(sl()))
+    ..registerLazySingleton(() => AttachmentLocalDataSource(sl()))
+    ..registerLazySingleton(() => ChatMeshDataSource(node: sl(), crypto: sl()))
+    ..registerLazySingleton(() => MediaProcessor(sl()))
+    ..registerLazySingleton<MediaPicker>(MediaPickerImpl.new)
+    ..registerFactory<VoiceRecorder>(VoiceRecorderImpl.new)
+    ..registerLazySingleton(
+      () => FileTransferManager(
+        remote: sl(),
+        attachments: sl(),
+        store: sl(),
+        contacts: sl(),
+      ),
+    )
+    ..registerLazySingleton<ChatRepository>(
+      () => ChatRepositoryImpl(
+        local: sl(),
+        attachments: sl(),
+        remote: sl(),
+        contacts: sl(),
+        transfers: sl(),
+        media: sl(),
+        store: sl(),
+      ),
+    )
+    ..registerLazySingleton(() => WatchConversation(sl()))
+    ..registerLazySingleton(() => WatchConversationSummaries(sl()))
+    ..registerLazySingleton(() => WatchIncomingMessages(sl()))
+    ..registerLazySingleton(() => MarkConversationRead(sl()))
+    ..registerLazySingleton(() => SendTextMessage(sl()))
+    ..registerLazySingleton(() => SendSticker(sl()))
+    ..registerLazySingleton(() => SendAttachment(sl()))
+    ..registerFactory(() => ChatListCubit(watchSummaries: sl()))
+    ..registerFactoryParam<ChatCubit, String, void>(
+      (contactId, _) => ChatCubit(
+        contactId: contactId,
+        watchConversation: sl(),
+        watchContacts: sl(),
+        sendText: sl(),
+        sendSticker: sl(),
+        sendAttachment: sl(),
+        markRead: sl(),
+        picker: sl(),
+        recorder: sl(),
+        visibility: sl(),
+      ),
+    )
+    ..registerLazySingleton(
+      () => MessageNotifier(
+        watchIncoming: sl(),
+        getContact: sl(),
+        visibility: sl(),
+        notifications: sl(),
+      ),
+    );
+
+  // ---------------------------------------------------------------- mesh
+  sl
+    ..registerLazySingleton<MeshRepository>(
+      () => MeshRepositoryImpl(
+        node: sl(),
+        permissions: sl(),
+        identity: sl(),
+        crypto: sl(),
+        background: sl(),
+      ),
+    )
+    ..registerLazySingleton(() => StartMesh(sl()))
+    ..registerLazySingleton(() => StopMesh(sl()))
+    ..registerLazySingleton(() => WatchMeshStatus(sl()))
+    ..registerFactory(
+      () => MeshCubit(startMesh: sl(), stopMesh: sl(), watchStatus: sl()),
+    );
+
+  // Eagerly create the listeners on the mesh inbox, and resume transfers
+  // that were in flight when the app was closed.
+  sl<ContactRepository>();
+  sl<ChatRepository>();
+  await sl<FileTransferManager>().init();
+
+  // Notifications for new messages, and battery management.
+  await sl<NotificationService>().init();
+  sl<MessageNotifier>().start();
+  sl<MeshPowerController>().start();
+}

@@ -1,0 +1,15 @@
+include: package:flutter_lints/flutter.yaml
+
+analyzer:
+  exclude:
+    # Vendored third-party plugin (keeps its own style).
+    - packages/**
+
+linter:
+  rules:
+    # We spell out `_field = param` in constructors with named parameters;
+    # it is more explicit for readers new to Dart 3.12 private named params.
+    prefer_initializing_formals: false
+    prefer_const_constructors: true
+    prefer_final_locals: true
+    avoid_print: true

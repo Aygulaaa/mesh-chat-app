@@ -1,0 +1,29 @@
+PODS:
+  - ble_peripheral (0.0.1):
+    - Flutter
+    - FlutterMacOS
+  - Flutter (1.0.0)
+  - video_compress (0.3.0):
+    - Flutter
+
+DEPENDENCIES:
+  - ble_peripheral (from `.symlinks/plugins/ble_peripheral/darwin`)
+  - Flutter (from `Flutter`)
+  - video_compress (from `.symlinks/plugins/video_compress/ios`)
+
+EXTERNAL SOURCES:
+  ble_peripheral:
+    :path: ".symlinks/plugins/ble_peripheral/darwin"
+  Flutter:
+    :path: Flutter
+  video_compress:
+    :path: ".symlinks/plugins/video_compress/ios"
+
+SPEC CHECKSUMS:
+  ble_peripheral: 1d6cb378caaef61cd39410652a4de1a68dfba4f2
+  Flutter: cabc95a1d2626b1b06e7179b784ebcf0c0cde467
+  video_compress: f2133a07762889d67f0711ac831faa26f956980e
+
+PODFILE CHECKSUM: 53a6aebc29ccee84c41f92f409fc20cd4ca011f1
+
+COCOAPODS: 1.16.2

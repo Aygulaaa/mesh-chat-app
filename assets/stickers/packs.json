@@ -1,0 +1,666 @@
+{
+ "version": 1,
+ "packs": [
+  {
+   "id": "blobs",
+   "title": "Blobs",
+   "format": "svg",
+   "author": "Blobmoji contributors",
+   "license": "Apache-2.0",
+   "stickers": [
+    {
+     "id": "1f970",
+     "emoji": "🥰",
+     "asset": "assets/stickers/blobs/1f970.svg"
+    },
+    {
+     "id": "1f60d",
+     "emoji": "😍",
+     "asset": "assets/stickers/blobs/1f60d.svg"
+    },
+    {
+     "id": "1f618",
+     "emoji": "😘",
+     "asset": "assets/stickers/blobs/1f618.svg"
+    },
+    {
+     "id": "1f602",
+     "emoji": "😂",
+     "asset": "assets/stickers/blobs/1f602.svg"
+    },
+    {
+     "id": "1f923",
+     "emoji": "🤣",
+     "asset": "assets/stickers/blobs/1f923.svg"
+    },
+    {
+     "id": "1f60a",
+     "emoji": "😊",
+     "asset": "assets/stickers/blobs/1f60a.svg"
+    },
+    {
+     "id": "1f97a",
+     "emoji": "🥺",
+     "asset": "assets/stickers/blobs/1f97a.svg"
+    },
+    {
+     "id": "1f62d",
+     "emoji": "😭",
+     "asset": "assets/stickers/blobs/1f62d.svg"
+    },
+    {
+     "id": "1f914",
+     "emoji": "🤔",
+     "asset": "assets/stickers/blobs/1f914.svg"
+    },
+    {
+     "id": "1f634",
+     "emoji": "😴",
+     "asset": "assets/stickers/blobs/1f634.svg"
+    },
+    {
+     "id": "1f973",
+     "emoji": "🥳",
+     "asset": "assets/stickers/blobs/1f973.svg"
+    },
+    {
+     "id": "1f60e",
+     "emoji": "😎",
+     "asset": "assets/stickers/blobs/1f60e.svg"
+    },
+    {
+     "id": "1f917",
+     "emoji": "🤗",
+     "asset": "assets/stickers/blobs/1f917.svg"
+    },
+    {
+     "id": "1f644",
+     "emoji": "🙄",
+     "asset": "assets/stickers/blobs/1f644.svg"
+    },
+    {
+     "id": "1f631",
+     "emoji": "😱",
+     "asset": "assets/stickers/blobs/1f631.svg"
+    },
+    {
+     "id": "1f621",
+     "emoji": "😡",
+     "asset": "assets/stickers/blobs/1f621.svg"
+    },
+    {
+     "id": "1f61c",
+     "emoji": "😜",
+     "asset": "assets/stickers/blobs/1f61c.svg"
+    },
+    {
+     "id": "1f607",
+     "emoji": "😇",
+     "asset": "assets/stickers/blobs/1f607.svg"
+    },
+    {
+     "id": "1f92f",
+     "emoji": "🤯",
+     "asset": "assets/stickers/blobs/1f92f.svg"
+    },
+    {
+     "id": "1f633",
+     "emoji": "😳",
+     "asset": "assets/stickers/blobs/1f633.svg"
+    },
+    {
+     "id": "1f60b",
+     "emoji": "😋",
+     "asset": "assets/stickers/blobs/1f60b.svg"
+    },
+    {
+     "id": "1f913",
+     "emoji": "🤓",
+     "asset": "assets/stickers/blobs/1f913.svg"
+    },
+    {
+     "id": "1f643",
+     "emoji": "🙃",
+     "asset": "assets/stickers/blobs/1f643.svg"
+    },
+    {
+     "id": "1f92d",
+     "emoji": "🤭",
+     "asset": "assets/stickers/blobs/1f92d.svg"
+    },
+    {
+     "id": "1f92b",
+     "emoji": "🤫",
+     "asset": "assets/stickers/blobs/1f92b.svg"
+    },
+    {
+     "id": "1f971",
+     "emoji": "🥱",
+     "asset": "assets/stickers/blobs/1f971.svg"
+    },
+    {
+     "id": "1f63b",
+     "emoji": "😻",
+     "asset": "assets/stickers/blobs/1f63b.svg"
+    },
+    {
+     "id": "1f639",
+     "emoji": "😹",
+     "asset": "assets/stickers/blobs/1f639.svg"
+    },
+    {
+     "id": "1f63a",
+     "emoji": "😺",
+     "asset": "assets/stickers/blobs/1f63a.svg"
+    },
+    {
+     "id": "1f640",
+     "emoji": "🙀",
+     "asset": "assets/stickers/blobs/1f640.svg"
+    },
+    {
+     "id": "1f63f",
+     "emoji": "😿",
+     "asset": "assets/stickers/blobs/1f63f.svg"
+    },
+    {
+     "id": "1f47b",
+     "emoji": "👻",
+     "asset": "assets/stickers/blobs/1f47b.svg"
+    },
+    {
+     "id": "1f496",
+     "emoji": "💖",
+     "asset": "assets/stickers/blobs/1f496.svg"
+    }
+   ]
+  },
+  {
+   "id": "mood",
+   "title": "Mood",
+   "format": "png",
+   "author": "Microsoft Fluent Emoji",
+   "license": "MIT",
+   "stickers": [
+    {
+     "id": "smiling_face_with_hearts",
+     "emoji": "🥰",
+     "asset": "assets/stickers/mood/smiling_face_with_hearts.png"
+    },
+    {
+     "id": "face_blowing_a_kiss",
+     "emoji": "😘",
+     "asset": "assets/stickers/mood/face_blowing_a_kiss.png"
+    },
+    {
+     "id": "face_with_tears_of_joy",
+     "emoji": "😂",
+     "asset": "assets/stickers/mood/face_with_tears_of_joy.png"
+    },
+    {
+     "id": "rolling_on_the_floor_laughing",
+     "emoji": "🤣",
+     "asset": "assets/stickers/mood/rolling_on_the_floor_laughing.png"
+    },
+    {
+     "id": "grinning_squinting_face",
+     "emoji": "😆",
+     "asset": "assets/stickers/mood/grinning_squinting_face.png"
+    },
+    {
+     "id": "smiling_face_with_sunglasses",
+     "emoji": "😎",
+     "asset": "assets/stickers/mood/smiling_face_with_sunglasses.png"
+    },
+    {
+     "id": "star_struck",
+     "emoji": "🤩",
+     "asset": "assets/stickers/mood/star_struck.png"
+    },
+    {
+     "id": "partying_face",
+     "emoji": "🥳",
+     "asset": "assets/stickers/mood/partying_face.png"
+    },
+    {
+     "id": "hugging_face",
+     "emoji": "🤗",
+     "asset": "assets/stickers/mood/hugging_face.png"
+    },
+    {
+     "id": "pleading_face",
+     "emoji": "🥺",
+     "asset": "assets/stickers/mood/pleading_face.png"
+    },
+    {
+     "id": "face_holding_back_tears",
+     "emoji": "🥹",
+     "asset": "assets/stickers/mood/face_holding_back_tears.png"
+    },
+    {
+     "id": "loudly_crying_face",
+     "emoji": "😭",
+     "asset": "assets/stickers/mood/loudly_crying_face.png"
+    },
+    {
+     "id": "thinking_face",
+     "emoji": "🤔",
+     "asset": "assets/stickers/mood/thinking_face.png"
+    },
+    {
+     "id": "face_with_rolling_eyes",
+     "emoji": "🙄",
+     "asset": "assets/stickers/mood/face_with_rolling_eyes.png"
+    },
+    {
+     "id": "sleeping_face",
+     "emoji": "😴",
+     "asset": "assets/stickers/mood/sleeping_face.png"
+    },
+    {
+     "id": "yawning_face",
+     "emoji": "🥱",
+     "asset": "assets/stickers/mood/yawning_face.png"
+    },
+    {
+     "id": "zany_face",
+     "emoji": "🤪",
+     "asset": "assets/stickers/mood/zany_face.png"
+    },
+    {
+     "id": "winking_face",
+     "emoji": "😉",
+     "asset": "assets/stickers/mood/winking_face.png"
+    },
+    {
+     "id": "smiling_face_with_halo",
+     "emoji": "😇",
+     "asset": "assets/stickers/mood/smiling_face_with_halo.png"
+    },
+    {
+     "id": "face_with_hand_over_mouth",
+     "emoji": "🤭",
+     "asset": "assets/stickers/mood/face_with_hand_over_mouth.png"
+    },
+    {
+     "id": "shushing_face",
+     "emoji": "🤫",
+     "asset": "assets/stickers/mood/shushing_face.png"
+    },
+    {
+     "id": "exploding_head",
+     "emoji": "🤯",
+     "asset": "assets/stickers/mood/exploding_head.png"
+    },
+    {
+     "id": "face_screaming_in_fear",
+     "emoji": "😱",
+     "asset": "assets/stickers/mood/face_screaming_in_fear.png"
+    },
+    {
+     "id": "nerd_face",
+     "emoji": "🤓",
+     "asset": "assets/stickers/mood/nerd_face.png"
+    },
+    {
+     "id": "melting_face",
+     "emoji": "🫠",
+     "asset": "assets/stickers/mood/melting_face.png"
+    },
+    {
+     "id": "saluting_face",
+     "emoji": "🫡",
+     "asset": "assets/stickers/mood/saluting_face.png"
+    },
+    {
+     "id": "hot_face",
+     "emoji": "🥵",
+     "asset": "assets/stickers/mood/hot_face.png"
+    },
+    {
+     "id": "cold_face",
+     "emoji": "🥶",
+     "asset": "assets/stickers/mood/cold_face.png"
+    },
+    {
+     "id": "upside_down_face",
+     "emoji": "🙃",
+     "asset": "assets/stickers/mood/upside_down_face.png"
+    },
+    {
+     "id": "woozy_face",
+     "emoji": "🥴",
+     "asset": "assets/stickers/mood/woozy_face.png"
+    }
+   ]
+  },
+  {
+   "id": "animals",
+   "title": "Cute animals",
+   "format": "png",
+   "author": "Microsoft Fluent Emoji",
+   "license": "MIT",
+   "stickers": [
+    {
+     "id": "cat_face",
+     "emoji": "🐱",
+     "asset": "assets/stickers/animals/cat_face.png"
+    },
+    {
+     "id": "cat_with_tears_of_joy",
+     "emoji": "😹",
+     "asset": "assets/stickers/animals/cat_with_tears_of_joy.png"
+    },
+    {
+     "id": "dog_face",
+     "emoji": "🐶",
+     "asset": "assets/stickers/animals/dog_face.png"
+    },
+    {
+     "id": "bear",
+     "emoji": "🐻",
+     "asset": "assets/stickers/animals/bear.png"
+    },
+    {
+     "id": "panda",
+     "emoji": "🐼",
+     "asset": "assets/stickers/animals/panda.png"
+    },
+    {
+     "id": "koala",
+     "emoji": "🐨",
+     "asset": "assets/stickers/animals/koala.png"
+    },
+    {
+     "id": "rabbit_face",
+     "emoji": "🐰",
+     "asset": "assets/stickers/animals/rabbit_face.png"
+    },
+    {
+     "id": "hamster",
+     "emoji": "🐹",
+     "asset": "assets/stickers/animals/hamster.png"
+    },
+    {
+     "id": "mouse_face",
+     "emoji": "🐭",
+     "asset": "assets/stickers/animals/mouse_face.png"
+    },
+    {
+     "id": "fox",
+     "emoji": "🦊",
+     "asset": "assets/stickers/animals/fox.png"
+    },
+    {
+     "id": "tiger_face",
+     "emoji": "🐯",
+     "asset": "assets/stickers/animals/tiger_face.png"
+    },
+    {
+     "id": "lion",
+     "emoji": "🦁",
+     "asset": "assets/stickers/animals/lion.png"
+    },
+    {
+     "id": "pig_face",
+     "emoji": "🐷",
+     "asset": "assets/stickers/animals/pig_face.png"
+    },
+    {
+     "id": "cow_face",
+     "emoji": "🐮",
+     "asset": "assets/stickers/animals/cow_face.png"
+    },
+    {
+     "id": "monkey_face",
+     "emoji": "🐵",
+     "asset": "assets/stickers/animals/monkey_face.png"
+    },
+    {
+     "id": "frog",
+     "emoji": "🐸",
+     "asset": "assets/stickers/animals/frog.png"
+    },
+    {
+     "id": "penguin",
+     "emoji": "🐧",
+     "asset": "assets/stickers/animals/penguin.png"
+    },
+    {
+     "id": "baby_chick",
+     "emoji": "🐤",
+     "asset": "assets/stickers/animals/baby_chick.png"
+    },
+    {
+     "id": "hatching_chick",
+     "emoji": "🐣",
+     "asset": "assets/stickers/animals/hatching_chick.png"
+    },
+    {
+     "id": "duck",
+     "emoji": "🦆",
+     "asset": "assets/stickers/animals/duck.png"
+    },
+    {
+     "id": "owl",
+     "emoji": "🦉",
+     "asset": "assets/stickers/animals/owl.png"
+    },
+    {
+     "id": "unicorn",
+     "emoji": "🦄",
+     "asset": "assets/stickers/animals/unicorn.png"
+    },
+    {
+     "id": "hedgehog",
+     "emoji": "🦔",
+     "asset": "assets/stickers/animals/hedgehog.png"
+    },
+    {
+     "id": "otter",
+     "emoji": "🦦",
+     "asset": "assets/stickers/animals/otter.png"
+    },
+    {
+     "id": "sloth",
+     "emoji": "🦥",
+     "asset": "assets/stickers/animals/sloth.png"
+    },
+    {
+     "id": "seal",
+     "emoji": "🦭",
+     "asset": "assets/stickers/animals/seal.png"
+    },
+    {
+     "id": "turtle",
+     "emoji": "🐢",
+     "asset": "assets/stickers/animals/turtle.png"
+    },
+    {
+     "id": "octopus",
+     "emoji": "🐙",
+     "asset": "assets/stickers/animals/octopus.png"
+    },
+    {
+     "id": "whale",
+     "emoji": "🐳",
+     "asset": "assets/stickers/animals/whale.png"
+    },
+    {
+     "id": "dolphin",
+     "emoji": "🐬",
+     "asset": "assets/stickers/animals/dolphin.png"
+    }
+   ]
+  },
+  {
+   "id": "vibes",
+   "title": "Vibes",
+   "format": "png",
+   "author": "Microsoft Fluent Emoji",
+   "license": "MIT",
+   "stickers": [
+    {
+     "id": "red_heart",
+     "emoji": "❤️",
+     "asset": "assets/stickers/vibes/red_heart.png"
+    },
+    {
+     "id": "sparkling_heart",
+     "emoji": "💖",
+     "asset": "assets/stickers/vibes/sparkling_heart.png"
+    },
+    {
+     "id": "two_hearts",
+     "emoji": "💕",
+     "asset": "assets/stickers/vibes/two_hearts.png"
+    },
+    {
+     "id": "heart_on_fire",
+     "emoji": "❤️‍🔥",
+     "asset": "assets/stickers/vibes/heart_on_fire.png"
+    },
+    {
+     "id": "fire",
+     "emoji": "🔥",
+     "asset": "assets/stickers/vibes/fire.png"
+    },
+    {
+     "id": "sparkles",
+     "emoji": "✨",
+     "asset": "assets/stickers/vibes/sparkles.png"
+    },
+    {
+     "id": "party_popper",
+     "emoji": "🎉",
+     "asset": "assets/stickers/vibes/party_popper.png"
+    },
+    {
+     "id": "birthday_cake",
+     "emoji": "🎂",
+     "asset": "assets/stickers/vibes/birthday_cake.png"
+    },
+    {
+     "id": "wrapped_gift",
+     "emoji": "🎁",
+     "asset": "assets/stickers/vibes/wrapped_gift.png"
+    },
+    {
+     "id": "balloon",
+     "emoji": "🎈",
+     "asset": "assets/stickers/vibes/balloon.png"
+    },
+    {
+     "id": "hundred_points",
+     "emoji": "💯",
+     "asset": "assets/stickers/vibes/hundred_points.png"
+    },
+    {
+     "id": "thumbs_up",
+     "emoji": "👍",
+     "asset": "assets/stickers/vibes/thumbs_up.png"
+    },
+    {
+     "id": "clapping_hands",
+     "emoji": "👏",
+     "asset": "assets/stickers/vibes/clapping_hands.png"
+    },
+    {
+     "id": "folded_hands",
+     "emoji": "🙏",
+     "asset": "assets/stickers/vibes/folded_hands.png"
+    },
+    {
+     "id": "waving_hand",
+     "emoji": "👋",
+     "asset": "assets/stickers/vibes/waving_hand.png"
+    },
+    {
+     "id": "victory_hand",
+     "emoji": "✌️",
+     "asset": "assets/stickers/vibes/victory_hand.png"
+    },
+    {
+     "id": "flexed_biceps",
+     "emoji": "💪",
+     "asset": "assets/stickers/vibes/flexed_biceps.png"
+    },
+    {
+     "id": "rocket",
+     "emoji": "🚀",
+     "asset": "assets/stickers/vibes/rocket.png"
+    },
+    {
+     "id": "glowing_star",
+     "emoji": "🌟",
+     "asset": "assets/stickers/vibes/glowing_star.png"
+    },
+    {
+     "id": "rainbow",
+     "emoji": "🌈",
+     "asset": "assets/stickers/vibes/rainbow.png"
+    },
+    {
+     "id": "cherry_blossom",
+     "emoji": "🌸",
+     "asset": "assets/stickers/vibes/cherry_blossom.png"
+    },
+    {
+     "id": "bouquet",
+     "emoji": "💐",
+     "asset": "assets/stickers/vibes/bouquet.png"
+    },
+    {
+     "id": "hot_beverage",
+     "emoji": "☕",
+     "asset": "assets/stickers/vibes/hot_beverage.png"
+    },
+    {
+     "id": "pizza",
+     "emoji": "🍕",
+     "asset": "assets/stickers/vibes/pizza.png"
+    },
+    {
+     "id": "doughnut",
+     "emoji": "🍩",
+     "asset": "assets/stickers/vibes/doughnut.png"
+    },
+    {
+     "id": "crown",
+     "emoji": "👑",
+     "asset": "assets/stickers/vibes/crown.png"
+    },
+    {
+     "id": "trophy",
+     "emoji": "🏆",
+     "asset": "assets/stickers/vibes/trophy.png"
+    },
+    {
+     "id": "gem_stone",
+     "emoji": "💎",
+     "asset": "assets/stickers/vibes/gem_stone.png"
+    },
+    {
+     "id": "ghost",
+     "emoji": "👻",
+     "asset": "assets/stickers/vibes/ghost.png"
+    },
+    {
+     "id": "alien",
+     "emoji": "👽",
+     "asset": "assets/stickers/vibes/alien.png"
+    },
+    {
+     "id": "robot",
+     "emoji": "🤖",
+     "asset": "assets/stickers/vibes/robot.png"
+    },
+    {
+     "id": "pile_of_poo",
+     "emoji": "💩",
+     "asset": "assets/stickers/vibes/pile_of_poo.png"
+    }
+   ]
+  }
+ ]
+}
