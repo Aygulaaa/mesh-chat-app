@@ -25,7 +25,7 @@ sections 3–8 describe the design per phase, section 9 the commit sequence.
 | Tests | `test/helpers/fake_network.dart`: `FakeRadio` / `FakeTransport` simulate multi-hop and lossy links with real `MeshNode`s. | The Phase 5 multi-node failover test can run real `MeshNode` + `MeshRouter` + crypto in memory; only the LLM is faked. |
 | Device info | `device_info_plus` 13.3 already exposes `physicalRamSize`, `freeDiskSize` (Android). | RAM / storage checks without new packages. Battery needs `battery_plus`, mobile-data warning needs `connectivity_plus`. |
 | Android | `minSdk = flutter.minSdkVersion` = **24**. | Conflicts with the AI engine (§2, Q2). |
-| Knowledge files | **No `knowledge/` folder in the repo.** | Please add your Markdown files; I'll use one small non-medical sample doc for tests only. |
+| Knowledge files | 4 docs + README added to `assets/knowledge/` (all `language: en`). | Ingestor skips `README.md` and files without front matter. Questions in RU/TR/TK rely on EmbeddingGemma's cross-lingual retrieval; translated files (`*.ru.md`, …) will improve recall — the threshold is calibrated per language in the eval set. |
 
 ## 2. Contradictions with the spec — decisions
 

@@ -92,6 +92,9 @@ flutter:
     - assets/stickers/animals/
     - assets/stickers/vibes/
     - assets/fonts/OFL.txt
+    # On-device AI knowledge base: every .md here is indexed (README.md and
+    # files without front matter are skipped). No code change needed.
+    - assets/knowledge/
 
   fonts:
     - family: PlusJakartaSans
