@@ -1,6 +1,10 @@
 # Offline AI — Implementation Plan
 
-Status: **decisions recorded (incl. privacy §0), waiting for plan approval** · Branch: `feature/offline-ai` · Baseline: `flutter analyze` clean, 36/36 tests pass (Flutter 3.44.4, Dart ^3.12.2).
+Status: **implemented (phases 1–5)** · Branch: `feature/offline-ai` · Flutter 3.47.9 (FVM) · `flutter analyze` clean, 118 tests pass
+(baseline before this work: 36 tests on Flutter 3.44.4).
+Still open, needs real phones: benchmark numbers, GIFs, threshold calibration with EmbeddingGemma, checking plugin
+registration on an API < 30 device, and `flutter build ios --no-codesign` (README §11).
+Verified 2026-12-01: `flutter build apk --release` succeeds and `tool/check_release_permissions.sh` reports no `INTERNET` permission.
 
 This plan adapts the spec to what is actually in this repository. Section 1 lists what I found,
 section 2 lists **where the spec and the codebase disagree** (decisions needed before coding),
