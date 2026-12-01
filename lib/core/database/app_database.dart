@@ -18,8 +18,10 @@ class AppDatabase {
   static const messagesTable = 'messages';
   static const attachmentsTable = 'attachments';
   static const readReceiptsTable = 'read_receipts';
+  static const aiMessagesTable = 'ai_messages';
+  static const aiMetricsTable = 'ai_metrics';
 
-  static const int schemaVersion = 3;
+  static const int schemaVersion = 4;
 
   /// Emits the table name after every write to it.
   Stream<String> get changes => _changes.stream;
@@ -35,10 +37,12 @@ class AppDatabase {
         await _createV1(db);
         await _migrateToV2(db);
         await _migrateToV3(db);
+        await _migrateToV4(db);
       },
       onUpgrade: (db, oldVersion, newVersion) async {
         if (oldVersion < 2) await _migrateToV2(db);
         if (oldVersion < 3) await _migrateToV3(db);
+        if (oldVersion < 4) await _migrateToV4(db);
       },
     );
     return AppDatabase._(db);
@@ -149,6 +153,48 @@ class AppDatabase {
         contact_id  TEXT NOT NULL,
         wire        BLOB NOT NULL,
         created_at  INTEGER NOT NULL
+      )
+    ''');
+  }
+
+  /// v4: on-device AI. Both tables only ever hold data from this phone:
+  /// the AI Assistant conversation (never shared) and performance metrics
+  /// (sizes and timings, no question or answer text). Unused while AI is off.
+  static Future<void> _migrateToV4(Database db) async {
+    await db.execute('''
+      CREATE TABLE $aiMessagesTable (
+        id           TEXT PRIMARY KEY,
+        role         INTEGER NOT NULL,
+        body         TEXT NOT NULL,
+        created_at   INTEGER NOT NULL,
+        status       INTEGER NOT NULL,
+        sources      TEXT,
+        from_kb      INTEGER NOT NULL DEFAULT 0,
+        emergency    INTEGER NOT NULL DEFAULT 0,
+        dose_warning INTEGER NOT NULL DEFAULT 0,
+        served_by    TEXT,
+        notice       TEXT,
+        error        TEXT
+      )
+    ''');
+    await db.execute('''
+      CREATE TABLE $aiMetricsTable (
+        id            INTEGER PRIMARY KEY AUTOINCREMENT,
+        at            INTEGER NOT NULL,
+        kind          INTEGER NOT NULL,
+        model         TEXT NOT NULL,
+        hops          INTEGER NOT NULL,
+        load_ms       INTEGER NOT NULL,
+        queue_ms      INTEGER NOT NULL,
+        ttft_ms       INTEGER NOT NULL,
+        total_ms      INTEGER NOT NULL,
+        output_tokens INTEGER NOT NULL,
+        failovers     INTEGER NOT NULL,
+        battery       INTEGER,
+        charging      INTEGER NOT NULL,
+        ok            INTEGER NOT NULL,
+        run           TEXT,
+        note          TEXT NOT NULL
       )
     ''');
   }

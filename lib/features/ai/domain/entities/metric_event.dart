@@ -58,6 +58,24 @@ class MetricEvent extends Equatable {
   /// Short machine-readable reason (e.g. failover cause). No user content.
   final String note;
 
+  MetricEvent withRun(String run) => MetricEvent(
+        at: at,
+        kind: kind,
+        modelId: modelId,
+        hops: hops,
+        loadMs: loadMs,
+        queueMs: queueMs,
+        ttftMs: ttftMs,
+        totalMs: totalMs,
+        outputTokens: outputTokens,
+        failovers: failovers,
+        batteryPercent: batteryPercent,
+        charging: charging,
+        ok: ok,
+        benchmarkRun: run,
+        note: note,
+      );
+
   /// Generation speed. Uses the whole answer time minus time to first token.
   double get tokensPerSecond {
     final genMs = totalMs - ttftMs;
