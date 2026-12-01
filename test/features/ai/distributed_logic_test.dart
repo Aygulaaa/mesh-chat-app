@@ -22,6 +22,7 @@ ProviderCapability provider(
   bool canRetrieve = false,
   DateTime? seenAt,
   int adSeq = 1,
+  String contentHash = '',
 }) =>
     ProviderCapability(
       nodeId: id,
@@ -33,7 +34,7 @@ ProviderCapability provider(
       accepting: accepting,
       queueLength: queue,
       queueCapacity: capacity,
-      contentHash: '',
+      contentHash: contentHash,
       canRetrieve: canRetrieve,
       hops: hops,
       adSeq: adSeq,

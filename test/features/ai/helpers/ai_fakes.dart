@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:mesh_chat_app/features/ai/data/mesh/provider_service.dart';
 import 'package:mesh_chat_app/features/ai/domain/entities/ai_model_spec.dart';
 import 'package:mesh_chat_app/features/ai/domain/entities/inference.dart';
@@ -113,3 +115,91 @@ class FakeKnowledge implements KnowledgeAccess {
 }
 
 AiModelSpec testModel() => ModelCatalog.gemma3;
+
+/// Deterministic "embedding": hashed bag of word stems (lower-case,
+/// letters only, stop words dropped, first 5 letters kept), L2-normalised.
+/// Good enough to check that retrieval wiring finds the obviously right
+/// section.
+class FakeEmbedder implements Embedder {
+  int documents = 0;
+  int queries = 0;
+
+  static const _stop = {
+    'the', 'and', 'for', 'you', 'your', 'with', 'how', 'should', 'use', 'not', 'are', 'can',
+    'this', 'that', 'from', 'into', 'out', 'any', 'all', 'has', 'have', 'its', 'but', 'what',
+    'when', 'then', 'them', 'they', 'there', 'their', 'who', 'was', 'were', 'will', 'about',
+  };
+
+  @override
+  String get modelId => 'fake-embedder';
+
+  @override
+  int get dimension => 2048;
+
+  List<double> _vec(String text) {
+    final v = List<double>.filled(dimension, 0);
+    for (final w in text.toLowerCase().split(RegExp(r'[^\p{L}]+', unicode: true))) {
+      if (w.length < 3 || _stop.contains(w)) continue;
+      final stem = w.length > 5 ? w.substring(0, 5) : w;
+      v[stem.hashCode % dimension] += 1;
+    }
+    final norm = v.fold<double>(0, (s, x) => s + x * x);
+    if (norm == 0) return v;
+    final n = math.sqrt(norm);
+    return [for (final x in v) x / n];
+  }
+
+  @override
+  Future<List<double>> embedDocument(String text) async {
+    documents++;
+    return _vec(text);
+  }
+
+  @override
+  Future<List<double>> embedQuery(String text) async {
+    queries++;
+    return _vec(text);
+  }
+
+  @override
+  Future<void> close() async {}
+}
+
+/// Brute-force cosine store (vectors are normalised, so dot product).
+class InMemoryVectorStore implements VectorStore {
+  final Map<String, List<double>> _v = {};
+  String? profile;
+
+  @override
+  Future<void> open({required String profileId, required int dimension}) async {
+    if (profile != null && profile != profileId) _v.clear();
+    profile = profileId;
+  }
+
+  @override
+  Future<void> add({required String id, required List<double> vector, required String content}) async =>
+      _v[id] = vector;
+
+  @override
+  Future<List<VectorHit>> search(List<double> vector, {required int topK, required double threshold}) async {
+    final hits = <VectorHit>[];
+    _v.forEach((id, x) {
+      var dot = 0.0;
+      for (var i = 0; i < x.length; i++) {
+        dot += x[i] * vector[i];
+      }
+      if (dot >= threshold) hits.add(VectorHit(id, dot));
+    });
+    hits.sort((a, b) => b.similarity.compareTo(a.similarity));
+    return hits.take(topK).toList();
+  }
+
+  @override
+  Future<void> clear() async => _v.clear();
+
+  @override
+  Future<int> count() async => _v.length;
+
+  @override
+  Future<void> close() async {}
+}

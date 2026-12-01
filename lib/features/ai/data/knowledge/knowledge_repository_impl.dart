@@ -27,7 +27,9 @@ class KnowledgeRepositoryImpl implements KnowledgeRepository, KnowledgeAccess {
     required Future<Embedder?> Function() embedder,
     required SharedPreferencesAsync prefs,
     MarkdownChunker chunker = const MarkdownChunker(),
+    double similarityThreshold = AiConstants.similarityThreshold,
   })  : _bundle = bundle,
+        _threshold = similarityThreshold,
         _store = store,
         _embedder = embedder,
         _prefs = prefs,
@@ -38,6 +40,10 @@ class KnowledgeRepositoryImpl implements KnowledgeRepository, KnowledgeAccess {
   final Future<Embedder?> Function() _embedder;
   final SharedPreferencesAsync _prefs;
   final MarkdownChunker _chunker;
+
+  /// Minimum cosine similarity for a chunk to count as relevant. Calibrated
+  /// for the shipped embedder; injectable so tests can use a simpler one.
+  final double _threshold;
 
   static const _indexKey = 'ai.kbIndexKey';
 
@@ -169,7 +175,7 @@ class KnowledgeRepositoryImpl implements KnowledgeRepository, KnowledgeAccess {
     final hits = await _store.search(
       v,
       topK: AiConstants.retrievalTopK,
-      threshold: AiConstants.similarityThreshold,
+      threshold: _threshold,
     );
     return [
       for (final h in hits)
