@@ -77,6 +77,7 @@ class AssistantMessage extends Equatable {
     String? servedBy,
     String? notice,
     String? error,
+    bool clearNotice = false,
   }) =>
       AssistantMessage(
         id: id,
@@ -89,7 +90,7 @@ class AssistantMessage extends Equatable {
         emergency: emergency ?? this.emergency,
         doseWarning: doseWarning ?? this.doseWarning,
         servedBy: servedBy ?? this.servedBy,
-        notice: notice ?? this.notice,
+        notice: clearNotice ? null : (notice ?? this.notice),
         error: error ?? this.error,
       );
 
