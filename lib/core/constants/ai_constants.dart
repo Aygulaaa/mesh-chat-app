@@ -50,9 +50,10 @@ abstract final class AiConstants {
   /// Chunks retrieved per question.
   static const int retrievalTopK = 4;
 
-  /// Minimum cosine similarity for a chunk to count as relevant. Calibrated
-  /// with the retrieval eval set (test/features/ai/retrieval_eval_test.dart
-  /// documents the procedure); tune per language if needed.
+  /// Minimum cosine similarity for a chunk to count as relevant, for
+  /// EmbeddingGemma. Starting value: re-calibrate on a real phone with the
+  /// "Retrieval test" on the Metrics & benchmark screen (procedure in
+  /// README §11), per language if needed.
   static const double similarityThreshold = 0.35;
 
   // ---------------------------------------------------------------------------

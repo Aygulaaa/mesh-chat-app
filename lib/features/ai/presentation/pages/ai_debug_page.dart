@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -180,30 +181,34 @@ class _AiDebugPageState extends State<AiDebugPage> {
                   title: Text(r.chunk.label),
                   trailing: Text(r.similarity.toStringAsFixed(3), style: mono),
                 ),
-              const SectionTitle('Debug: mesh topology'),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
-                child: Text(
-                  'To measure 1/2/3 hops on one desk, untick neighbours so the phones form a line '
-                  '(A–B–C–D). Applies to this phone only and resets on restart.',
-                  style: TextStyle(fontSize: 12.5, color: context.palette.subtle),
-                ),
-              ),
-              for (final id in s.linkedPeers)
-                CheckboxListTile(
-                  dense: true,
-                  title: Text(id, style: mono),
-                  value: s.allowlist == null || s.allowlist!.contains(id),
-                  onChanged: (_) => cubit.toggleAllowed(id),
-                ),
-              if (s.allowlist != null)
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    child: TextButton(onPressed: cubit.resetTopology, child: const Text('Use all neighbours again')),
+              // Benchmark tooling only: in a release build, unticking a
+              // neighbour would quietly cut this phone off from the mesh.
+              if (!kReleaseMode) ...[
+                const SectionTitle('Debug: mesh topology'),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: Text(
+                    'To measure 1/2/3 hops on one desk, untick neighbours so the phones form a line '
+                    '(A–B–C–D). Applies to this phone only and resets on restart.',
+                    style: TextStyle(fontSize: 12.5, color: context.palette.subtle),
                   ),
                 ),
+                for (final id in s.linkedPeers)
+                  CheckboxListTile(
+                    dense: true,
+                    title: Text(id, style: mono),
+                    value: s.allowlist == null || s.allowlist!.contains(id),
+                    onChanged: (_) => cubit.toggleAllowed(id),
+                  ),
+                if (s.allowlist != null)
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      child: TextButton(onPressed: cubit.resetTopology, child: const Text('Use all neighbours again')),
+                    ),
+                  ),
+              ],
             ],
           ),
         );
