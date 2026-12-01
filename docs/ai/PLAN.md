@@ -1,10 +1,37 @@
 # Offline AI — Implementation Plan
 
-Status: **decisions recorded, waiting for plan approval** · Branch: `feature/offline-ai` · Baseline: `flutter analyze` clean, 36/36 tests pass (Flutter 3.44.4, Dart ^3.12.2).
+Status: **decisions recorded (incl. privacy §0), waiting for plan approval** · Branch: `feature/offline-ai` · Baseline: `flutter analyze` clean, 36/36 tests pass (Flutter 3.44.4, Dart ^3.12.2).
 
 This plan adapts the spec to what is actually in this repository. Section 1 lists what I found,
 section 2 lists **where the spec and the codebase disagree** (decisions needed before coding),
 sections 3–8 describe the design per phase, section 9 the commit sequence.
+
+---
+
+## 0. Privacy invariants (non-negotiable, enforced by tests)
+
+**There is no AI server.** Inference runs on this phone, or (Phase 4, opt-in) on a nearby phone the user
+explicitly confirms, over the encrypted mesh. Nothing goes to Google, Hugging Face, or any cloud.
+
+1. **Chat history never leaves the device for AI purposes** — not to the internet, not to a mesh provider.
+   "What did I miss?" and smart replies are **local-only**: without a local model these features are hidden;
+   they are never delegated to a nearby phone.
+2. **The mesh request cannot carry chat data by construction.** `RemoteInferenceClient` accepts only an
+   `AssistantQuestion` = the text the user typed in the Assistant screen + knowledge-base chunk references.
+   No assistant history, no chat messages, no contact names. The AI feature's `data/mesh/` code must not import
+   anything from `features/chat/`.
+3. **Providers keep nothing.** Remote questions/answers are never written to disk or logs on the provider;
+   metrics store only sizes and timings. No `debugPrint` of prompts or answers anywhere (local or remote).
+4. **Internet is used only to download model files** (HTTP GET from the configured URL, on an explicit tap).
+   Static scan of `flutter_edge_ai` 2.8.0 / `_litertlm` 1.22.1 / `_rag` 1.3.0 / `_sqlite` 2.3.0 (Dart/Kotlin/Swift
+   sources): only GET requests (size probe, manifest, download) to huggingface.co; no analytics, telemetry or
+   upload code. Native LiteRT binaries were not inspected.
+   Note: the **release build has no `INTERNET` permission today** (only the debug manifest has it), so the OS
+   itself currently guarantees nothing can be uploaded. See §2 Q7.
+
+**Enforcement:** unit tests assert that catch-up and smart replies make zero calls to the mesh client; a
+source-scan test fails if `lib/features/ai/data/mesh/**` imports `features/chat`; codec tests assert the
+`REQUEST` wire format has no field for history; a test asserts provider-side jobs are not persisted.
 
 ---
 
@@ -37,8 +64,9 @@ sections 3–8 describe the design per phase, section 9 the commit sequence.
 | 2 | **A** — upgrade Flutter to 3.47.x (own commit) and use `flutter_edge_ai_sqlite`, behind a `VectorStore` interface. |
 | 3 | **A** — keep minSdk 24; `tools:overrideLibrary` + runtime gate (API ≥ 30, arm64) for local AI; older phones can use mesh AI. |
 | 4 | "What did I miss?" for **1:1 chats**. |
-| 5 | Hugging Face **token field in AI settings** (secure storage), `--dart-define` fallback; URLs configurable. |
+| 5 | ~~HF token field~~ → superseded by #7: no token in the app. The user signs in to Hugging Face **in the browser** to download gated models. |
 | 6 | Relay AI packets by default (`relayAiTraffic` constant). |
+| 7 | **No `INTERNET` permission in release builds.** Models are imported from a file the user downloaded in a browser. See §0 and §4. |
 
 Details of each option:
 
@@ -118,8 +146,11 @@ lib/features/ai/
 ## 4. Phase 1 — Local assistant
 
 **Dependencies:** `flutter_edge_ai`, `flutter_edge_ai_litertlm`, `shared_preferences`, `connectivity_plus`,
-`battery_plus`, `yaml` (front matter, Phase 3). Android: INTERNET permission in the main manifest (needed for
-the model download in release builds), minSdk per §2 Q3. iOS: increased-memory-limit entitlements; keep
+`battery_plus`, `yaml` (front matter, Phase 3). (`connectivity_plus` dropped: no in-app download.)
+Android: **no `INTERNET` permission** — add `<uses-permission android:name="android.permission.INTERNET"
+tools:node="remove"/>` to the main manifest, because plugins (e.g. `background_downloader`, pulled in by
+`flutter_edge_ai`) can merge it in. A build check (`tool/check_permissions.sh`, run on the release APK with
+`aapt dump permissions`) fails if `INTERNET` shows up. minSdk per §2 Q3. iOS: increased-memory-limit entitlements; keep
 `platform :ios, '15.0'`; verify `flutter build ios --no-codesign`.
 
 **Model manager** (`AiModelSpec` catalog in `ai_constants.dart`, all `.litertlm`):
@@ -132,9 +163,15 @@ the model download in release builds), minSdk per §2 Q3. iOS: increased-memory-
 | `gemma3n-e2b` | ~3.0 GB | strong phones | yes |
 | `embeddinggemma2-270m` | ~165 MB + 71 MB cache | Phase 3 embeddings | no |
 
-- Download: `installModel(...).fromNetwork(url).withProgress(...).withCancelToken(...)`; states
-  `notInstalled → downloading(p) → installed | failed(retry)`; delete via `uninstallModel`.
-- Before download: free disk ≥ size × 1.3, otherwise block; on cellular → confirmation dialog.
+- **Get the model:** the settings screen shows each model's size, its download page/URL (copy button) and short
+  instructions ("open in your browser, sign in to Hugging Face, accept the Gemma license, download").
+- **Import:** "Import model file" → `file_picker` → copy into the app's private `models/` folder with progress and
+  cancel → verify file size and SHA-256 against the catalog entry (wrong or corrupted file → clear error + retry)
+  → `installModel(...).fromFile(path)`. States `notInstalled → importing(p) → verifying → installed |
+  failed(retry)`; delete via `uninstallModel` + remove the file.
+- Before import: free disk ≥ size × 1.3, otherwise block. (The mobile-data warning is not needed: the app
+  downloads nothing.)
+- The same flow imports the EmbeddingGemma file for Phase 3.
 - Device probe: RAM < 3 GB or API < 30 → "Use AI from nearby devices" (Phase 4); RAM < 4 GB → suggest 270M.
 
 **Assistant screen:** separate entry in the home app bar (only when AI is on). Streaming tokens, stop, clear history,
