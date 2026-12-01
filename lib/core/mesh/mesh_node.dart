@@ -52,6 +52,11 @@ class MeshNode {
   Uint8List? _announcePayload;
 
   final Map<String, Neighbor> _neighbors = {};
+
+  /// Debug: links to peers outside [_allowlist] are kept by the radio but
+  /// ignored by the mesh (see [setDebugNeighborAllowlist]).
+  final Map<String, Neighbor> _suppressed = {};
+  Set<String>? _allowlist;
   final _inbox = StreamController<MeshPacket>.broadcast();
   final _neighborJoined = StreamController<Neighbor>.broadcast();
   final _status = StreamController<MeshNodeStatus>.broadcast();
@@ -156,6 +161,7 @@ class MeshNode {
     _subs.clear();
     await _transport.stop();
     _neighbors.clear();
+    _suppressed.clear();
     _emitStatus();
   }
 
@@ -231,10 +237,44 @@ class MeshNode {
 
   // ---------------------------------------------------------------------------
 
+  /// **Debug / benchmarks only.** Only neighbours in [nodeIds] are used;
+  /// `null` restores normal behaviour. Lets a row of phones on one desk
+  /// behave like a line (A–B–C–D) to measure 1/2/3-hop latency. Not
+  /// persisted: a restart clears it.
+  void setDebugNeighborAllowlist(Set<String>? nodeIds) {
+    _allowlist = nodeIds;
+    for (final n in _neighbors.values.toList()) {
+      if (!_allowed(n.nodeIdHex)) {
+        _neighbors.remove(n.linkId);
+        _router?.onNeighborDown(n.linkId);
+        _suppressed[n.linkId] = n;
+      }
+    }
+    for (final n in _suppressed.values.toList()) {
+      if (_allowed(n.nodeIdHex)) {
+        _suppressed.remove(n.linkId);
+        _onLinkEvent(LinkUp(n.linkId, peerNodeIdHex: n.nodeIdHex));
+      }
+    }
+    _emitStatus();
+  }
+
+  Set<String>? get debugNeighborAllowlist => _allowlist;
+
+  /// Every peer with a radio link, including suppressed ones (debug UI).
+  List<String> get debugAllLinkedPeers =>
+      {..._neighbors.values, ..._suppressed.values}.map((n) => n.nodeIdHex).toSet().toList();
+
+  bool _allowed(String nodeHex) => _allowlist == null || _allowlist!.contains(nodeHex);
+
   void _onLinkEvent(LinkEvent e) {
     switch (e) {
       case LinkUp(:final linkId, :final peerNodeIdHex):
         final n = Neighbor(linkId: linkId, nodeIdHex: peerNodeIdHex);
+        if (!_allowed(peerNodeIdHex)) {
+          _suppressed[linkId] = n;
+          return;
+        }
         _neighbors[linkId] = n;
         debugPrint('[mesh] neighbour up $peerNodeIdHex via $linkId');
         _neighborJoined.add(n);
@@ -259,6 +299,7 @@ class MeshNode {
           }());
         }
       case LinkDown(:final linkId):
+        _suppressed.remove(linkId);
         _neighbors.remove(linkId);
         _reassembler.clearLink(linkId);
         _router?.onNeighborDown(linkId);
