@@ -1,4 +1,12 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <!-- ===== Privacy: no internet, ever (release) =====
+         The app works offline and never uploads anything; AI models are
+         imported from a file. Plugins could merge INTERNET in, so it is
+         removed explicitly. (The debug manifest re-adds it for `flutter run`.)
+         tool/check_release_permissions.sh verifies the built APK. -->
+    <uses-permission android:name="android.permission.INTERNET" tools:node="remove" />
+
     <!-- ===== Bluetooth LE mesh ===== -->
     <!-- Android 11 and below -->
     <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
