@@ -16,5 +16,22 @@ import UserNotifications
 
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
+
+    // Emergency numbers in the AI assistant: open the phone app with the
+    // number (the user still confirms the call).
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "MeshDial") {
+      let channel = FlutterMethodChannel(name: "meshchat/dial", binaryMessenger: registrar.messenger())
+      channel.setMethodCallHandler { call, result in
+        guard call.method == "dial",
+              let args = call.arguments as? [String: Any],
+              let number = args["number"] as? String,
+              number.range(of: "^[0-9+*#]{1,15}$", options: .regularExpression) != nil,
+              let url = URL(string: "tel://\(number)") else {
+          result(FlutterMethodNotImplemented)
+          return
+        }
+        UIApplication.shared.open(url) { ok in result(ok) }
+      }
+    }
   }
 }

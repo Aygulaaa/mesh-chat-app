@@ -1,6 +1,8 @@
 package com.example.mesh_chat_app
 
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import android.os.PowerManager
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.embedding.engine.dart.DartExecutor
@@ -41,6 +43,30 @@ object MeshEngine {
 
         // Wi-Fi/Bluetooth Classic links (Android ↔ Android).
         NearbyMeshChannel(app, messenger)
+
+        // Emergency numbers in the AI assistant: open the dialer with the
+        // number filled in. ACTION_DIAL needs no CALL_PHONE permission and
+        // never places the call by itself.
+        MethodChannel(messenger, "meshchat/dial").setMethodCallHandler { call, result ->
+            if (call.method != "dial") {
+                result.notImplemented()
+                return@setMethodCallHandler
+            }
+            val number = call.argument<String>("number") ?: ""
+            if (!number.matches(Regex("[0-9+*#]{1,15}"))) {
+                result.error("ARG", "Not a phone number", null)
+                return@setMethodCallHandler
+            }
+            try {
+                app.startActivity(
+                    Intent(Intent.ACTION_DIAL, Uri.parse("tel:$number"))
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                )
+                result.success(true)
+            } catch (ex: Exception) {
+                result.success(false) // no dialer (tablet)
+            }
+        }
 
         // Background relaying + battery.
         MethodChannel(messenger, "meshchat/background").setMethodCallHandler { call, result ->
