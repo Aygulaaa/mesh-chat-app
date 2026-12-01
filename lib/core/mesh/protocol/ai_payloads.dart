@@ -26,8 +26,11 @@ int _u64Lo(int v) => v & 0xFFFFFFFF;
 /// ```
 /// capVer(1) flags(1) publicKey(32) modelId(str8) maxContext(u16)
 /// battery(u8, 255 = unknown) queueLength(u8) queueCapacity(u8)
-/// kbHash(8) adSeq(u32)
+/// kbHash(8) adSeq(u32) [ttlSeconds(u16)]
 /// ```
+/// `ttlSeconds` (appended later, optional): how long this ad stays valid.
+/// A provider in the background advertises less often and says so, so its
+/// entry doesn't expire between two ads.
 /// flags: bit0 charging · bit1 accepting requests · bit2 can retrieve
 /// (has an embedding index of its knowledge base).
 ///
@@ -47,6 +50,7 @@ class AiCapsPayload {
     required this.kbHash,
     required this.canRetrieve,
     required this.adSeq,
+    this.ttlSeconds = 0,
   });
 
   static const int version = 1;
@@ -78,6 +82,9 @@ class AiCapsPayload {
   /// Monotonic per sender: older ads that arrive late are ignored.
   final int adSeq;
 
+  /// Validity of this ad in seconds (0 = not given: use the default).
+  final int ttlSeconds;
+
   Uint8List encode() {
     final w = ByteWriter()
       ..u8(version)
@@ -91,7 +98,8 @@ class AiCapsPayload {
       ..u8(queueLength.clamp(0, 255))
       ..u8(queueCapacity.clamp(0, 255))
       ..raw(_fixedHash(kbHash))
-      ..u32(adSeq);
+      ..u32(adSeq)
+      ..u16(ttlSeconds.clamp(0, 0xFFFF));
     return w.toBytes();
   }
 
@@ -109,6 +117,7 @@ class AiCapsPayload {
       final queueCapacity = r.u8();
       final kbHash = r.raw(kbHashLength);
       final adSeq = r.u32();
+      final ttl = r.remaining >= 2 ? r.u16() : 0;
       return AiCapsPayload(
         publicKey: publicKey,
         modelId: modelId,
@@ -121,6 +130,7 @@ class AiCapsPayload {
         kbHash: kbHash,
         canRetrieve: flags & _flagKb != 0,
         adSeq: adSeq,
+        ttlSeconds: ttl,
       );
     } on FormatException {
       return null;

@@ -103,9 +103,14 @@ class SmartRepliesState extends Equatable {
 /// Suggests replies when the last message in the chat is from the other
 /// person. Debounced, cached per message, cancelled when it goes stale.
 class SmartRepliesCubit extends Cubit<SmartRepliesState> {
-  SmartRepliesCubit(this._service) : super(const SmartRepliesState());
+  SmartRepliesCubit(this._service, {Future<bool> Function()? allowed})
+      : _allowed = allowed ?? (() async => true),
+        super(const SmartRepliesState());
 
   final ChatAssistService _service;
+
+  /// Battery gate, checked right before generating.
+  final Future<bool> Function() _allowed;
   Timer? _debounce;
   String? _pendingKey;
 
@@ -119,6 +124,7 @@ class SmartRepliesCubit extends Cubit<SmartRepliesState> {
     _reset();
     _pendingKey = lastKey;
     _debounce = Timer(AiConstants.smartReplyDebounce, () async {
+      if (!await _allowed() || _pendingKey != lastKey) return;
       try {
         final replies = await _service.suggestReplies(lines);
         if (!isClosed && _pendingKey == lastKey) {

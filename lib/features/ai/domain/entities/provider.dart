@@ -21,6 +21,7 @@ class ProviderCapability extends Equatable {
     required this.seenAt,
     this.name,
     this.isVerifiedContact = false,
+    this.validFor = const Duration(seconds: 75),
   });
 
   final String nodeId;
@@ -46,6 +47,9 @@ class ProviderCapability extends Equatable {
 
   /// Contact name, if we know this phone.
   final String? name;
+
+  /// How long this entry stays valid without a fresh ad (from the ad).
+  final Duration validFor;
 
   /// It is a contact whose key was confirmed by scanning their QR code
   /// (shown before a question is sent to it).
@@ -73,6 +77,7 @@ class ProviderCapability extends Equatable {
         seenAt: seenAt,
         name: n,
         isVerifiedContact: n != null && verified,
+        validFor: validFor,
       );
 
   @override

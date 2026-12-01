@@ -70,6 +70,7 @@ class ProviderService {
     required KnowledgeAccess knowledge,
     required DeviceProbe device,
     Duration Function()? capsInterval,
+    void Function()? onWorking,
     void Function(MetricEvent event)? onMetric,
     DateTime Function()? clock,
     PromptBuilder prompts = const PromptBuilder(),
@@ -79,6 +80,7 @@ class ProviderService {
         _knowledge = knowledge,
         _device = device,
         _capsInterval = capsInterval ?? (() => AiConstants.capsInterval),
+        _onWorking = onWorking,
         _onMetric = onMetric,
         _now = clock ?? DateTime.now,
         _prompts = prompts,
@@ -91,6 +93,10 @@ class ProviderService {
   final KnowledgeAccess _knowledge;
   final DeviceProbe _device;
   final Duration Function() _capsInterval;
+
+  /// Called while generating for someone (each chunk sent): the app keeps
+  /// the CPU awake meanwhile if it is in the background.
+  final void Function()? _onWorking;
   final void Function(MetricEvent event)? _onMetric;
   final DateTime Function() _now;
   final PromptBuilder _prompts;
@@ -108,6 +114,11 @@ class ProviderService {
   BatteryInfo _battery = const BatteryInfo(percent: null, charging: false);
 
   bool get isRunning => _running;
+
+  /// Below [AiConstants.minProviderBattery] % and not charging: this phone
+  /// stops taking work so sharing never drains it flat.
+  bool get lowBattery =>
+      !_battery.charging && (_battery.percent ?? 100) < AiConstants.minProviderBattery;
 
   /// Mesh jobs waiting or running (for the UI / metrics).
   int get activeJobs => _jobs.values.where((j) => j.active).length;
@@ -181,6 +192,7 @@ class ProviderService {
     final unixSeconds = _now().millisecondsSinceEpoch ~/ 1000;
     _adSeq = (unixSeconds > _adSeq ? unixSeconds : _adSeq + 1) & 0xFFFFFFFF;
     final meshPending = _scheduler.pendingWith(JobPriority.mesh);
+    final interval = _capsInterval();
     await _port.sendCaps(AiCapsPayload(
       publicKey: _port.myPublicKey,
       modelId: spec.id,
@@ -188,12 +200,13 @@ class ProviderService {
       batteryPercent: _battery.percent,
       isCharging: _battery.charging,
       accepting: accepting ??
-          (_running && meshPending < AiConstants.providerQueueCapacity),
+          (_running && !lowBattery && meshPending < AiConstants.providerQueueCapacity),
       queueLength: _scheduler.pendingCount + (_scheduler.isBusy ? 1 : 0),
       queueCapacity: AiConstants.providerQueueCapacity,
       kbHash: _hashBytes(_knowledge.contentHash),
       canRetrieve: _knowledge.canRetrieve,
       adSeq: _adSeq,
+      ttlSeconds: (interval.inSeconds * AiConstants.capsLifetimeFactor).round(),
     ));
   }
 
@@ -271,6 +284,7 @@ class ProviderService {
     final inference = _scheduler.submit(built.prompt, priority: JobPriority.mesh);
     job.inference = inference;
     job.batcher = TokenBatcher(onFlush: (text) {
+      _onWorking?.call();
       final seq = job.log.length;
       job.log.add(text);
       _sendTo(job, AiChunk(seq: seq, text: text));
@@ -283,6 +297,7 @@ class ProviderService {
       switch (e) {
         case GenerationStarted():
           job.state = _JobState.running;
+          _onWorking?.call();
         case GenerationDelta(:final text):
           job.batcher?.add(text);
         case GenerationDone(:final stats):
@@ -346,6 +361,9 @@ class ProviderService {
     }
     if (m.hops > r.hopLimit) {
       return const AiErrorMsg(code: AiErrorCode.hopLimit, message: 'Too many hops');
+    }
+    if (lowBattery) {
+      return const AiErrorMsg(code: AiErrorCode.busy, message: 'Battery low');
     }
     if (r.prompt.trim().isEmpty) {
       return const AiErrorMsg(code: AiErrorCode.badRequest, message: 'Empty question');

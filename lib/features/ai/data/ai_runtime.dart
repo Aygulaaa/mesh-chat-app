@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import '../../../core/constants/ai_constants.dart';
 import '../../../core/utils/serial_queue.dart';
 import '../../contacts/domain/entities/contact.dart';
 import '../domain/entities/ai_model_spec.dart';
@@ -42,7 +43,10 @@ class AiRuntime implements NearbyAiRepository {
     required ProviderService provider,
     required RemoteInferenceClient client,
     required Stream<List<Contact>> contacts,
-  })  : _settings = settings,
+    Stream<bool>? foreground,
+    bool Function()? isForeground,
+  })  : _foregroundChanges = foreground ?? const Stream.empty(),
+        _isForeground = isForeground ?? (() => true), _settings = settings,
         _models = models,
         _device = device,
         _bootstrap = bootstrap,
@@ -67,6 +71,9 @@ class AiRuntime implements NearbyAiRepository {
   final ProviderService _provider;
   final RemoteInferenceClient _client;
   final Stream<List<Contact>> _contacts;
+  final Stream<bool> _foregroundChanges;
+  final bool Function() _isForeground;
+  Timer? _idleTimer;
 
   final _queue = SerialQueue();
   final List<StreamSubscription<dynamic>> _subs = [];
@@ -92,6 +99,14 @@ class AiRuntime implements NearbyAiRepository {
     _subs
       ..add(_settings.watch().listen((_) => _reconcileSoon()))
       ..add(_models.watchStates().listen((_) => _reconcileSoon()))
+      ..add(_scheduler.changes.listen((_) => _scheduleIdleUnload()))
+      ..add(_foregroundChanges.listen((fg) {
+        // Off screen: suggestions are pointless, and the model should not
+        // sit in memory (Android kills big background apps, which would
+        // also stop the mesh relay).
+        if (!fg) unawaited(_scheduler.cancelPriority(JobPriority.background, 'App in background'));
+        _scheduleIdleUnload();
+      }))
       ..add(_contacts.listen((list) {
         _contactsById = {for (final c in list) c.id: c};
         for (final p in _table.live) {
@@ -219,7 +234,34 @@ class AiRuntime implements NearbyAiRepository {
     yield* _table.changes;
   }
 
+  // ---------------------------------------------------------------- battery
+
+  /// Smart replies never load the model just for themselves: they run when
+  /// it is already in memory (the user used AI recently) or the phone is
+  /// charging — and never on a low battery.
+  Future<bool> smartRepliesAllowed() async {
+    final b = await _device.battery();
+    final low = !b.charging && (b.percent ?? 100) < AiConstants.minProviderBattery;
+    if (low || !_isForeground()) return false;
+    return _engine.loadedModelId != null || b.charging;
+  }
+
+  /// Frees the model after a quiet period: [AiConstants.modelIdleUnload] on
+  /// screen, [AiConstants.modelIdleUnloadBackground] in the background. A
+  /// phone that shares its AI keeps it loaded to answer quickly.
+  void _scheduleIdleUnload() {
+    _idleTimer?.cancel();
+    if (_engine.loadedModelId == null || _scheduler.isBusy || _scheduler.pendingCount > 0) return;
+    if (_provider.isRunning) return;
+    final wait = _isForeground() ? AiConstants.modelIdleUnload : AiConstants.modelIdleUnloadBackground;
+    _idleTimer = Timer(wait, () => unawaited(_queue.run(() async {
+          if (_scheduler.isBusy || _scheduler.pendingCount > 0 || _provider.isRunning) return;
+          await _engine.unload();
+        })));
+  }
+
   Future<void> dispose() async {
+    _idleTimer?.cancel();
     for (final s in _subs) {
       await s.cancel();
     }

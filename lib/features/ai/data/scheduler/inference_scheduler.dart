@@ -126,6 +126,16 @@ class InferenceScheduler {
     _notify();
   }
 
+  /// Cancels every queued or running job of [priority] (e.g. smart replies
+  /// when the app leaves the screen).
+  Future<void> cancelPriority(JobPriority priority, [String reason = 'Cancelled']) async {
+    for (final j in _queue.values.where((j) => j.priority == priority).toList()) {
+      await cancel(j, reason);
+    }
+    final r = _running;
+    if (r != null && r.priority == priority) await cancel(r, reason);
+  }
+
   /// Cancels everything (AI switched off, model deleted).
   Future<void> cancelAll([String reason = 'AI was switched off']) async {
     for (final j in _queue.values.toList()) {

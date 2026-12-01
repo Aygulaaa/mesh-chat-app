@@ -29,12 +29,15 @@ ProviderCapability capabilityFrom(
       seenAt: now,
       name: name,
       isVerifiedContact: name != null && verified,
+      validFor: c.payload.ttlSeconds > 0
+          ? Duration(seconds: c.payload.ttlSeconds.clamp(10, AiConstants.capsMaxTtl.inSeconds))
+          : AiConstants.capsTtl,
     );
 
 /// Providers heard recently (from AI_CAPS ads). Entries expire after
 /// [ttl] without a fresh ad.
 class CapabilityTable {
-  CapabilityTable({DateTime Function()? clock, this.ttl = AiConstants.capsTtl})
+  CapabilityTable({DateTime Function()? clock, this.ttl = AiConstants.capsMaxTtl})
       : _now = clock ?? DateTime.now;
 
   final DateTime Function() _now;
@@ -94,7 +97,12 @@ class CapabilityTable {
     return List.unmodifiable(_entries.values);
   }
 
-  bool _expired(ProviderCapability e) => _now().difference(e.seenAt) > ttl;
+  /// The ad's own lifetime, but never longer than this table's [ttl] cap
+  /// when one was given explicitly (tests) — see [AiConstants.capsMaxTtl].
+  bool _expired(ProviderCapability e) {
+    final life = e.validFor < ttl ? e.validFor : ttl;
+    return _now().difference(e.seenAt) > life;
+  }
 
   void _emit() {
     if (!_changes.isClosed) _changes.add(live);

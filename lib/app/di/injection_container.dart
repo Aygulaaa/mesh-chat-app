@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/services.dart';
@@ -299,6 +300,13 @@ Future<void> _initAi() async {
         capsInterval: () => sl<MeshNode>().powerProfile == PowerProfile.background
             ? AiConstants.capsBackgroundInterval
             : AiConstants.capsInterval,
+        // Screen off: hold a short wake lock only while generating for
+        // someone, so the answer isn't stalled by CPU sleep.
+        onWorking: () {
+          if (sl<MeshNode>().powerProfile == PowerProfile.background) {
+            unawaited(sl<BackgroundService>().keepAwake(AiConstants.providerWakeLock));
+          }
+        },
         onMetric: sl<MetricsSink>().call,
       ),
     )
@@ -316,6 +324,8 @@ Future<void> _initAi() async {
         provider: sl(),
         client: sl(),
         contacts: sl<ContactRepository>().watchContacts(),
+        foreground: sl<AppVisibility>().foregroundChanges,
+        isForeground: () => sl<AppVisibility>().isForeground,
       ),
     )
     ..registerLazySingleton<NearbyAiRepository>(() => sl<AiRuntime>())
@@ -355,7 +365,7 @@ Future<void> _initAi() async {
     )
     ..registerFactory(() => AssistantCubit(repository: sl()))
     ..registerFactory(() => CatchUpCubit(sl()))
-    ..registerFactory(() => SmartRepliesCubit(sl()))
+    ..registerFactory(() => SmartRepliesCubit(sl(), allowed: sl<AiRuntime>().smartRepliesAllowed))
     ..registerFactory(
       () => AiDebugCubit(metrics: sl(), benchmark: sl(), knowledge: sl(), node: sl()),
     );

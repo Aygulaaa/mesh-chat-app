@@ -67,15 +67,40 @@ abstract final class AiConstants {
   static const int recapMessages = 40;
 
   static const int smartReplyContextMessages = 6;
+
+  // ---------------------------------------------------------------------------
+  // Battery
+  // ---------------------------------------------------------------------------
+  /// Free the model's memory after this long without work (on screen)…
+  static const Duration modelIdleUnload = Duration(minutes: 3);
+
+  /// …or after this long once the app is in the background. A phone that
+  /// shares its AI keeps the model loaded.
+  static const Duration modelIdleUnloadBackground = Duration(seconds: 30);
+
+  /// Wake lock held while generating for someone in the background,
+  /// renewed with every chunk sent.
+  static const Duration providerWakeLock = Duration(seconds: 30);
   static const Duration smartReplyDebounce = Duration(milliseconds: 700);
 
   // ---------------------------------------------------------------------------
   // Distributed inference (Phase 4)
   // ---------------------------------------------------------------------------
-  /// Capability ads: how often, how far, how long they stay valid.
-  static const Duration capsInterval = Duration(seconds: 20);
-  static const Duration capsBackgroundInterval = Duration(seconds: 60);
+  /// Capability ads: how often, how far, how long they stay valid. Each ad
+  /// is a small broadcast flooded up to [capsPacketTtl] hops, so in the
+  /// background (screen off) it is sent 4× less often. Every ad states its
+  /// own lifetime ([capsLifetimeFactor] × interval) so requesters keep it
+  /// between two ads.
+  static const Duration capsInterval = Duration(seconds: 30);
+  static const Duration capsBackgroundInterval = Duration(minutes: 2);
+  static const double capsLifetimeFactor = 2.5;
+
+  /// For ads that don't state a lifetime (older versions).
   static const Duration capsTtl = Duration(seconds: 75);
+
+  /// Upper bound on any ad's lifetime: a provider that vanished is dropped
+  /// after this at the latest (timeouts and failover cover the gap).
+  static const Duration capsMaxTtl = Duration(minutes: 5);
   static const int capsPacketTtl = 3;
 
   /// Min gap between "something changed" ads (queue length, sharing off).
@@ -84,7 +109,8 @@ abstract final class AiConstants {
   /// Providers farther than this are not used (also the packet TTL).
   static const int defaultHopLimit = 3;
 
-  /// Never pick a provider below this battery level unless it is charging.
+  /// Never pick a provider below this battery level unless it is charging,
+  /// and a provider this low stops accepting work by itself.
   static const int minProviderBattery = 20;
 
   /// Provider side: one job runs, at most this many wait.
