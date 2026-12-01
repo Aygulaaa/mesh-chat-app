@@ -9,7 +9,7 @@ import '../../../stickers/presentation/widgets/sticker_picker.dart';
 import '../../domain/entities/chat_message.dart';
 import '../cubit/chat_cubit.dart';
 import '../widgets/chat_composer.dart';
-import '../widgets/chat_wallpaper.dart';
+import '../../../../core/ui/widgets/chat_wallpaper.dart';
 import '../widgets/message_bubble.dart';
 
 /// What optional add-ons (composed by the app layer, e.g. the AI feature)

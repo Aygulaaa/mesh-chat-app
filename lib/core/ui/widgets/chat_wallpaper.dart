@@ -2,7 +2,7 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
-import '../../../../core/ui/theme/app_theme.dart';
+import '../theme/app_theme.dart';
 
 /// Soft gradient with a faint doodle pattern of "mesh" nodes and hearts.
 /// Painted once and cached by a RepaintBoundary.
