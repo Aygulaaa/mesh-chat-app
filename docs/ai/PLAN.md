@@ -1,6 +1,6 @@
 # Offline AI — Implementation Plan
 
-Status: **draft, waiting for review** · Branch: `feature/offline-ai` · Baseline: `flutter analyze` clean, 36/36 tests pass (Flutter 3.44.4, Dart ^3.12.2).
+Status: **decisions recorded, waiting for plan approval** · Branch: `feature/offline-ai` · Baseline: `flutter analyze` clean, 36/36 tests pass (Flutter 3.44.4, Dart ^3.12.2).
 
 This plan adapts the spec to what is actually in this repository. Section 1 lists what I found,
 section 2 lists **where the spec and the codebase disagree** (decisions needed before coding),
@@ -27,7 +27,20 @@ sections 3–8 describe the design per phase, section 9 the commit sequence.
 | Android | `minSdk = flutter.minSdkVersion` = **24**. | Conflicts with the AI engine (§2, Q2). |
 | Knowledge files | **No `knowledge/` folder in the repo.** | Please add your Markdown files; I'll use one small non-medical sample doc for tests only. |
 
-## 2. Contradictions with the spec — decisions needed
+## 2. Contradictions with the spec — decisions
+
+**Decided (2026-12-01):**
+
+| # | Decision |
+|---|---|
+| 1 | Use `flutter_edge_ai` (successor of `flutter_gemma`). |
+| 2 | **A** — upgrade Flutter to 3.47.x (own commit) and use `flutter_edge_ai_sqlite`, behind a `VectorStore` interface. |
+| 3 | **A** — keep minSdk 24; `tools:overrideLibrary` + runtime gate (API ≥ 30, arm64) for local AI; older phones can use mesh AI. |
+| 4 | "What did I miss?" for **1:1 chats**. |
+| 5 | Hugging Face **token field in AI settings** (secure storage), `--dart-define` fallback; URLs configurable. |
+| 6 | Relay AI packets by default (`relayAiTraffic` constant). |
+
+Details of each option:
 
 1. **`flutter_gemma` is discontinued.** pub.dev: 1.11.4 (2026-10-05) is marked *discontinued, replaced by
    `flutter_edge_ai`*; fluttergemma.dev redirects to flutteredge.ai. Same author, same modular design, models carry
