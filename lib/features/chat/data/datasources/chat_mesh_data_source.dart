@@ -48,9 +48,16 @@ class ChatMeshDataSource {
   final MeshNode _node;
   final CryptoService _crypto;
 
-  /// Everything addressed to us except announces.
-  Stream<MeshPacket> get incoming =>
-      _node.inbox.where((p) => p.type != PacketType.announce);
+  /// Chat traffic addressed to us (no announces, no AI traffic).
+  Stream<MeshPacket> get incoming => _node.inbox.where((p) => _chatTypes.contains(p.type));
+
+  static const _chatTypes = {
+    PacketType.message,
+    PacketType.ack,
+    PacketType.chunk,
+    PacketType.chunkRequest,
+    PacketType.read,
+  };
 
   Stream<Neighbor> get neighborJoined => _node.neighborJoined;
 

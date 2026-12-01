@@ -82,6 +82,11 @@ abstract final class MeshConstants {
   /// A learned route ("node X is reachable via link L") is trusted this long.
   static const Duration routeTtl = Duration(minutes: 2);
 
+  /// Relay other people's AI traffic (capability ads, encrypted questions
+  /// and answers) even when this phone's own AI is off. Needed for
+  /// multi-hop distributed inference; the payloads are encrypted end to end.
+  static const bool relayAiTraffic = true;
+
   // ---------------------------------------------------------------------------
   // Timing
   // ---------------------------------------------------------------------------

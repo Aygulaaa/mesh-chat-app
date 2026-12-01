@@ -103,8 +103,8 @@ class MeshRouter {
     _seen.markIfNew(packet.packetIdHex);
     final targets = _selectTargets(packet, neighbors, excludeLink: null);
     // Our own file chunks are not buffered: we still have the file and the
-    // receiver asks for whatever it misses.
-    if (!packet.type.isBulk) {
+    // receiver asks for whatever it misses. Ephemeral traffic never is.
+    if (!packet.type.isBulk && !packet.type.isEphemeral) {
       _store(packet, alreadyHave: {localNodeHex, ...targets.nodes});
     }
     return RouteDecision(forward: packet, targetLinks: targets.links);
@@ -138,6 +138,10 @@ class MeshRouter {
     final deliver = forMe || packet.isBroadcast;
 
     if (forMe || packet.ttl <= 1) {
+      return RouteDecision(deliverLocally: deliver);
+    }
+    if (!MeshConstants.relayAiTraffic &&
+        (packet.type == PacketType.ai || packet.type == PacketType.aiCaps)) {
       return RouteDecision(deliverLocally: deliver);
     }
 
@@ -205,8 +209,8 @@ class MeshRouter {
           return (links: [n.linkId], nodes: {n.nodeIdHex});
         }
       }
-      // 2. Bulk traffic follows a learned route if there is one.
-      if (packet.type.isBulk) {
+      // 2. Bulk and AI traffic follow a learned route if there is one.
+      if (packet.type.isRouted) {
         final route = _routes[packet.recipientHex];
         if (route != null &&
             _now().difference(route.at) <= MeshConstants.routeTtl &&
@@ -232,8 +236,9 @@ class MeshRouter {
   }
 
   void _store(MeshPacket packet, {required Set<String> alreadyHave}) {
-    // Announcements are periodic and cheap to regenerate: do not buffer.
-    if (packet.type == PacketType.announce) return;
+    // Announcements, capability ads and AI streams are only useful now:
+    // do not buffer them for store-carry-forward.
+    if (packet.type.isEphemeral) return;
     if (packet.ttl <= 0) return;
     final entry = _BufferedPacket(packet, _now(), alreadyHave);
     final old = _buffer.remove(packet.packetIdHex);

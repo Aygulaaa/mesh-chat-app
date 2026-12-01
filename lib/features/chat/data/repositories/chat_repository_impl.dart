@@ -319,8 +319,8 @@ class ChatRepositoryImpl implements ChatRepository {
           await _transfers.onChunkRequest(packet);
         case PacketType.read:
           await _onReadReceipt(packet);
-        case PacketType.announce:
-          break;
+        case PacketType.announce || PacketType.aiCaps || PacketType.ai:
+          break; // not chat traffic (filtered out by the data source)
       }
     } catch (e, st) {
       debugPrint('[chat] failed to handle ${packet.type}: $e\n$st');

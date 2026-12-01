@@ -24,11 +24,30 @@ enum PacketType {
   /// End-to-end encrypted read receipt: "I have read these messages".
   /// ACKed like a message so it is delivered reliably. Older app versions
   /// don't know this code and simply drop it.
-  read(6);
+  read(6),
+
+  /// Public broadcast: "I share my on-device AI model" (model, load,
+  /// battery). See `AiCapsPayload`. Older app versions drop it.
+  aiCaps(7),
+
+  /// End-to-end encrypted distributed-inference traffic (request, streamed
+  /// answer, cancel, …). The kind is inside the ciphertext, so relays cannot
+  /// tell a question from an answer. See `AiEnvelope`.
+  ai(8);
 
   /// Bulk traffic: large volume, routed along learned paths when possible
   /// instead of being flooded to everyone.
   bool get isBulk => this == chunk || this == chunkRequest;
+
+  /// Follows a learned route when one is known (falls back to flooding).
+  /// AI answers stream several packets per second back to one requester:
+  /// flooding them would load every phone in range.
+  bool get isRouted => isBulk || this == ai;
+
+  /// Only useful right now: never kept in the store-carry-forward buffer
+  /// (an AI token stream replayed 20 minutes later is noise, and capability
+  /// ads are periodic like announces).
+  bool get isEphemeral => this == announce || this == aiCaps || this == ai;
 
   /// Packets the sender retransmits until it gets an ACK. A duplicate of one
   /// of these addressed to us means our ACK was lost, so it must reach the
