@@ -9,6 +9,8 @@ import '../../domain/entities/provider.dart';
 import '../../domain/model_catalog.dart';
 import '../cubit/ai_settings_cubit.dart';
 import '../widgets/ai_widgets.dart';
+import '../widgets/assistant_mark.dart';
+import '../widgets/settings_group.dart';
 
 class AiSettingsPage extends StatelessWidget {
   const AiSettingsPage({
@@ -32,351 +34,196 @@ class AiSettingsPage extends StatelessWidget {
       },
       builder: (context, state) {
         final cubit = context.read<AiSettingsCubit>();
+        final palette = context.palette;
         return Scaffold(
-          appBar: AppBar(title: const Text('AI assistant')),
+          appBar: AppBar(title: const Text('Assistant')),
           body: ListView(
-            padding: const EdgeInsets.only(bottom: 32),
+            padding: const EdgeInsets.only(top: 4, bottom: 32),
             children: [
-              _MasterSwitch(enabled: state.enabled, onChanged: cubit.setEnabled),
-              if (state.enabled) ...[
-                if (state.assistantAvailable)
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-                    child: GradientButton(
-                      label: 'Open the AI Assistant',
-                      icon: Icons.auto_awesome_rounded,
-                      onPressed: onOpenAssistant,
-                    ),
-                  ),
-                _DeviceCard(state: state),
-                if (state.canRunLocally) ...[
-                  const SectionTitle('AI model on this phone'),
-                  for (final m in ModelCatalog.languageModels)
-                    _ModelTile(
-                      spec: m,
-                      state: state.models[m.id] ?? const ModelNotInstalled(),
-                      selected: state.settings.languageModelId == m.id,
-                      suggested: state.suggested?.id == m.id,
-                      ramMb: state.device?.ramMb ?? 0,
-                      onSelect: () => cubit.selectModel(m),
-                    ),
-                  const SectionTitle('Offline knowledge base'),
-                  _ModelTile(
-                    spec: ModelCatalog.embeddingGemma,
-                    state: state.models[ModelCatalog.embeddingGemma.id] ?? const ModelNotInstalled(),
-                    selected: false,
-                    suggested: false,
-                    ramMb: state.device?.ramMb ?? 0,
-                  ),
-                  _KnowledgeTile(knowledge: state.knowledge, onTap: onOpenKnowledge),
-                  const SectionTitle('In chats'),
-                  SwitchListTile(
-                    secondary: const Icon(Icons.quickreply_rounded),
-                    title: const Text('Smart replies'),
-                    subtitle: const Text('Three suggested replies above the message box. Runs on this phone only.'),
-                    value: state.settings.smartReplies,
-                    onChanged: state.hasLocalModel ? cubit.setSmartReplies : null,
-                  ),
-                ],
-                const SectionTitle('Nearby phones'),
-                SwitchListTile(
-                  secondary: const Icon(Icons.travel_explore_rounded),
-                  title: const Text('Use AI from nearby phones'),
-                  subtitle: const Text(
-                    'When this phone has no model, a question you type in the AI Assistant can be '
-                    'answered by a nearby phone you confirm. Never your chats.',
-                  ),
-                  value: state.settings.useNearbyAi,
-                  onChanged: cubit.setUseNearby,
-                ),
-                SwitchListTile(
-                  secondary: const Icon(Icons.share_rounded),
-                  title: const Text('Share my AI with nearby devices'),
-                  subtitle: Text(
-                    state.hasLocalModel
-                        ? 'Answer questions from nearby phones with your model. Uses battery; '
-                            'questions are not stored. You can switch this off at any time.'
-                        : 'Import a model first.',
-                  ),
-                  value: state.settings.shareMyAi && state.hasLocalModel,
-                  onChanged: state.hasLocalModel ? cubit.setShare : null,
-                ),
-                if (state.settings.useNearbyAi) _NearbyList(providers: state.providers),
-                const SectionTitle('Measurements'),
-                ListTile(
-                  leading: const Icon(Icons.speed_rounded),
-                  title: const Text('Metrics & benchmark'),
-                  subtitle: const Text('Latency, tokens/s, failovers, battery. Export as CSV.'),
-                  trailing: const Icon(Icons.chevron_right_rounded),
-                  onTap: onOpenDebug,
-                ),
-              ],
+              _Hero(state: state, onChanged: cubit.setEnabled, onOpen: onOpenAssistant),
+              AnimatedSwitcher(
+                duration: const Duration(milliseconds: 250),
+                child: !state.enabled
+                    ? const SizedBox(key: ValueKey('off'), width: double.infinity)
+                    : Column(
+                        key: const ValueKey('on'),
+                        children: [
+                          if (state.canRunLocally) ...[
+                            SettingsGroup(
+                              header: 'Model on this phone',
+                              footer: _deviceNote(state),
+                              children: [
+                                for (final m in ModelCatalog.languageModels)
+                                  _ModelRow(
+                                    spec: m,
+                                    state: state.models[m.id] ?? const ModelNotInstalled(),
+                                    selected: state.settings.languageModelId == m.id,
+                                    recommended: state.suggested?.id == m.id,
+                                    tooBig: (state.device?.ramMb ?? 0) > 0 && state.device!.ramMb < m.minRamMb,
+                                  ),
+                              ],
+                            ),
+                            SettingsGroup(
+                              header: 'Offline guide',
+                              footer: 'First aid, emergency numbers, heat and staying connected. '
+                                  'With the search model, answers cite these documents.',
+                              children: [
+                                _ModelRow(
+                                  spec: ModelCatalog.embeddingGemma,
+                                  state: state.models[ModelCatalog.embeddingGemma.id] ?? const ModelNotInstalled(),
+                                  selected: false,
+                                  recommended: false,
+                                  tooBig: false,
+                                  icon: Icons.manage_search_rounded,
+                                ),
+                                SettingsRow(
+                                  leading: const IconTile(Icons.menu_book_rounded),
+                                  title: 'Documents',
+                                  subtitle: _knowledgeStatus(state.knowledge),
+                                  trailing: Icon(Icons.chevron_right_rounded, color: palette.subtle),
+                                  onTap: onOpenKnowledge,
+                                ),
+                              ],
+                            ),
+                            SettingsGroup(
+                              header: 'In chats',
+                              footer: 'Runs on this phone only. To save battery, suggestions appear '
+                                  'when the model is already loaded or the phone is charging.',
+                              children: [
+                                SettingsSwitchRow(
+                                  leading: const IconTile(Icons.quickreply_outlined),
+                                  title: 'Suggested replies',
+                                  value: state.settings.smartReplies,
+                                  onChanged: state.hasLocalModel ? cubit.setSmartReplies : null,
+                                ),
+                              ],
+                            ),
+                          ] else
+                            _UnsupportedNote(state: state),
+                          SettingsGroup(
+                            header: 'Nearby phones',
+                            footer: 'Only a question you type here is sent, encrypted, to a phone you '
+                                'confirm first. Chats never leave your phone.',
+                            children: [
+                              SettingsSwitchRow(
+                                leading: const IconTile(Icons.travel_explore_rounded),
+                                title: 'Ask nearby phones',
+                                subtitle: 'When this phone has no model',
+                                value: state.settings.useNearbyAi,
+                                onChanged: cubit.setUseNearby,
+                              ),
+                              SettingsSwitchRow(
+                                leading: const IconTile(Icons.hub_outlined),
+                                title: 'Share my model',
+                                subtitle: state.hasLocalModel
+                                    ? 'Answer nearby questions. Pauses below 20 % battery.'
+                                    : 'Needs a model on this phone',
+                                value: state.settings.shareMyAi && state.hasLocalModel,
+                                onChanged: state.hasLocalModel ? cubit.setShare : null,
+                              ),
+                              if (state.settings.useNearbyAi)
+                                for (final p in state.providers) _ProviderRow(p),
+                            ],
+                          ),
+                          SettingsGroup(
+                            children: [
+                              SettingsRow(
+                                leading: const IconTile(Icons.insights_rounded),
+                                title: 'Performance',
+                                subtitle: 'Speed, battery and benchmark',
+                                trailing: Icon(Icons.chevron_right_rounded, color: palette.subtle),
+                                onTap: onOpenDebug,
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+              ),
             ],
           ),
         );
       },
     );
   }
-}
 
-class _MasterSwitch extends StatelessWidget {
-  const _MasterSwitch({required this.enabled, required this.onChanged});
-  final bool enabled;
-  final ValueChanged<bool> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Container(
-      margin: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Row(
-        children: [
-          Icon(Icons.auto_awesome_rounded, color: theme.colorScheme.primary, size: 32),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Offline AI assistant', style: theme.textTheme.titleMedium),
-                const SizedBox(height: 4),
-                Text(
-                  'Runs on your phone, no internet. Nothing is uploaded anywhere.',
-                  style: theme.textTheme.bodySmall?.copyWith(color: context.palette.subtle),
-                ),
-              ],
-            ),
-          ),
-          Switch(value: enabled, onChanged: onChanged),
-        ],
-      ),
-    );
+  static String? _deviceNote(AiSettingsState s) {
+    final d = s.device;
+    if (d == null || d.ramMb <= 0) return null;
+    final gb = (d.ramMb / 1024).toStringAsFixed(1);
+    final rec = s.suggested;
+    return rec == null ? null : '$gb GB of memory · ${rec.displayName} fits this phone best.';
   }
+
+  static String _knowledgeStatus(KnowledgeState k) => switch (k.status) {
+        KnowledgeIndexStatus.noEmbedder => '${k.docs.length} documents · add the search model to use them',
+        KnowledgeIndexStatus.indexing => 'Preparing… ${(k.progress * 100).round()} %',
+        KnowledgeIndexStatus.ready => '${k.docs.length} documents · ready',
+        KnowledgeIndexStatus.failed => k.error ?? 'Could not prepare the documents',
+      };
 }
 
-class _DeviceCard extends StatelessWidget {
-  const _DeviceCard({required this.state});
+class _Hero extends StatelessWidget {
+  const _Hero({required this.state, required this.onChanged, required this.onOpen});
   final AiSettingsState state;
+  final ValueChanged<bool> onChanged;
+  final VoidCallback onOpen;
 
   @override
   Widget build(BuildContext context) {
-    final d = state.device;
-    if (d == null) return const SizedBox.shrink();
-    final ok = state.canRunLocally;
-    final suggested = state.suggested;
-    final text = ok
-        ? (suggested == ModelCatalog.gemma3Small
-            ? 'This phone has ${(d.ramMb / 1024).toStringAsFixed(1)} GB RAM: '
-                '${suggested!.displayName} is recommended, or use AI from a nearby phone.'
-            : 'This phone can run the AI model (${(d.ramMb / 1024).toStringAsFixed(1)} GB RAM).')
-        : describeSupport(state.support);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-      child: Row(
-        children: [
-          Icon(ok ? Icons.check_circle_rounded : Icons.info_rounded,
-              size: 18, color: ok ? context.palette.online : Theme.of(context).colorScheme.tertiary),
-          const SizedBox(width: 8),
-          Expanded(child: Text(text, style: const TextStyle(fontSize: 13))),
-        ],
-      ),
-    );
-  }
-}
-
-class _ModelTile extends StatelessWidget {
-  const _ModelTile({
-    required this.spec,
-    required this.state,
-    required this.selected,
-    required this.suggested,
-    required this.ramMb,
-    this.onSelect,
-  });
-
-  final AiModelSpec spec;
-  final ModelInstallState state;
-  final bool selected;
-  final bool suggested;
-  final int ramMb;
-  final VoidCallback? onSelect;
-
-  @override
-  Widget build(BuildContext context) {
-    final cubit = context.read<AiSettingsCubit>();
     final theme = Theme.of(context);
-    final installed = state is ModelInstalled;
-    final tooBig = ramMb > 0 && ramMb < spec.minRamMb;
-    return Card(
-      margin: const EdgeInsets.fromLTRB(16, 4, 16, 4),
-      elevation: 0,
-      color: theme.colorScheme.surfaceContainerLow,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(18),
-        side: selected && installed
-            ? BorderSide(color: theme.colorScheme.primary, width: 1.5)
-            : BorderSide.none,
-      ),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(14, 12, 10, 8),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                if (onSelect != null)
-                  IconButton(
-                    tooltip: 'Use this model',
-                    color: theme.colorScheme.primary,
-                    icon: Icon(selected
-                        ? Icons.radio_button_checked_rounded
-                        : Icons.radio_button_unchecked_rounded),
-                    onPressed: installed ? onSelect : null,
-                  ),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Wrap(
-                        spacing: 6,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: [
-                          Text(spec.displayName, style: theme.textTheme.titleSmall),
-                          Text(formatBytes(spec.sizeBytes),
-                              style: TextStyle(fontSize: 12, color: context.palette.subtle)),
-                          if (suggested) const _Badge('Recommended'),
-                          if (tooBig) const _Badge('Needs more RAM'),
-                        ],
-                      ),
-                      const SizedBox(height: 2),
-                      Text(spec.description, style: TextStyle(fontSize: 12.5, color: context.palette.subtle)),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 6),
-            switch (state) {
-              ModelImporting(:final progress) => Row(
-                  children: [
-                    Expanded(child: LinearProgressIndicator(value: progress)),
-                    const SizedBox(width: 8),
-                    Text('Checking ${(progress * 100).round()}%', style: const TextStyle(fontSize: 12)),
-                    TextButton(onPressed: () => cubit.cancelImport(spec), child: const Text('Cancel')),
-                  ],
-                ),
-              ModelVerifying() => const Row(
-                  children: [
-                    SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2)),
-                    SizedBox(width: 8),
-                    Text('Verifying…'),
-                  ],
-                ),
-              ModelInstalled() => Row(
-                  children: [
-                    Icon(Icons.check_circle_rounded, size: 18, color: context.palette.online),
-                    const SizedBox(width: 6),
-                    const Expanded(child: Text('Installed and verified')),
-                    TextButton.icon(
-                      onPressed: () => _confirmDelete(context),
-                      icon: const Icon(Icons.delete_outline_rounded, size: 18),
-                      label: const Text('Delete'),
-                    ),
-                  ],
-                ),
-              ModelNotInstalled() || ModelImportFailed() => Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    if (state case ModelImportFailed(:final message))
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 4),
-                        child: Text(message, style: TextStyle(color: theme.colorScheme.error, fontSize: 12.5)),
-                      ),
-                    Wrap(
-                      spacing: 8,
-                      children: [
-                        OutlinedButton.icon(
-                          onPressed: () => _showHowTo(context),
-                          icon: const Icon(Icons.download_rounded, size: 18),
-                          label: Text('Get it (${formatBytes(spec.sizeBytes)})'),
-                        ),
-                        FilledButton.tonalIcon(
-                          onPressed: () => cubit.importModel(spec),
-                          icon: const Icon(Icons.file_open_rounded, size: 18),
-                          label: Text(state is ModelImportFailed ? 'Retry import' : 'Import file'),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-            },
-          ],
-        ),
-      ),
-    );
-  }
-
-  Future<void> _confirmDelete(BuildContext context) async {
-    final cubit = context.read<AiSettingsCubit>();
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text('Delete ${spec.displayName}?'),
-        content: Text('Frees ${formatBytes(spec.sizeBytes)}. You can import it again later.'),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Delete')),
-        ],
-      ),
-    );
-    if (ok == true) await cubit.deleteModel(spec);
-  }
-
-  /// The app has no internet access: the user downloads the file in a
-  /// browser (on a phone or a computer) and imports it here.
-  void _showHowTo(BuildContext context) {
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      builder: (ctx) => SafeArea(
+    final palette = context.palette;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
+      child: Material(
+        color: theme.colorScheme.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(24),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+          padding: const EdgeInsets.fromLTRB(18, 18, 14, 16),
           child: Column(
-            mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Get ${spec.displayName}', style: Theme.of(ctx).textTheme.titleLarge),
-              const SizedBox(height: 8),
-              const Text(
-                'Mesh Chat never connects to the internet, so the model is downloaded with your browser '
-                'and then imported. Do it while you still have Wi-Fi — ideally before a trip.',
+              Row(
+                children: [
+                  const AssistantMark(size: 48),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('Offline assistant', style: theme.textTheme.titleMedium),
+                        const SizedBox(height: 2),
+                        Text('Works without internet', style: TextStyle(fontSize: 13, color: palette.subtle)),
+                      ],
+                    ),
+                  ),
+                  Switch(value: state.enabled, onChanged: onChanged),
+                ],
               ),
-              const SizedBox(height: 12),
-              Text('1. Open this link in a browser${spec.gated ? ', sign in to Hugging Face and accept the Gemma license' : ''}:'),
-              const SizedBox(height: 6),
-              SelectableText(spec.downloadUrl, style: const TextStyle(fontSize: 12, fontFamily: 'monospace')),
-              Align(
-                alignment: Alignment.centerRight,
-                child: TextButton.icon(
-                  onPressed: () => copyWithToast(ctx, spec.downloadUrl, 'Link'),
-                  icon: const Icon(Icons.copy_rounded, size: 18),
-                  label: const Text('Copy link'),
+              const SizedBox(height: 14),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(Icons.lock_outline_rounded, size: 16, color: palette.subtle),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'Runs on your phone. Mesh Chat has no internet access, so nothing you '
+                      'ask can be uploaded.',
+                      style: TextStyle(fontSize: 13, height: 1.35, color: palette.subtle),
+                    ),
+                  ),
+                ],
+              ),
+              if (state.assistantAvailable) ...[
+                const SizedBox(height: 14),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.tonal(
+                    style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(46)),
+                    onPressed: onOpen,
+                    child: const Text('Open the assistant'),
+                  ),
                 ),
-              ),
-              Text('2. Download ${spec.fileName} (${formatBytes(spec.sizeBytes)}). '
-                  'Mobile data? Use Wi-Fi if you can.'),
-              const SizedBox(height: 6),
-              const Text('3. Come back here and tap "Import file". The file is checked '
-                  '(size and SHA-256) before it is used.'),
-              if (spec.gated) ...[
-                const SizedBox(height: 10),
-                Text('License page: ${spec.modelPageUrl}',
-                    style: TextStyle(fontSize: 12, color: context.palette.subtle)),
               ],
             ],
           ),
@@ -386,74 +233,284 @@ class _ModelTile extends StatelessWidget {
   }
 }
 
-class _Badge extends StatelessWidget {
-  const _Badge(this.text);
-  final String text;
+class _UnsupportedNote extends StatelessWidget {
+  const _UnsupportedNote({required this.state});
+  final AiSettingsState state;
 
   @override
-  Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-        decoration: BoxDecoration(
-          color: Theme.of(context).colorScheme.primaryContainer,
-          borderRadius: BorderRadius.circular(8),
-        ),
-        child: Text(text, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
+  Widget build(BuildContext context) => SettingsGroup(
+        children: [
+          SettingsRow(
+            leading: IconTile(Icons.phone_android_rounded, color: Theme.of(context).colorScheme.tertiary),
+            title: 'This phone can\'t run a model',
+            subtitle: describeSupport(state.support),
+          ),
+        ],
       );
 }
 
-class _KnowledgeTile extends StatelessWidget {
-  const _KnowledgeTile({required this.knowledge, required this.onTap});
-  final KnowledgeState knowledge;
-  final VoidCallback onTap;
+class _ModelRow extends StatelessWidget {
+  const _ModelRow({
+    required this.spec,
+    required this.state,
+    required this.selected,
+    required this.recommended,
+    required this.tooBig,
+    this.icon,
+  });
+
+  final AiModelSpec spec;
+  final ModelInstallState state;
+  final bool selected;
+  final bool recommended;
+  final bool tooBig;
+  final IconData? icon;
+
+  bool get _isLanguageModel => spec.role == AiModelRole.languageModel;
 
   @override
   Widget build(BuildContext context) {
-    final status = switch (knowledge.status) {
-      KnowledgeIndexStatus.noEmbedder => 'Search is off until the knowledge base model is imported',
-      KnowledgeIndexStatus.indexing => 'Indexing… ${(knowledge.progress * 100).round()}%',
-      KnowledgeIndexStatus.ready => 'Ready',
-      KnowledgeIndexStatus.failed => knowledge.error ?? 'Indexing failed',
+    final cubit = context.read<AiSettingsCubit>();
+    final palette = context.palette;
+    final scheme = Theme.of(context).colorScheme;
+    final size = formatBytes(spec.sizeBytes);
+
+    final (String subtitle, Widget? trailing, VoidCallback? onTap, Widget? below) = switch (state) {
+      ModelInstalled() => (
+          _isLanguageModel ? (selected ? 'In use · $size' : 'Ready · $size') : 'Ready · $size',
+          _isLanguageModel
+              ? Icon(
+                  selected ? Icons.radio_button_checked_rounded : Icons.radio_button_unchecked_rounded,
+                  color: selected ? scheme.primary : palette.subtle,
+                )
+              : null,
+          () => _InstalledSheet.show(context, spec, selectable: _isLanguageModel && !selected),
+          null,
+        ),
+      ModelImporting(:final progress) => (
+          'Checking the file… ${(progress * 100).round()} %',
+          IconButton(
+            tooltip: 'Cancel',
+            icon: const Icon(Icons.close_rounded),
+            onPressed: () => cubit.cancelImport(spec),
+          ),
+          null,
+          ClipRRect(
+            borderRadius: BorderRadius.circular(4),
+            child: LinearProgressIndicator(value: progress, minHeight: 4),
+          ),
+        ),
+      ModelVerifying() => (
+          'Verifying…',
+          const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2)),
+          null,
+          null,
+        ),
+      ModelImportFailed(:final message) => (
+          message,
+          TextButton(onPressed: () => _GetModelSheet.show(context, spec), child: const Text('Retry')),
+          () => _GetModelSheet.show(context, spec),
+          null,
+        ),
+      ModelNotInstalled() => (
+          '${spec.description.split('.').first} · $size',
+          TextButton(onPressed: () => _GetModelSheet.show(context, spec), child: const Text('Add')),
+          () => _GetModelSheet.show(context, spec),
+          null,
+        ),
     };
-    return ListTile(
-      leading: const Icon(Icons.menu_book_rounded),
-      title: Text('Knowledge base · ${knowledge.docs.length} documents'),
-      subtitle: Text(status),
-      trailing: const Icon(Icons.chevron_right_rounded),
+
+    return SettingsRow(
+      leading: IconTile(icon ?? Icons.memory_rounded, color: state is ModelInstalled ? scheme.primary : palette.subtle),
+      title: spec.displayName,
+      subtitle: tooBig && state is! ModelInstalled ? 'Needs more memory than this phone has · $size' : subtitle,
+      trailing: trailing,
       onTap: onTap,
+      below: below ?? (recommended && state is ModelNotInstalled ? const _Recommended() : null),
     );
   }
 }
 
-class _NearbyList extends StatelessWidget {
-  const _NearbyList({required this.providers});
-  final List<ProviderCapability> providers;
+class _Recommended extends StatelessWidget {
+  const _Recommended();
+
+  @override
+  Widget build(BuildContext context) => StatusDot('Recommended for this phone', color: context.palette.online);
+}
+
+/// How to get a model: the app can't download (no internet permission), so
+/// the user downloads in a browser and imports the file.
+class _GetModelSheet extends StatelessWidget {
+  const _GetModelSheet(this.spec);
+  final AiModelSpec spec;
+
+  static Future<void> show(BuildContext context, AiModelSpec spec) => showModalBottomSheet<void>(
+        context: context,
+        isScrollControlled: true,
+        builder: (_) => BlocProvider.value(value: context.read<AiSettingsCubit>(), child: _GetModelSheet(spec)),
+      );
 
   @override
   Widget build(BuildContext context) {
-    if (providers.isEmpty) {
-      return Padding(
-        padding: const EdgeInsets.fromLTRB(72, 0, 16, 8),
-        child: Text('No nearby phone shares its AI right now.',
-            style: TextStyle(fontSize: 13, color: context.palette.subtle)),
-      );
-    }
-    return Column(
-      children: [
-        for (final p in providers)
-          ListTile(
-            dense: true,
-            leading: GradientAvatar(name: p.displayName, seed: p.nodeId, size: 34),
-            title: Text(p.displayName),
-            subtitle: Text(
-              '${p.modelId} · ${p.hops == 0 ? 'direct' : '${p.hops + 1} hops'} · '
-              '${p.batteryPercent == null ? '?' : '${p.batteryPercent}%'}${p.isCharging ? ' ⚡' : ''} · '
-              'queue ${p.queueLength}/${p.queueCapacity}',
-            ),
-            trailing: p.accepting
-                ? Icon(Icons.check_circle_rounded, color: context.palette.online, size: 18)
-                : const Icon(Icons.pause_circle_rounded, size: 18),
+    final theme = Theme.of(context);
+    final palette = context.palette;
+    Widget step(int n, String title, String body, {Widget? action}) => Padding(
+          padding: const EdgeInsets.only(bottom: 16),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 26,
+                height: 26,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(color: theme.colorScheme.primary.withValues(alpha: 0.12), shape: BoxShape.circle),
+                child: Text('$n', style: TextStyle(fontWeight: FontWeight.w800, color: theme.colorScheme.primary)),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(title, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+                    const SizedBox(height: 2),
+                    Text(body, style: TextStyle(color: palette.subtle, fontSize: 13.5, height: 1.35)),
+                    ?action,
+                  ],
+                ),
+              ),
+            ],
           ),
-      ],
+        );
+    return SafeArea(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Add ${spec.displayName}', style: theme.textTheme.titleLarge),
+            const SizedBox(height: 4),
+            Text('${formatBytes(spec.sizeBytes)} · download it once, while you have Wi-Fi.',
+                style: TextStyle(color: palette.subtle)),
+            const SizedBox(height: 20),
+            step(
+              1,
+              'Download in your browser',
+              spec.gated
+                  ? 'Open the link, sign in to Hugging Face and accept the Gemma licence, then download '
+                      '${spec.fileName}.'
+                  : 'Open the link and download ${spec.fileName}.',
+              action: Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: OutlinedButton.icon(
+                  onPressed: () => copyWithToast(context, spec.downloadUrl, 'Download link'),
+                  icon: const Icon(Icons.link_rounded, size: 18),
+                  label: const Text('Copy download link'),
+                ),
+              ),
+            ),
+            step(
+              2,
+              'Import the file',
+              'The file is checked before use (size and SHA-256), so a wrong or damaged download '
+                  'is rejected.',
+            ),
+            const SizedBox(height: 4),
+            SizedBox(
+              width: double.infinity,
+              child: GradientButton(
+                label: 'Choose file',
+                icon: Icons.folder_open_rounded,
+                onPressed: () {
+                  final cubit = context.read<AiSettingsCubit>();
+                  Navigator.pop(context);
+                  cubit.importModel(spec);
+                },
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Use or delete an installed model.
+class _InstalledSheet extends StatelessWidget {
+  const _InstalledSheet(this.spec, {required this.selectable});
+  final AiModelSpec spec;
+  final bool selectable;
+
+  static Future<void> show(BuildContext context, AiModelSpec spec, {required bool selectable}) =>
+      showModalBottomSheet<void>(
+        context: context,
+        builder: (_) => BlocProvider.value(
+          value: context.read<AiSettingsCubit>(),
+          child: _InstalledSheet(spec, selectable: selectable),
+        ),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    final cubit = context.read<AiSettingsCubit>();
+    final theme = Theme.of(context);
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(spec.displayName, style: theme.textTheme.titleLarge),
+            const SizedBox(height: 4),
+            Text('${spec.description} Verified · ${formatBytes(spec.sizeBytes)}.',
+                style: TextStyle(color: context.palette.subtle, height: 1.35)),
+            const SizedBox(height: 16),
+            if (selectable)
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.check_circle_outline_rounded),
+                title: const Text('Use this model'),
+                onTap: () {
+                  Navigator.pop(context);
+                  cubit.selectModel(spec);
+                },
+              ),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: Icon(Icons.delete_outline_rounded, color: theme.colorScheme.error),
+              title: Text('Delete from this phone', style: TextStyle(color: theme.colorScheme.error)),
+              subtitle: Text('Frees ${formatBytes(spec.sizeBytes)}'),
+              onTap: () {
+                Navigator.pop(context);
+                cubit.deleteModel(spec);
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ProviderRow extends StatelessWidget {
+  const _ProviderRow(this.p);
+  final ProviderCapability p;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    final battery = p.batteryPercent == null ? null : '${p.batteryPercent} %${p.isCharging ? ' charging' : ''}';
+    return SettingsRow(
+      leading: GradientAvatar(name: p.displayName, seed: p.nodeId, size: 34),
+      title: p.displayName,
+      subtitle: [
+        p.hops == 0 ? 'In range' : '${p.hops + 1} hops',
+        ?battery,
+        if (p.queueLength > 0) '${p.queueLength} waiting',
+      ].join(' · '),
+      trailing: p.accepting
+          ? StatusDot('Available', color: palette.online)
+          : StatusDot('Busy', color: palette.subtle),
     );
   }
 }

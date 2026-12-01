@@ -9,6 +9,7 @@ import '../core/ui/theme/app_theme.dart';
 import '../core/ui/widgets/common.dart';
 import '../core/usecase/usecase.dart';
 import '../features/ai/presentation/cubit/ai_settings_cubit.dart';
+import '../features/ai/presentation/widgets/assistant_mark.dart';
 import '../features/chat/domain/entities/chat_message.dart';
 import '../features/chat/presentation/cubit/chat_cubit.dart';
 import '../features/chat/presentation/cubit/chat_list_cubit.dart';
@@ -83,9 +84,9 @@ class _HomePageState extends State<HomePage> {
           ListTile(
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
             tileColor: Theme.of(ctx).colorScheme.surfaceContainerLow,
-            leading: const Icon(Icons.auto_awesome_rounded),
-            title: const Text('AI assistant'),
-            subtitle: const Text('Offline AI, knowledge base, nearby phones'),
+            leading: const AssistantMark(size: 34, flat: true),
+            title: const Text('Assistant'),
+            subtitle: const Text('Offline answers, first-aid guide, nearby phones'),
             trailing: const Icon(Icons.chevron_right_rounded),
             onTap: () => AiBridge.openSettings(ctx),
           ),
@@ -161,8 +162,8 @@ class _HomePageState extends State<HomePage> {
                 buildWhen: (a, b) => a.enabled != b.enabled,
                 builder: (context, ai) => ai.enabled
                     ? IconButton(
-                        tooltip: 'AI Assistant',
-                        icon: const Icon(Icons.auto_awesome_rounded),
+                        tooltip: 'Assistant',
+                        icon: const AssistantGlyph(size: 26),
                         onPressed: () => context.read<AiSettingsCubit>().state.assistantAvailable
                             ? AiBridge.openAssistant(context)
                             : AiBridge.openSettings(context),
