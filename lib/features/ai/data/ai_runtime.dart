@@ -72,7 +72,7 @@ class AiRuntime implements NearbyAiRepository {
   final List<StreamSubscription<dynamic>> _subs = [];
   StreamSubscription<InboundCaps>? _capsSub;
   LocalAiSupport _support = LocalAiSupport.supported;
-  Map<String, String> _names = {};
+  Map<String, Contact> _contactsById = {};
   Embedder? _embedder;
   String? _kbFor; // which embedder state the knowledge base was set up for
 
@@ -93,10 +93,10 @@ class AiRuntime implements NearbyAiRepository {
       ..add(_settings.watch().listen((_) => _reconcileSoon()))
       ..add(_models.watchStates().listen((_) => _reconcileSoon()))
       ..add(_contacts.listen((list) {
-        _names = {for (final c in list) c.id: c.displayName};
+        _contactsById = {for (final c in list) c.id: c};
         for (final p in _table.live) {
-          final n = _names[p.nodeId];
-          if (n != null) _table.setName(p.nodeId, n);
+          final c = _contactsById[p.nodeId];
+          if (c != null) _table.setContact(p.nodeId, c.displayName, verified: c.isVerified);
         }
       }));
   }
@@ -167,7 +167,13 @@ class AiRuntime implements NearbyAiRepository {
     if (s.useNearbyAi) {
       _capsSub ??= _port.caps.listen((c) {
         if (c.senderId == _port.myNodeId) return;
-        _table.upsert(capabilityFrom(c, DateTime.now(), name: _names[c.senderId]));
+        final contact = _contactsById[c.senderId];
+        _table.upsert(capabilityFrom(
+          c,
+          DateTime.now(),
+          name: contact?.displayName,
+          verified: contact?.isVerified ?? false,
+        ));
       });
       _client.start();
     } else {

@@ -152,6 +152,22 @@ void main() {
       t.upsert(provider('a', adSeq: 10, hops: 0));
       expect(t.get('a')!.hops, 0);
     });
+
+    test('contact name and verification survive fresh ads', () {
+      final t = CapabilityTable();
+      t.upsert(provider('aaaa111122223333', adSeq: 1));
+      expect(t.get('aaaa111122223333')!.isVerifiedContact, isFalse);
+      expect(t.get('aaaa111122223333')!.displayName, 'Nearby phone AAAA');
+
+      t.setContact('aaaa111122223333', 'Merjen', verified: true);
+      t.upsert(provider('aaaa111122223333', adSeq: 2));
+      final p = t.get('aaaa111122223333')!;
+      expect(p.displayName, 'Merjen');
+      expect(p.isVerifiedContact, isTrue);
+
+      // Without a name nothing can be "verified".
+      expect(provider('x').withContact(null, verified: true).isVerifiedContact, isFalse);
+    });
   });
 
   group('ReorderBuffer', () {

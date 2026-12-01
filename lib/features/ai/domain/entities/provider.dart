@@ -20,6 +20,7 @@ class ProviderCapability extends Equatable {
     required this.adSeq,
     required this.seenAt,
     this.name,
+    this.isVerifiedContact = false,
   });
 
   final String nodeId;
@@ -46,11 +47,16 @@ class ProviderCapability extends Equatable {
   /// Contact name, if we know this phone.
   final String? name;
 
+  /// It is a contact whose key was confirmed by scanning their QR code
+  /// (shown before a question is sent to it).
+  final bool isVerifiedContact;
+
   String get displayName => (name != null && name!.trim().isNotEmpty)
       ? name!
       : 'Nearby phone ${nodeId.substring(0, nodeId.length.clamp(0, 4)).toUpperCase()}';
 
-  ProviderCapability withName(String? n) => ProviderCapability(
+  /// Same ad with the contact info we have for this phone.
+  ProviderCapability withContact(String? n, {bool verified = false}) => ProviderCapability(
         nodeId: nodeId,
         publicKey: publicKey,
         modelId: modelId,
@@ -66,6 +72,7 @@ class ProviderCapability extends Equatable {
         adSeq: adSeq,
         seenAt: seenAt,
         name: n,
+        isVerifiedContact: n != null && verified,
       );
 
   @override
@@ -79,5 +86,6 @@ class ProviderCapability extends Equatable {
         hops,
         adSeq,
         name,
+        isVerifiedContact,
       ];
 }

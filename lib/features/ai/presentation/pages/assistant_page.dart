@@ -53,7 +53,8 @@ class _AssistantPageState extends State<AssistantPage> {
         title: const Text('Ask a nearby phone?'),
         content: Text(
           'This question will be processed on ${p.displayName} '
-          '(${p.hops == 0 ? 'direct' : '${p.hops + 1} hops'}).\n\n'
+          '(${p.hops == 0 ? 'direct' : '${p.hops + 1} hops'}, '
+          '${p.isVerifiedContact ? 'verified contact' : 'unverified'}).\n\n'
           'Only this question is sent, end-to-end encrypted. Your chats and earlier '
           'questions are never sent. Don\'t include private information.',
         ),

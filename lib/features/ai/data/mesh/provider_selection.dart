@@ -6,7 +6,12 @@ import '../../domain/entities/provider.dart';
 import 'ai_mesh_data_source.dart';
 
 /// Table entry for a verified capability ad.
-ProviderCapability capabilityFrom(InboundCaps c, DateTime now, {String? name}) =>
+ProviderCapability capabilityFrom(
+  InboundCaps c,
+  DateTime now, {
+  String? name,
+  bool verified = false,
+}) =>
     ProviderCapability(
       nodeId: c.senderId,
       publicKey: c.payload.publicKey,
@@ -23,6 +28,7 @@ ProviderCapability capabilityFrom(InboundCaps c, DateTime now, {String? name}) =
       adSeq: c.payload.adSeq,
       seenAt: now,
       name: name,
+      isVerifiedContact: name != null && verified,
     );
 
 /// Providers heard recently (from AI_CAPS ads). Entries expire after
@@ -45,21 +51,26 @@ class CapabilityTable {
     if (old != null && !_expired(old) && cap.adSeq <= old.adSeq) {
       // Same ad heard over a shorter path: keep the smaller hop count.
       if (cap.adSeq == old.adSeq && cap.hops < old.hops) {
-        _entries[cap.nodeId] = cap.withName(old.name ?? cap.name);
+        _entries[cap.nodeId] = _keepContact(cap, old);
         _emit();
         return true;
       }
       return false;
     }
-    _entries[cap.nodeId] = cap.withName(cap.name ?? old?.name);
+    _entries[cap.nodeId] = old == null ? cap : _keepContact(cap, old);
     _emit();
     return true;
   }
 
-  void setName(String nodeId, String name) {
+  /// A fresh ad carries no contact info of its own when we learned it
+  /// later: keep what we knew.
+  static ProviderCapability _keepContact(ProviderCapability cap, ProviderCapability old) =>
+      cap.name != null ? cap : cap.withContact(old.name, verified: old.isVerifiedContact);
+
+  void setContact(String nodeId, String name, {required bool verified}) {
     final e = _entries[nodeId];
-    if (e == null || e.name == name) return;
-    _entries[nodeId] = e.withName(name);
+    if (e == null || (e.name == name && e.isVerifiedContact == verified)) return;
+    _entries[nodeId] = e.withContact(name, verified: verified);
     _emit();
   }
 
