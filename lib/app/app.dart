@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../core/ui/theme/app_theme.dart';
+import '../features/ai/presentation/cubit/ai_settings_cubit.dart';
 import '../features/chat/presentation/cubit/chat_list_cubit.dart';
 import '../features/contacts/presentation/cubit/contacts_cubit.dart';
 import '../features/identity/presentation/cubit/identity_cubit.dart';
@@ -25,6 +26,8 @@ class MeshChatApp extends StatelessWidget {
         BlocProvider(create: (_) => sl<ContactsCubit>()),
         BlocProvider(create: (_) => sl<ChatListCubit>()),
         BlocProvider(create: (_) => sl<StickersCubit>()..load()),
+        // Cheap: reads settings; loads nothing while AI is off.
+        BlocProvider(create: (_) => sl<AiSettingsCubit>()),
       ],
       child: MaterialApp(
         title: 'Mesh Chat',

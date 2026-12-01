@@ -21,6 +21,7 @@ class ChatState extends Equatable {
     this.busyLabel,
     this.recordingSince,
     this.level = 0,
+    this.firstUnreadAtOpen,
   });
 
   final Contact? contact;
@@ -36,6 +37,11 @@ class ChatState extends Equatable {
   /// Microphone level 0..1 while recording.
   final double level;
 
+  /// Id of the oldest message that was still unread when the chat was
+  /// opened (opening marks everything read, so this is remembered for
+  /// "What did I miss?"). `null` = nothing was unread.
+  final String? firstUnreadAtOpen;
+
   bool get isRecording => recordingSince != null;
 
   ChatState copyWith({
@@ -48,6 +54,7 @@ class ChatState extends Equatable {
     bool clearError = false,
     bool clearBusy = false,
     bool clearRecording = false,
+    String? firstUnreadAtOpen,
   }) =>
       ChatState(
         contact: contact ?? this.contact,
@@ -57,11 +64,12 @@ class ChatState extends Equatable {
         recordingSince:
             clearRecording ? null : (recordingSince ?? this.recordingSince),
         level: level ?? this.level,
+        firstUnreadAtOpen: firstUnreadAtOpen ?? this.firstUnreadAtOpen,
       );
 
   @override
   List<Object?> get props =>
-      [contact, messages, error, busyLabel, recordingSince, level];
+      [contact, messages, error, busyLabel, recordingSince, level, firstUnreadAtOpen];
 }
 
 /// One conversation. Created per chat screen with the contact id.
@@ -108,8 +116,17 @@ class ChatCubit extends Cubit<ChatState> {
   final AppVisibility _visibility;
   final List<StreamSubscription<dynamic>> _subs = [];
   StreamSubscription<double>? _levelSub;
+  bool _unreadCaptured = false;
 
   void _onMessages(List<ChatMessage> messages) {
+    if (!_unreadCaptured) {
+      _unreadCaptured = true;
+      final firstUnread =
+          messages.where((m) => !m.isOutgoing && !m.isRead).firstOrNull;
+      emit(state.copyWith(messages: messages, firstUnreadAtOpen: firstUnread?.id));
+      _markReadIfVisible();
+      return;
+    }
     emit(state.copyWith(messages: messages));
     _markReadIfVisible();
   }

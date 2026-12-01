@@ -12,11 +12,37 @@ import '../widgets/chat_composer.dart';
 import '../widgets/chat_wallpaper.dart';
 import '../widgets/message_bubble.dart';
 
+/// What optional add-ons (composed by the app layer, e.g. the AI feature)
+/// get to see of the open chat. The chat feature itself knows nothing about
+/// them.
+class ChatAccessoryContext {
+  const ChatAccessoryContext({
+    required this.state,
+    required this.sendText,
+  });
+
+  final ChatState state;
+  final Future<bool> Function(String text) sendText;
+}
+
+typedef ChatAccessoryBuilder = Widget Function(BuildContext context, ChatAccessoryContext chat);
+
 class ChatPage extends StatefulWidget {
-  const ChatPage({super.key, required this.onVerify});
+  const ChatPage({
+    super.key,
+    required this.onVerify,
+    this.appBarAction,
+    this.composerAccessory,
+  });
 
   /// Opens the QR scanner to verify this contact.
   final VoidCallback onVerify;
+
+  /// Optional extra app-bar action (`null` = none, the default).
+  final ChatAccessoryBuilder? appBarAction;
+
+  /// Optional strip above the message box (`null` = none, the default).
+  final ChatAccessoryBuilder? composerAccessory;
 
   @override
   State<ChatPage> createState() => _ChatPageState();
@@ -88,13 +114,18 @@ class _ChatPageState extends State<ChatPage> {
       },
       builder: (context, state) {
         final cubit = context.read<ChatCubit>();
+        final accessory = ChatAccessoryContext(state: state, sendText: cubit.sendText);
         return PopScope(
           canPop: !_stickersOpen,
           onPopInvokedWithResult: (didPop, _) {
             if (!didPop) setState(() => _stickersOpen = false);
           },
           child: Scaffold(
-            appBar: _ChatAppBar(state: state, onVerify: widget.onVerify),
+            appBar: _ChatAppBar(
+              state: state,
+              onVerify: widget.onVerify,
+              extraAction: widget.appBarAction?.call(context, accessory),
+            ),
             body: ChatWallpaper(
               child: Column(
                 children: [
@@ -102,6 +133,8 @@ class _ChatPageState extends State<ChatPage> {
                     _VerifyHint(onTap: widget.onVerify),
                   Expanded(child: _MessageList(messages: state.messages)),
                   if (state.busyLabel != null) _BusyStrip(label: state.busyLabel!),
+                  if (widget.composerAccessory != null)
+                    widget.composerAccessory!(context, accessory),
                   ChatComposer(
                     focusNode: _focus,
                     onSendText: cubit.sendText,
@@ -141,9 +174,10 @@ class _ChatPageState extends State<ChatPage> {
 }
 
 class _ChatAppBar extends StatelessWidget implements PreferredSizeWidget {
-  const _ChatAppBar({required this.state, required this.onVerify});
+  const _ChatAppBar({required this.state, required this.onVerify, this.extraAction});
   final ChatState state;
   final VoidCallback onVerify;
+  final Widget? extraAction;
 
   @override
   Size get preferredSize => const Size.fromHeight(64);
@@ -211,6 +245,7 @@ class _ChatAppBar extends StatelessWidget implements PreferredSizeWidget {
         ],
       ),
       actions: [
+        ?extraAction,
         if (contact != null)
           IconButton(
             tooltip: 'Safety number',

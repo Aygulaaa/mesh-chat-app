@@ -8,6 +8,7 @@ import '../core/notifications/notification_service.dart';
 import '../core/ui/theme/app_theme.dart';
 import '../core/ui/widgets/common.dart';
 import '../core/usecase/usecase.dart';
+import '../features/ai/presentation/cubit/ai_settings_cubit.dart';
 import '../features/chat/domain/entities/chat_message.dart';
 import '../features/chat/presentation/cubit/chat_cubit.dart';
 import '../features/chat/presentation/cubit/chat_list_cubit.dart';
@@ -22,6 +23,7 @@ import '../features/identity/domain/usecases/identity_usecases.dart';
 import '../features/identity/presentation/pages/my_qr_page.dart';
 import '../features/mesh/presentation/cubit/mesh_cubit.dart';
 import '../features/mesh/presentation/widgets/mesh_status_card.dart';
+import 'ai_bridge.dart';
 import 'di/injection_container.dart';
 
 /// Main screen. It lives in the `app` layer because it *composes* several
@@ -74,7 +76,21 @@ class _HomePageState extends State<HomePage> {
     final data = card.valueOrNull;
     if (data == null) return;
     await Navigator.of(context).push(MaterialPageRoute<void>(
-      builder: (_) => MyQrPage(identity: widget.identity, cardData: data),
+      builder: (ctx) => MyQrPage(
+        identity: widget.identity,
+        cardData: data,
+        extraTiles: [
+          ListTile(
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+            tileColor: Theme.of(ctx).colorScheme.surfaceContainerLow,
+            leading: const Icon(Icons.auto_awesome_rounded),
+            title: const Text('AI assistant'),
+            subtitle: const Text('Offline AI, knowledge base, nearby phones'),
+            trailing: const Icon(Icons.chevron_right_rounded),
+            onTap: () => AiBridge.openSettings(ctx),
+          ),
+        ],
+      ),
     ));
   }
 
@@ -100,7 +116,12 @@ class _HomePageState extends State<HomePage> {
     Navigator.of(context).push(MaterialPageRoute<void>(
       builder: (_) => BlocProvider(
         create: (_) => sl<ChatCubit>(param1: contact.id),
-        child: ChatPage(onVerify: _openScanner),
+        child: ChatPage(
+          onVerify: _openScanner,
+          // Render nothing unless AI is on and a local model is installed.
+          appBarAction: AiBridge.catchUpAction,
+          composerAccessory: AiBridge.smartReplies,
+        ),
       ),
     ));
   }
@@ -135,6 +156,19 @@ class _HomePageState extends State<HomePage> {
           SliverAppBar.large(
             title: const Text('Chats'),
             actions: [
+              // Only visible once the user switched AI on.
+              BlocBuilder<AiSettingsCubit, AiSettingsState>(
+                buildWhen: (a, b) => a.enabled != b.enabled,
+                builder: (context, ai) => ai.enabled
+                    ? IconButton(
+                        tooltip: 'AI Assistant',
+                        icon: const Icon(Icons.auto_awesome_rounded),
+                        onPressed: () => context.read<AiSettingsCubit>().state.assistantAvailable
+                            ? AiBridge.openAssistant(context)
+                            : AiBridge.openSettings(context),
+                      )
+                    : const SizedBox.shrink(),
+              ),
               Padding(
                 padding: const EdgeInsets.only(right: 12),
                 child: GestureDetector(

@@ -10,10 +10,18 @@ import '../../domain/entities/user_identity.dart';
 /// Scanning the QR in person exchanges public keys out of band, which is
 /// what protects against man-in-the-middle relays.
 class MyQrPage extends StatelessWidget {
-  const MyQrPage({super.key, required this.identity, required this.cardData});
+  const MyQrPage({
+    super.key,
+    required this.identity,
+    required this.cardData,
+    this.extraTiles = const [],
+  });
 
   final UserIdentity identity;
   final String cardData;
+
+  /// Settings entries composed by the app layer (e.g. AI assistant).
+  final List<Widget> extraTiles;
 
   @override
   Widget build(BuildContext context) {
@@ -110,6 +118,7 @@ class MyQrPage extends StatelessWidget {
               style: theme.textTheme.bodyMedium?.copyWith(color: palette.subtle),
             ),
             const SizedBox(height: 24),
+            for (final t in extraTiles) ...[t, const SizedBox(height: 10)],
             ListTile(
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
               tileColor: theme.colorScheme.surfaceContainerLow,

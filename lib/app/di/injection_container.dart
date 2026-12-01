@@ -1,7 +1,13 @@
+import 'dart:io';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:get_it/get_it.dart';
+import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../../core/constants/ai_constants.dart';
 
 import '../../core/background/background_service.dart';
 import '../../core/crypto/crypto_service.dart';
@@ -13,7 +19,29 @@ import '../../core/mesh/transport/mesh_transport.dart';
 import '../../core/notifications/notification_service.dart';
 import '../../core/permissions/permission_service.dart';
 import '../../core/power/mesh_power_controller.dart';
+import '../../core/power/power_profile.dart';
 import '../../core/storage/media_store.dart';
+import '../../features/ai/data/ai_runtime.dart';
+import '../../features/ai/data/assistant/assistant_repository_impl.dart';
+import '../../features/ai/data/chat_ai/chat_assist_service.dart';
+import '../../features/ai/data/device/ai_device.dart';
+import '../../features/ai/data/engine/edge_ai_engine.dart';
+import '../../features/ai/data/knowledge/knowledge_repository_impl.dart';
+import '../../features/ai/data/local/ai_local_data_source.dart';
+import '../../features/ai/data/mesh/ai_mesh_data_source.dart';
+import '../../features/ai/data/mesh/provider_selection.dart';
+import '../../features/ai/data/mesh/provider_service.dart';
+import '../../features/ai/data/mesh/remote_inference_client.dart';
+import '../../features/ai/data/metrics/benchmark_runner.dart';
+import '../../features/ai/data/models/model_repository_impl.dart';
+import '../../features/ai/data/scheduler/inference_scheduler.dart';
+import '../../features/ai/data/settings/ai_settings_repository_impl.dart';
+import '../../features/ai/domain/repositories/ai_repositories.dart';
+import '../../features/ai/domain/services/ai_services.dart';
+import '../../features/ai/presentation/cubit/ai_debug_cubit.dart';
+import '../../features/ai/presentation/cubit/ai_settings_cubit.dart';
+import '../../features/ai/presentation/cubit/assistant_cubit.dart';
+import '../../features/ai/presentation/cubit/chat_ai_cubits.dart';
 import '../../features/chat/data/datasources/attachment_local_data_source.dart';
 import '../../features/chat/data/datasources/chat_mesh_data_source.dart';
 import '../../features/chat/data/datasources/message_local_data_source.dart';
@@ -202,6 +230,11 @@ Future<void> initDependencies() async {
       () => MeshCubit(startMesh: sl(), stopMesh: sl(), watchStatus: sl()),
     );
 
+  // ------------------------------------------------------------------ ai
+  // Everything here is lazy and inert while AI is switched off (the
+  // default): no model, no plugin, no AI packets. See docs/ai/PLAN.md.
+  await _initAi();
+
   // Eagerly create the listeners on the mesh inbox, and resume transfers
   // that were in flight when the app was closed.
   sl<ContactRepository>();
@@ -212,4 +245,118 @@ Future<void> initDependencies() async {
   await sl<NotificationService>().init();
   sl<MessageNotifier>().start();
   sl<MeshPowerController>().start();
+  await sl<AiRuntime>().start();
+}
+
+Future<void> _initAi() async {
+  final prefs = SharedPreferencesAsync();
+  final support = await getApplicationSupportDirectory();
+  sl
+    ..registerSingleton<AiSettingsRepository>(await AiSettingsRepositoryImpl.load(prefs))
+    ..registerLazySingleton<DeviceProbe>(DeviceProbeImpl.new)
+    ..registerLazySingleton<ModelFilePicker>(ModelFilePickerImpl.new)
+    ..registerLazySingleton(EdgeAiBootstrap.new)
+    ..registerLazySingleton(
+      () => ModelRepositoryImpl(
+        modelsDir: Directory(p.join(support.path, 'models')),
+        device: sl(),
+        onDelete: (spec) => sl<AiRuntime>().beforeDelete(spec),
+      ),
+    )
+    ..registerLazySingleton<ModelRepository>(() => sl<ModelRepositoryImpl>())
+    ..registerLazySingleton<InferenceEngine>(
+      () => EdgeAiInferenceEngine(bootstrap: sl(), pathOf: sl<ModelRepositoryImpl>().pathOf),
+    )
+    ..registerLazySingleton(
+      () => InferenceScheduler(engine: sl(), activeModel: () => sl<AiRuntime>().localModel),
+    )
+    ..registerLazySingleton<VectorStore>(
+      () => SqliteVectorStore(databasePath: p.join(support.path, 'knowledge_index.db')),
+    )
+    ..registerLazySingleton(
+      () => KnowledgeRepositoryImpl(
+        bundle: rootBundle,
+        store: sl(),
+        embedder: () => sl<AiRuntime>().openEmbedder(),
+        prefs: prefs,
+      ),
+    )
+    ..registerLazySingleton<KnowledgeRepository>(() => sl<KnowledgeRepositoryImpl>())
+    ..registerLazySingleton<MetricsRepository>(() => MetricsRepositoryImpl(sl()))
+    ..registerLazySingleton(() => MetricsSink(sl()))
+    ..registerLazySingleton<AiMeshPort>(() => AiMeshDataSource(node: sl(), crypto: sl()))
+    ..registerLazySingleton(CapabilityTable.new)
+    ..registerLazySingleton(
+      () => RemoteInferenceClient(port: sl(), providers: sl(), onMetric: sl<MetricsSink>().call),
+    )
+    ..registerLazySingleton(
+      () => ProviderService(
+        port: sl(),
+        scheduler: sl(),
+        model: () => sl<AiRuntime>().localModel,
+        knowledge: sl<KnowledgeRepositoryImpl>(),
+        device: sl(),
+        capsInterval: () => sl<MeshNode>().powerProfile == PowerProfile.background
+            ? AiConstants.capsBackgroundInterval
+            : AiConstants.capsInterval,
+        onMetric: sl<MetricsSink>().call,
+      ),
+    )
+    ..registerLazySingleton(
+      () => AiRuntime(
+        settings: sl(),
+        models: sl(),
+        device: sl(),
+        bootstrap: sl(),
+        engine: sl(),
+        scheduler: sl(),
+        knowledge: sl(),
+        port: sl(),
+        providers: sl(),
+        provider: sl(),
+        client: sl(),
+        contacts: sl<ContactRepository>().watchContacts(),
+      ),
+    )
+    ..registerLazySingleton<NearbyAiRepository>(() => sl<AiRuntime>())
+    ..registerLazySingleton(() => AssistantLocalDataSource(sl()))
+    ..registerLazySingleton<AssistantRepository>(
+      () => AssistantRepositoryImpl(
+        local: sl(),
+        scheduler: sl(),
+        engine: sl(),
+        knowledge: sl(),
+        settings: sl(),
+        remote: sl(),
+        metrics: sl(),
+        device: sl(),
+        localModel: () => sl<AiRuntime>().localModel,
+      ),
+    )
+    ..registerLazySingleton(() => ChatAssistService(scheduler: sl()))
+    ..registerLazySingleton(
+      () => BenchmarkRunner(
+        scheduler: sl(),
+        knowledge: sl(),
+        remote: sl(),
+        sink: sl(),
+        device: sl(),
+        localModel: () => sl<AiRuntime>().localModel,
+      ),
+    )
+    ..registerFactory(
+      () => AiSettingsCubit(
+        settings: sl(),
+        models: sl(),
+        knowledge: sl(),
+        nearby: sl(),
+        picker: sl(),
+      ),
+    )
+    ..registerFactory(() => AssistantCubit(repository: sl()))
+    ..registerFactory(() => CatchUpCubit(sl()))
+    ..registerFactory(() => SmartRepliesCubit(sl()))
+    ..registerFactory(
+      () => AiDebugCubit(metrics: sl(), benchmark: sl(), knowledge: sl(), node: sl()),
+    );
 }
