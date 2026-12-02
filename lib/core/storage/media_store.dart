@@ -33,6 +33,15 @@ class MediaStore {
     return p.join(mediaDir.path, '$transferIdHex$ext');
   }
 
+  /// Where a stored attachment path lives **now**.
+  ///
+  /// The database only needs the file name: on iOS the app's container
+  /// folder changes on every install or update, so an absolute path saved
+  /// yesterday may point nowhere today. Older rows hold absolute paths;
+  /// taking the base name re-roots those too.
+  static String resolveIn(String mediaDirPath, String storedPath) =>
+      p.join(mediaDirPath, p.basename(storedPath));
+
   Future<File> copyInto(String sourcePath, String destPath) async {
     await Directory(p.dirname(destPath)).create(recursive: true);
     return File(sourcePath).copy(destPath);

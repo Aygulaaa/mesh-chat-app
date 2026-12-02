@@ -238,7 +238,7 @@ class ChatRepositoryImpl implements ChatRepository {
         durationMs: prepared.durationMs,
         width: prepared.width,
         height: prepared.height,
-        thumbnail: prepared.thumbnail,
+        thumbnail: prepared.poster ?? prepared.thumbnail,
         waveform: prepared.waveform,
       );
       await _attachments.insert(record);
@@ -427,6 +427,13 @@ class ChatRepositoryImpl implements ChatRepository {
     // The user may have looked at the bubble while the file was arriving;
     // its read receipt was held back until now.
     _scheduleReceipts(rec.contactId, immediately: true);
+    // The manifest only carried a 56 px preview; show a real frame now.
+    if (rec.kind == AttachmentKind.video) {
+      final poster = await _media.posterOf(rec.localPath);
+      if (poster != null) {
+        await _attachments.saveThumbnail(rec.transferId, poster);
+      }
+    }
   }
 
   /// ACK duplicates too (the sender may have missed our last ACK), but at

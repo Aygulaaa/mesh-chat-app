@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:open_filex/open_filex.dart';
 
+import '../../../../core/constants/mesh_constants.dart';
 import '../../../../core/ui/theme/app_theme.dart';
 import '../../../../core/ui/widgets/common.dart';
 import '../../domain/entities/chat_message.dart';
@@ -50,7 +51,9 @@ class TransferProgress extends StatelessWidget {
             ),
           ),
           Text(
-            '${(p * 100).round()}%',
+            // Floor, not round: 99.6 % must not read "100%" while the last
+            // chunk is still missing.
+            '${(p * 100).floor()}%',
             style: TextStyle(
               color: color,
               fontSize: size * 0.22,
@@ -163,6 +166,10 @@ class VideoContent extends StatelessWidget {
     final playable = a.localPath != null &&
         (a.isComplete || a.status == AttachmentStatus.uploading);
     final thumb = a.thumbnail;
+    // The manifest preview is tiny (≤ maxThumbnailBytes) and is blurred to
+    // hide that. Once the video is here it is replaced by a sharp poster.
+    final isTinyPreview =
+        thumb != null && thumb.length <= MeshConstants.maxThumbnailBytes;
 
     return GestureDetector(
       onTap: playable
@@ -176,10 +183,14 @@ class VideoContent extends StatelessWidget {
             height: height,
             child: thumb == null
                 ? const ColoredBox(color: Colors.black87)
-                : ImageFiltered(
-                    imageFilter: ImageFilter.blur(sigmaX: 3, sigmaY: 3),
-                    child: Image.memory(thumb, fit: BoxFit.cover),
-                  ),
+                : isTinyPreview
+                    ? ImageFiltered(
+                        imageFilter: ImageFilter.blur(sigmaX: 3, sigmaY: 3),
+                        child: Image.memory(thumb,
+                            fit: BoxFit.cover, gaplessPlayback: true),
+                      )
+                    : Image.memory(thumb,
+                        fit: BoxFit.cover, gaplessPlayback: true),
           ),
           if (_showProgress(a))
             TransferProgress(attachment: a)
@@ -368,7 +379,7 @@ class _AudioContentState extends State<AudioContent> {
                 Text(
                   ready
                       ? formatDuration(a.durationMs)
-                      : 'Receiving… ${(a.progress * 100).round()}%',
+                      : 'Receiving… ${(a.progress * 100).floor()}%',
                   style: TextStyle(color: fg.withValues(alpha: 0.75), fontSize: 12),
                 ),
               ],

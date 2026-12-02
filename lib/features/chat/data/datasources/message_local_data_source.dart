@@ -31,9 +31,14 @@ abstract final class ReceiptState {
 }
 
 class MessageLocalDataSource {
-  MessageLocalDataSource(this._db);
+  MessageLocalDataSource(this._db, {required String mediaDir})
+      : _mediaDir = mediaDir;
 
   final AppDatabase _db;
+  final String _mediaDir;
+
+  ChatMessage _fromRow(Map<String, Object?> r) =>
+      ChatMessageModel.fromRow(r, mediaDir: _mediaDir);
   static const _table = AppDatabase.messagesTable;
   static const _att = AppDatabase.attachmentsTable;
   static const _receipts = AppDatabase.readReceiptsTable;
@@ -299,7 +304,7 @@ class MessageLocalDataSource {
     );
     return rows
         .map((r) => PendingOutgoing(
-              ChatMessageModel.fromRow(r),
+              _fromRow(r),
               Uint8List.fromList(r['wire']! as List<int>),
             ))
         .toList();
@@ -310,7 +315,7 @@ class MessageLocalDataSource {
       '$_select WHERE m.contact_id = ? ORDER BY m.timestamp ASC',
       [contactId],
     );
-    return rows.map(ChatMessageModel.fromRow).toList();
+    return rows.map(_fromRow).toList();
   }
 
   Future<List<ConversationSummary>> summaries() async {
@@ -333,7 +338,7 @@ class MessageLocalDataSource {
       for (final r in last)
         ConversationSummary(
           contactId: r['contact_id']! as String,
-          lastMessage: ChatMessageModel.fromRow(r),
+          lastMessage: _fromRow(r),
           unreadCount: unread[r['contact_id']] ?? 0,
         ),
     ];

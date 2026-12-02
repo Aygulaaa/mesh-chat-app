@@ -1,5 +1,8 @@
 import 'dart:typed_data';
 
+import 'package:path/path.dart' as p;
+
+import '../../../../core/storage/media_store.dart';
 import '../../domain/entities/chat_message.dart';
 
 /// Data-layer view of a transfer: everything the domain [Attachment] has,
@@ -114,7 +117,8 @@ class AttachmentRecord {
         'chunk_size': chunkSize,
         'chunk_count': chunkCount,
         'sha256': sha256,
-        'local_path': localPath,
+        // Only the name: see [MediaStore.resolveIn].
+        'local_path': p.basename(localPath),
         'status': status.index,
         'done_count': doneCount,
         'bitmap': bitmap,
@@ -129,7 +133,13 @@ class AttachmentRecord {
   static Uint8List? _blob(Object? v) =>
       v == null ? null : Uint8List.fromList(v as List<int>);
 
-  static AttachmentRecord fromRow(Map<String, Object?> r, {String prefix = ''}) =>
+  /// [mediaDir] is the current media folder; the stored path is re-rooted
+  /// into it (see [MediaStore.resolveIn]).
+  static AttachmentRecord fromRow(
+    Map<String, Object?> r, {
+    required String mediaDir,
+    String prefix = '',
+  }) =>
       AttachmentRecord(
         transferId: r['${prefix}transfer_id']! as String,
         messageId: r['${prefix}message_id']! as String,
@@ -142,7 +152,10 @@ class AttachmentRecord {
         chunkSize: r['${prefix}chunk_size']! as int,
         chunkCount: r['${prefix}chunk_count']! as int,
         sha256: _blob(r['${prefix}sha256'])!,
-        localPath: r['${prefix}local_path']! as String,
+        localPath: MediaStore.resolveIn(
+          mediaDir,
+          r['${prefix}local_path']! as String,
+        ),
         status: AttachmentStatus.values[r['${prefix}status']! as int],
         doneCount: r['${prefix}done_count']! as int,
         bitmap: _blob(r['${prefix}bitmap']),

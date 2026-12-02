@@ -44,6 +44,8 @@ class MemAttachments implements AttachmentLocalDataSource {
   @override
   Future<void> saveProgress(AttachmentRecord r) async => rows[r.transferId] = r;
   @override
+  Future<void> saveThumbnail(String id, Uint8List thumbnail) async {}
+  @override
   Future<void> markCompleteByMessage(String messageId) async {
     for (final r in rows.values) {
       if (r.messageId == messageId && r.outgoing) {
@@ -260,6 +262,69 @@ void main() {
     expect(await File(carol.completed.single.localPath).readAsBytes(), data);
     expect(rec.transferId, carol.completed.single.transferId);
   }, timeout: const Timeout(Duration(minutes: 3)));
+
+  test('a download holding every chunk but never verified completes', () async {
+    // The app was closed while hashing the finished file: the row says
+    // "receiving" with every chunk present. Nothing will arrive any more,
+    // so the next tick must verify it instead of showing 100 % forever.
+    final data = randomFile(10 * 1024 + 7);
+    final transferId = bytesToHex(randomBytes(16));
+    final path = carol.store.pathForTransfer(transferId, 'photo.jpg');
+    await File(path).writeAsBytes(data);
+    final count = (data.length / MeshConstants.chunkSize).ceil();
+    final rec = AttachmentRecord(
+      transferId: transferId,
+      messageId: bytesToHex(randomBytes(16)),
+      contactId: alice.id,
+      outgoing: false,
+      kind: AttachmentKind.image,
+      mime: 'image/jpeg',
+      fileName: 'photo.jpg',
+      size: data.length,
+      chunkSize: MeshConstants.chunkSize,
+      chunkCount: count,
+      sha256: await carol.store.sha256OfFile(path),
+      localPath: path,
+      status: AttachmentStatus.receiving,
+      createdAt: now,
+      doneCount: count,
+    );
+    for (var i = 0; i < count; i++) {
+      rec.setChunk(i);
+    }
+    final rows = MemAttachments()..rows[transferId] = rec;
+    final restarted = FileTransferManager(
+      remote: carol.chat,
+      attachments: rows,
+      store: carol.store,
+      contacts: carol.contacts,
+      clock: () => now,
+    );
+    final done = <AttachmentRecord>[];
+    restarted.onIncomingComplete = (r) async => done.add(r);
+    await restarted.init(startTimer: false);
+
+    await restarted.tick();
+
+    expect(done.map((r) => r.transferId), [transferId]);
+    expect(rows.rows[transferId]!.status, AttachmentStatus.complete);
+    restarted.dispose();
+  });
+
+  test('stored attachment paths are re-rooted into the current media folder',
+      () {
+    // iOS moves the app container on every install/update.
+    const old = '/var/mobile/Containers/Data/Application/OLD/Documents/'
+        'media/ab12.jpg';
+    expect(
+      MediaStore.resolveIn('/new/Documents/media', old),
+      '/new/Documents/media/ab12.jpg',
+    );
+    expect(
+      MediaStore.resolveIn('/new/Documents/media', 'ab12.jpg'),
+      '/new/Documents/media/ab12.jpg',
+    );
+  });
 
   test('relay cannot read chunks it forwards', () async {
     final data = randomFile(4096);

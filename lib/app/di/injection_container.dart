@@ -157,8 +157,12 @@ Future<void> initDependencies() async {
 
   // ---------------------------------------------------------------- chat
   sl
-    ..registerLazySingleton(() => MessageLocalDataSource(sl()))
-    ..registerLazySingleton(() => AttachmentLocalDataSource(sl()))
+    ..registerLazySingleton(
+      () => MessageLocalDataSource(sl(), mediaDir: mediaStore.mediaDir.path),
+    )
+    ..registerLazySingleton(
+      () => AttachmentLocalDataSource(sl(), mediaDir: mediaStore.mediaDir.path),
+    )
     ..registerLazySingleton(() => ChatMeshDataSource(node: sl(), crypto: sl()))
     ..registerLazySingleton(() => MediaProcessor(sl()))
     ..registerLazySingleton<MediaPicker>(MediaPickerImpl.new)

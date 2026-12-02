@@ -33,6 +33,7 @@ class PreparedMedia {
     this.height = 0,
     this.durationMs = 0,
     this.thumbnail,
+    this.poster,
     this.waveform,
   });
 
@@ -45,6 +46,11 @@ class PreparedMedia {
   final int height;
   final int durationMs;
   final Uint8List? thumbnail;
+
+  /// Videos: a sharp still for the sender's own bubble. Only [thumbnail]
+  /// travels in the manifest; the receiver makes its own poster once the
+  /// file has arrived ([MediaProcessor.posterOf]).
+  final Uint8List? poster;
   final Uint8List? waveform;
 }
 
@@ -67,6 +73,7 @@ class MediaProcessor {
   static const _imageMaxSide = 1600;
   static const _imageQuality = 78;
   static const _thumbSide = 56;
+  static const _posterSide = 480;
   static const _inlineImageMimes = {
     'image/jpeg',
     'image/png',
@@ -144,9 +151,14 @@ class MediaProcessor {
     await _store.copyInto(compressed, dest);
 
     Uint8List? thumb;
+    Uint8List? poster;
     try {
       final frame = await VideoCompress.getByteThumbnail(source, quality: 60);
-      if (frame != null) thumb = await Isolate.run(() => _thumbnailOf(frame));
+      if (frame != null) {
+        (thumb, poster) = await Isolate.run(
+          () => (_thumbnailOf(frame), _encodePoster(frame)),
+        );
+      }
     } catch (_) {}
     await VideoCompress.deleteAllCache();
 
@@ -158,8 +170,22 @@ class MediaProcessor {
       info?.width ?? 0,
       info?.height ?? 0,
       thumb,
+      poster: poster,
       durationMs: (info?.duration ?? 0).round(),
     );
+  }
+
+  /// A sharp still of a received video, for its bubble. `null` if the
+  /// platform cannot decode it.
+  Future<Uint8List?> posterOf(String videoPath) async {
+    try {
+      final frame =
+          await VideoCompress.getByteThumbnail(videoPath, quality: 70);
+      if (frame == null) return null;
+      return await Isolate.run(() => _encodePoster(frame));
+    } catch (_) {
+      return null;
+    }
   }
 
   Future<PreparedMedia> _finish(
@@ -170,6 +196,7 @@ class MediaProcessor {
     int width,
     int height,
     Uint8List? thumbnail, {
+    Uint8List? poster,
     int durationMs = 0,
     Uint8List? waveform,
   }) async {
@@ -188,6 +215,7 @@ class MediaProcessor {
       height: height,
       durationMs: durationMs,
       thumbnail: thumbnail,
+      poster: poster,
       waveform: waveform,
     );
   }
@@ -221,6 +249,19 @@ class MediaProcessor {
   static Uint8List? _thumbnailOf(Uint8List bytes) {
     final decoded = img.decodeImage(bytes);
     return decoded == null ? null : _encodeThumb(decoded);
+  }
+
+  static Uint8List? _encodePoster(Uint8List bytes) {
+    final decoded = img.decodeImage(bytes);
+    if (decoded == null) return null;
+    final resized = decoded.width >= decoded.height
+        ? (decoded.width > _posterSide
+            ? img.copyResize(decoded, width: _posterSide)
+            : decoded)
+        : (decoded.height > _posterSide
+            ? img.copyResize(decoded, height: _posterSide)
+            : decoded);
+    return img.encodeJpg(resized, quality: 75);
   }
 
   /// Small JPEG preview, guaranteed to fit in the manifest packet.

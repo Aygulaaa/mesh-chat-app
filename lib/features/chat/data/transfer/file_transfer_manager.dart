@@ -303,7 +303,11 @@ class FileTransferManager {
       return;
     }
     if (inc.rec.contactId != packet.senderHex) return;
-    await inc.queue.run(() => _writeChunk(inc, packet));
+    try {
+      await inc.queue.run(() => _writeChunk(inc, packet));
+    } catch (e) {
+      debugPrint('[transfer] ${inc.rec.transferId}: chunk not stored: $e');
+    }
   }
 
   Future<void> _writeChunk(_Incoming inc, MeshPacket packet) async {
@@ -336,6 +340,7 @@ class FileTransferManager {
 
   Future<void> _complete(_Incoming inc) async {
     final rec = inc.rec;
+    if (rec.status != AttachmentStatus.receiving) return;
     final hash = await _store.sha256OfFile(rec.localPath);
     if (!bytesEqual(hash, rec.sha256)) {
       debugPrint('[transfer] ${rec.transferId}: hash mismatch, restarting');
@@ -373,6 +378,7 @@ class FileTransferManager {
       _tick = null;
       return;
     }
+    await _verifyFullyReceived();
     if (!_remote.hasNeighbors) return;
     final now = _now();
     for (final inc in _incoming.values.toList()) {
@@ -407,6 +413,21 @@ class FileTransferManager {
             MeshConstants.transferMaxBackoff.inSeconds,
           ),
         );
+    }
+  }
+
+  /// Finishes transfers that already hold every chunk but were never
+  /// verified: the app was closed while hashing, or verification threw.
+  /// Without this they sit at 100 % forever, because there is nothing left
+  /// to ask the sender for and no new chunk will trigger [_complete].
+  Future<void> _verifyFullyReceived() async {
+    for (final inc in _incoming.values.toList()) {
+      if (inc.rec.missingRanges(maxChunks: 1).isNotEmpty) continue;
+      try {
+        await inc.queue.run(() => _complete(inc));
+      } catch (e) {
+        debugPrint('[transfer] ${inc.rec.transferId}: verify failed: $e');
+      }
     }
   }
 

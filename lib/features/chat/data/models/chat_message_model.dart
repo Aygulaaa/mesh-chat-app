@@ -5,7 +5,10 @@ abstract final class ChatMessageModel {
   /// Attachment columns are selected with this prefix in joins.
   static const attachmentPrefix = 'a_';
 
-  static ChatMessage fromRow(Map<String, Object?> row) {
+  static ChatMessage fromRow(
+    Map<String, Object?> row, {
+    required String mediaDir,
+  }) {
     final kind = MessageKind.values[(row['kind'] as int?) ?? 0];
     final packId = row['sticker_pack'] as String?;
     final hasAttachment = row['${attachmentPrefix}transfer_id'] != null;
@@ -26,7 +29,11 @@ abstract final class ChatMessageModel {
               emoji: (row['sticker_emoji'] as String?) ?? '',
             ),
       attachment: hasAttachment
-          ? AttachmentRecord.fromRow(row, prefix: attachmentPrefix).toEntity()
+          ? AttachmentRecord.fromRow(
+              row,
+              mediaDir: mediaDir,
+              prefix: attachmentPrefix,
+            ).toEntity()
           : null,
     );
   }
