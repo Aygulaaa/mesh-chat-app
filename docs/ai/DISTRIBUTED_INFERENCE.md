@@ -47,13 +47,19 @@ own AI is off (`MeshConstants.relayAiTraffic = true`).
 ```
 capVer(1) flags(1) publicKey(32) modelId(str8) maxContext(u16)
 battery(u8, 255 = unknown) queueLength(u8) queueCapacity(u8) kbHash(8) adSeq(u32)
+[ttlSeconds(u16)]
 
 flags: bit0 charging · bit1 accepting · bit2 can retrieve (has a KB embedding index)
 ```
 
-- Sent every 20 s in the foreground and every 60 s in the background. A change such as the
-  queue length or sharing turned off is sent at once, at most every 3 s.
-- Entries expire 75 s after the last ad. A late ad with an older `adSeq` is ignored.
+- Sent every 30 s in the foreground and every 2 min in the background (screen off). Each ad is a
+  small broadcast flooded up to 3 hops, so the background rate is 4× lower to save battery on
+  every phone in range. A change such as the queue length or sharing turned off is sent at once,
+  at most every 3 s.
+- Each ad states its own lifetime, `ttlSeconds` = 2.5 × the sender's current interval (75 s on
+  screen, 300 s in the background), so a provider whose screen is off doesn't vanish from tables
+  between two ads. The field was appended later: older decoders ignore it, and ads without it
+  are valid for 75 s. No ad lives longer than 5 min. A late ad with an older `adSeq` is ignored.
 - The public key is checked against the sender id (`nodeId = SHA-256(pk)[0..8]`), just like an
   ANNOUNCE. A requester can then encrypt for a provider it has never chatted with.
 - The hop count comes from the packet header. Newer versions may append fields, and older
@@ -172,6 +178,13 @@ Ties go to fewer hops, then to the lower node id, so every requester agrees.
   (10 min, at most 20 entries). **A provider never runs the model twice for one request.**
 - **Batching:** tokens are flushed into one `CHUNK` every 200 ms or once 600 bytes are waiting.
   Without this, one BLE packet per token would saturate the link.
+- **Battery floor:** below 20 % and not charging, the provider advertises `accepting = false` and
+  answers new requests with `ERROR(busy, "Battery low")`. Sharing can never drain a phone flat.
+- **Wake lock only while working:** with the screen off, the provider holds a 30 s wake lock that
+  is renewed with every chunk it sends, so the CPU doesn't sleep in the middle of an answer. An
+  idle provider holds none.
+- **Model stays loaded while sharing:** other phones get a fast first token. A phone that doesn't
+  share unloads its model after 3 min idle (30 s in the background).
 - **Turning sharing off:** the provider advertises `accepting = false` at once, sends
   `ERROR(sharingDisabled)` to every queued and running job, and stops advertising. Requesters fail
   over.

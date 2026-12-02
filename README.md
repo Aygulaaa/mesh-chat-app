@@ -172,7 +172,7 @@ shows live progress on every attachment.
 | 4 CHUNK | `transferId(16) index(2) nonce(12) enc(data) mac(16)` |
 | 5 CHUNK_REQUEST | `nonce(12) enc(transferId, ranges) mac(16)` |
 | 6 READ | `nonce(12) enc(count(1), messageId(16)·count) mac(16)`, ACKed like a message |
-| 7 AI_CAPS | public: `capVer flags publicKey(32) modelId maxContext battery queue kbHash(8) adSeq`. Flooded, TTL 3, never buffered |
+| 7 AI_CAPS | public: `capVer flags publicKey(32) modelId maxContext battery queue kbHash(8) adSeq [ttlSeconds]`. Flooded, TTL 3, never buffered |
 | 8 AI | `senderPublicKey(32) nonce(12) enc(aiVer kind requestId(16) attempt body) mac(16)`. Routed, never buffered |
 
 Types 7 and 8 are specified in [`docs/ai/DISTRIBUTED_INFERENCE.md`](docs/ai/DISTRIBUTED_INFERENCE.md). Older app versions drop unknown types.
@@ -283,6 +283,21 @@ encrypted AI packets.
 4. Tests check these rules: `test/features/ai/privacy_invariants_test.dart` scans the source and the
    manifest, and the assistant tests inspect the bytes sent.
 
+### Battery
+
+On-device inference is the most power-hungry thing the app does, so the AI side is built to stay
+idle unless someone is actually waiting for an answer:
+
+| What | Rule |
+|---|---|
+| Model in memory | Loaded on first use; unloaded after 3 min idle (30 s once the app is in the background) unless the phone shares its AI |
+| Smart replies | Never load the model on their own: only when it is already loaded or the phone is charging, never below 20 % battery, cancelled when the app leaves the screen |
+| Sharing | Pauses itself below 20 % battery when not charging |
+| Capability ads | Every 30 s on screen, every 2 min with the screen off; each ad says how long it stays valid |
+| Wake lock | Only while generating for a nearby phone with the screen off, renewed per chunk |
+| Radio | Tokens are batched into chunks (≤ 1 packet / 200 ms); AI packets follow learned routes instead of flooding and are never stored for later |
+| UI thread | Model loading and generation run off the UI isolate (LiteRT-LM); import hashing runs in a background isolate |
+
 ### Getting a model (no in-app download)
 
 Because the app cannot reach the internet, the user downloads the model file in a browser and
@@ -336,8 +351,8 @@ tests run the whole stack with a fake model.
 
 A phone without a model (B) asks a nearby phone that shares one (A), possibly through relays:
 
-1. Providers broadcast an `AI_CAPS` ad every 20 s with model, battery, charging, queue length and
-   knowledge-base hash.
+1. Providers broadcast an `AI_CAPS` ad every 30 s (2 min with the screen off) with model, battery,
+   charging, queue length, knowledge-base hash and how long the ad stays valid.
 2. B picks the best provider: few hops, short queue, battery ≥ 20 % or charging. B sends the
    question in encrypted `AI` packets along the route learned from the ad. If both phones bundle
    the same knowledge base, B sends **chunk ids instead of text** (~70 B instead of ~7 KB), which
