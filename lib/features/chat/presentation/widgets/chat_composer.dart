@@ -269,21 +269,28 @@ class _RecordingBarState extends State<_RecordingBar>
                 ),
                 const SizedBox(width: 12),
                 Expanded(
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    children: [
-                      for (final v in _history)
-                        AnimatedContainer(
-                          duration: const Duration(milliseconds: 100),
-                          width: 3,
-                          height: 4 + v * 26,
-                          margin: const EdgeInsets.symmetric(horizontal: 1),
-                          decoration: BoxDecoration(
-                            color: scheme.primary.withValues(alpha: 0.4 + v * 0.6),
-                            borderRadius: BorderRadius.circular(2),
-                          ),
-                        ),
-                    ],
+                  // Only as many level bars as fit (5 px each), newest on the
+                  // right, so narrow phones never overflow.
+                  child: LayoutBuilder(
+                    builder: (context, c) {
+                      final fit = (c.maxWidth / 5).floor().clamp(0, _history.length);
+                      return Row(
+                        mainAxisAlignment: MainAxisAlignment.end,
+                        children: [
+                          for (final v in _history.skip(_history.length - fit))
+                            AnimatedContainer(
+                              duration: const Duration(milliseconds: 100),
+                              width: 3,
+                              height: 4 + v * 26,
+                              margin: const EdgeInsets.symmetric(horizontal: 1),
+                              decoration: BoxDecoration(
+                                color: scheme.primary.withValues(alpha: 0.4 + v * 0.6),
+                                borderRadius: BorderRadius.circular(2),
+                              ),
+                            ),
+                        ],
+                      );
+                    },
                   ),
                 ),
               ],
@@ -308,6 +315,9 @@ Future<void> showAttachSheet(
 }) {
   return showModalBottomSheet<void>(
     context: context,
+    // Lets the sheet grow past 9/16 of the screen and scroll in landscape.
+    isScrollControlled: true,
+    useSafeArea: true,
     builder: (ctx) {
       Widget option(IconData icon, String label, List<Color> colors, VoidCallback onTap) {
         return InkWell(
@@ -317,7 +327,7 @@ Future<void> showAttachSheet(
             onTap();
           },
           child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 8),
+            padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -342,49 +352,67 @@ Future<void> showAttachSheet(
                   child: Icon(icon, color: Colors.white, size: 28),
                 ),
                 const SizedBox(height: 8),
-                Text(label, style: Theme.of(ctx).textTheme.labelMedium),
+                Text(
+                  label,
+                  textAlign: TextAlign.center,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(ctx).textTheme.labelMedium,
+                ),
               ],
             ),
           ),
         );
       }
 
-      return SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              GridView.count(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                crossAxisCount: 3,
-                childAspectRatio: 1.05,
-                children: [
-                  option(Icons.photo_library_rounded, 'Photo',
-                      const [Color(0xFF7B61FF), Color(0xFF3D8BFF)], onGallery),
-                  option(Icons.photo_camera_rounded, 'Camera',
-                      const [Color(0xFFFF8A65), Color(0xFFFF5E9C)], onCamera),
-                  option(Icons.video_library_rounded, 'Video',
-                      const [Color(0xFFEF5350), Color(0xFFFF8A65)], onVideo),
-                  option(Icons.videocam_rounded, 'Record video',
-                      const [Color(0xFFB06AB3), Color(0xFF4568DC)], onRecordVideo),
-                  option(Icons.insert_drive_file_rounded, 'File',
-                      const [Color(0xFF00C6A7), Color(0xFF1E9AFE)], onFile),
-                ],
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'Over Bluetooth files travel at ~10–20 KB/s per hop. Photos and '
-                'videos are compressed automatically · max '
-                '${MeshConstants.maxAttachmentBytes ~/ 1024 ~/ 1024} MB.',
-                textAlign: TextAlign.center,
-                style: Theme.of(ctx)
-                    .textTheme
-                    .bodySmall
-                    ?.copyWith(color: context.palette.subtle),
-              ),
-            ],
+      final options = [
+        option(Icons.photo_library_rounded, 'Photo',
+            const [Color(0xFF7B61FF), Color(0xFF3D8BFF)], onGallery),
+        option(Icons.photo_camera_rounded, 'Camera',
+            const [Color(0xFFFF8A65), Color(0xFFFF5E9C)], onCamera),
+        option(Icons.video_library_rounded, 'Video',
+            const [Color(0xFFEF5350), Color(0xFFFF8A65)], onVideo),
+        option(Icons.videocam_rounded, 'Record video',
+            const [Color(0xFFB06AB3), Color(0xFF4568DC)], onRecordVideo),
+        option(Icons.insert_drive_file_rounded, 'File',
+            const [Color(0xFF00C6A7), Color(0xFF1E9AFE)], onFile),
+      ];
+
+      return SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 560),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                // Tiles take their natural height, so large text or a narrow
+                // phone cannot overflow them. Wide screens show one row.
+                LayoutBuilder(
+                  builder: (context, c) {
+                    final columns = c.maxWidth >= 480 ? options.length : 3;
+                    final tile = c.maxWidth / columns;
+                    return Wrap(
+                      alignment: WrapAlignment.center,
+                      children: [
+                        for (final o in options) SizedBox(width: tile, child: o),
+                      ],
+                    );
+                  },
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'Over Bluetooth files travel at ~10–20 KB/s per hop. Photos and '
+                  'videos are compressed automatically · max '
+                  '${MeshConstants.maxAttachmentBytes ~/ 1024 ~/ 1024} MB.',
+                  textAlign: TextAlign.center,
+                  style: Theme.of(ctx)
+                      .textTheme
+                      .bodySmall
+                      ?.copyWith(color: context.palette.subtle),
+                ),
+              ],
+            ),
           ),
         ),
       );

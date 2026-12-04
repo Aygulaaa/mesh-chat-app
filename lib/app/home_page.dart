@@ -243,7 +243,8 @@ class _NearbyStrip extends StatelessWidget {
           ),
         ),
         SizedBox(
-          height: 92,
+          // Avatar + one line of name, which grows with the text size.
+          height: 70 + MediaQuery.textScalerOf(context).scale(22),
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.symmetric(horizontal: 16),

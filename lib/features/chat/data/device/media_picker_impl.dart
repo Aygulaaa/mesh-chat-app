@@ -2,6 +2,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../../../core/constants/mesh_constants.dart';
+import '../media/media_processor.dart';
 import '../../domain/services/device_media.dart';
 
 class MediaPickerImpl implements MediaPicker {
@@ -11,10 +12,11 @@ class MediaPickerImpl implements MediaPicker {
   Future<PickedMedia?> pickImage({required bool fromCamera}) async {
     final x = await _images.pickImage(
       source: fromCamera ? ImageSource.camera : ImageSource.gallery,
-      // Pre-shrink natively (fast); MediaProcessor does the final encode.
-      maxWidth: 2400,
-      maxHeight: 2400,
-      imageQuality: 92,
+      // The final size and quality, done natively (fast). MediaProcessor
+      // sends an upright result as it is and only re-encodes the rest.
+      maxWidth: MediaProcessor.imageMaxSide.toDouble(),
+      maxHeight: MediaProcessor.imageMaxSide.toDouble(),
+      imageQuality: MediaProcessor.imageQuality,
     );
     return x == null ? null : PickedMedia(path: x.path, name: x.name);
   }

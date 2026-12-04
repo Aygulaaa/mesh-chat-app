@@ -85,79 +85,83 @@ class _OnboardingPageState extends State<OnboardingPage>
               alignment: Alignment.bottomCenter,
               child: SingleChildScrollView(
                 padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-                child: Container(
-                  padding: const EdgeInsets.fromLTRB(24, 28, 24, 24),
-                  decoration: BoxDecoration(
-                    color: theme.colorScheme.surfaceContainerLowest,
-                    borderRadius: BorderRadius.circular(32),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.08),
-                        blurRadius: 30,
-                        offset: const Offset(0, 12),
-                      ),
-                    ],
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      ShaderMask(
-                        shaderCallback: (r) =>
-                            context.palette.brandGradient.createShader(r),
-                        child: Text(
-                          'Mesh Chat',
-                          style: theme.textTheme.headlineLarge
-                              ?.copyWith(color: Colors.white),
+                child: ConstrainedBox(
+                  // Keep the card phone-width on tablets and in landscape.
+                  constraints: const BoxConstraints(maxWidth: 480),
+                  child: Container(
+                    padding: const EdgeInsets.fromLTRB(24, 28, 24, 24),
+                    decoration: BoxDecoration(
+                      color: theme.colorScheme.surfaceContainerLowest,
+                      borderRadius: BorderRadius.circular(32),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.08),
+                          blurRadius: 30,
+                          offset: const Offset(0, 12),
                         ),
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        'Chat with people around you — no internet, no SIM, '
-                        'no servers. Messages hop from phone to phone over '
-                        'Bluetooth and only your friend can read them.',
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: context.palette.subtle,
-                          height: 1.4,
+                      ],
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        ShaderMask(
+                          shaderCallback: (r) =>
+                              context.palette.brandGradient.createShader(r),
+                          child: Text(
+                            'Mesh Chat',
+                            style: theme.textTheme.headlineLarge
+                                ?.copyWith(color: Colors.white),
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 16),
-                      const Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: [
-                          _Feature(icon: Icons.lock_rounded, label: 'End-to-end encrypted'),
-                          _Feature(icon: Icons.hub_rounded, label: 'Multi-hop mesh'),
-                          _Feature(icon: Icons.mic_rounded, label: 'Voice, photo, video'),
-                        ],
-                      ),
-                      const SizedBox(height: 22),
-                      TextField(
-                        controller: _controller,
-                        maxLength: 32,
-                        textInputAction: TextInputAction.done,
-                        textCapitalization: TextCapitalization.words,
-                        onSubmitted: (_) => _submit(),
-                        decoration: InputDecoration(
-                          labelText: 'Your name',
-                          prefixIcon: const Icon(Icons.person_rounded),
-                          errorText: widget.error,
+                        const SizedBox(height: 8),
+                        Text(
+                          'Chat with people around you — no internet, no SIM, '
+                          'no servers. Messages hop from phone to phone over '
+                          'Bluetooth and only your friend can read them.',
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: context.palette.subtle,
+                            height: 1.4,
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 8),
-                      GradientButton(
-                        label: 'Create my keys & start',
-                        icon: Icons.key_rounded,
-                        onPressed: _submit,
-                      ),
-                      const SizedBox(height: 10),
-                      Text(
-                        'Your encryption keys are generated on this phone and '
-                        'never leave it.',
-                        textAlign: TextAlign.center,
-                        style: theme.textTheme.bodySmall
-                            ?.copyWith(color: context.palette.subtle),
-                      ),
-                    ],
+                        const SizedBox(height: 16),
+                        const Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            _Feature(icon: Icons.lock_rounded, label: 'End-to-end encrypted'),
+                            _Feature(icon: Icons.hub_rounded, label: 'Multi-hop mesh'),
+                            _Feature(icon: Icons.mic_rounded, label: 'Voice, photo, video'),
+                          ],
+                        ),
+                        const SizedBox(height: 22),
+                        TextField(
+                          controller: _controller,
+                          maxLength: 32,
+                          textInputAction: TextInputAction.done,
+                          textCapitalization: TextCapitalization.words,
+                          onSubmitted: (_) => _submit(),
+                          decoration: InputDecoration(
+                            labelText: 'Your name',
+                            prefixIcon: const Icon(Icons.person_rounded),
+                            errorText: widget.error,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        GradientButton(
+                          label: 'Create my keys & start',
+                          icon: Icons.key_rounded,
+                          onPressed: _submit,
+                        ),
+                        const SizedBox(height: 10),
+                        Text(
+                          'Your encryption keys are generated on this phone and '
+                          'never leave it.',
+                          textAlign: TextAlign.center,
+                          style: theme.textTheme.bodySmall
+                              ?.copyWith(color: context.palette.subtle),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -188,7 +192,13 @@ class _Feature extends StatelessWidget {
         children: [
           Icon(icon, size: 15, color: scheme.primary),
           const SizedBox(width: 6),
-          Text(label, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+          Flexible(
+            child: Text(
+              label,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+            ),
+          ),
         ],
       ),
     );

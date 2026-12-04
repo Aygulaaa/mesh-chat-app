@@ -118,13 +118,25 @@ class _PackGrid extends StatelessWidget {
           sliver: SliverToBoxAdapter(
             child: Row(
               children: [
-                Text(pack.title, style: theme.textTheme.titleSmall),
-                const Spacer(),
+                Flexible(
+                  child: Text(
+                    pack.title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.titleSmall,
+                  ),
+                ),
+                const SizedBox(width: 12),
                 if (pack.license.isNotEmpty)
-                  Text(
-                    '${pack.author} · ${pack.license}',
-                    style: theme.textTheme.labelSmall
-                        ?.copyWith(color: context.palette.subtle),
+                  Expanded(
+                    child: Text(
+                      '${pack.author} · ${pack.license}',
+                      textAlign: TextAlign.end,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.labelSmall
+                          ?.copyWith(color: context.palette.subtle),
+                    ),
                   ),
               ],
             ),

@@ -95,71 +95,75 @@ class _VideoPlayerPageState extends State<VideoPlayerPage> {
         backgroundColor: Colors.black,
         foregroundColor: Colors.white,
       ),
-      body: GestureDetector(
-        onTap: () => setState(() => _showControls = !_showControls),
-        child: Center(
-          child: v.isInitialized
-              ? AspectRatio(
-                  aspectRatio: v.aspectRatio,
-                  child: Stack(
-                    alignment: Alignment.bottomCenter,
-                    children: [
-                      VideoPlayer(_c),
-                      AnimatedOpacity(
-                        opacity: _showControls ? 1 : 0,
-                        duration: const Duration(milliseconds: 200),
-                        child: Container(
-                          color: Colors.black26,
-                          child: Center(
-                            child: IconButton.filled(
-                              iconSize: 42,
-                              style: IconButton.styleFrom(
-                                backgroundColor: Colors.white24,
-                              ),
-                              onPressed: () =>
-                                  v.isPlaying ? _c.pause() : _c.play(),
-                              icon: Icon(
-                                v.isPlaying
-                                    ? Icons.pause_rounded
-                                    : Icons.play_arrow_rounded,
-                                color: Colors.white,
+      // SafeArea keeps the time and scrubber clear of the notch and the
+      // gesture bar when the phone is turned sideways.
+      body: SafeArea(
+        child: GestureDetector(
+          onTap: () => setState(() => _showControls = !_showControls),
+          child: Center(
+            child: v.isInitialized
+                ? AspectRatio(
+                    aspectRatio: v.aspectRatio,
+                    child: Stack(
+                      alignment: Alignment.bottomCenter,
+                      children: [
+                        VideoPlayer(_c),
+                        AnimatedOpacity(
+                          opacity: _showControls ? 1 : 0,
+                          duration: const Duration(milliseconds: 200),
+                          child: Container(
+                            color: Colors.black26,
+                            child: Center(
+                              child: IconButton.filled(
+                                iconSize: 42,
+                                style: IconButton.styleFrom(
+                                  backgroundColor: Colors.white24,
+                                ),
+                                onPressed: () =>
+                                    v.isPlaying ? _c.pause() : _c.play(),
+                                icon: Icon(
+                                  v.isPlaying
+                                      ? Icons.pause_rounded
+                                      : Icons.play_arrow_rounded,
+                                  color: Colors.white,
+                                ),
                               ),
                             ),
                           ),
                         ),
-                      ),
-                      Padding(
-                        padding: const EdgeInsets.all(12),
-                        child: Row(
-                          children: [
-                            Text(
-                              formatDuration(v.position.inMilliseconds),
-                              style: const TextStyle(color: Colors.white),
-                            ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: VideoProgressIndicator(
-                                _c,
-                                allowScrubbing: true,
-                                colors: const VideoProgressColors(
-                                  playedColor: Color(0xFF8A6CFF),
-                                  bufferedColor: Colors.white24,
-                                  backgroundColor: Colors.white12,
+                        Padding(
+                          padding: const EdgeInsets.all(12),
+                          child: Row(
+                            children: [
+                              Text(
+                                formatDuration(v.position.inMilliseconds),
+                                style: const TextStyle(color: Colors.white),
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: VideoProgressIndicator(
+                                  _c,
+                                  allowScrubbing: true,
+                                  colors: const VideoProgressColors(
+                                    playedColor: Color(0xFF8A6CFF),
+                                    bufferedColor: Colors.white24,
+                                    backgroundColor: Colors.white12,
+                                  ),
                                 ),
                               ),
-                            ),
-                            const SizedBox(width: 10),
-                            Text(
-                              formatDuration(v.duration.inMilliseconds),
-                              style: const TextStyle(color: Colors.white),
-                            ),
-                          ],
+                              const SizedBox(width: 10),
+                              Text(
+                                formatDuration(v.duration.inMilliseconds),
+                                style: const TextStyle(color: Colors.white),
+                              ),
+                            ],
+                          ),
                         ),
-                      ),
-                    ],
-                  ),
-                )
-              : const CircularProgressIndicator(color: Colors.white),
+                      ],
+                    ),
+                  )
+                : const CircularProgressIndicator(color: Colors.white),
+          ),
         ),
       ),
     );

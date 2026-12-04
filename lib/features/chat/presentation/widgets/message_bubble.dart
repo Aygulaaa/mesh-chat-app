@@ -29,7 +29,8 @@ class MessageBubble extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final mine = message.isOutgoing;
-    final maxWidth = MediaQuery.sizeOf(context).width * 0.76;
+    // 76 % of a phone screen; capped on tablets so lines stay readable.
+    final maxWidth = (MediaQuery.sizeOf(context).width * 0.76).clamp(0.0, 520.0);
 
     final content = switch (message.kind) {
       MessageKind.sticker => _StickerMessage(message: message),
@@ -134,7 +135,7 @@ class _AttachmentBody extends StatelessWidget {
     final fg = mine ? palette.onOutgoing : palette.onIncoming;
     final visual = a.kind == AttachmentKind.image || a.kind == AttachmentKind.video;
     final hasCaption = message.text.isNotEmpty;
-    final mediaWidth = maxWidth.clamp(180.0, 280.0);
+    final mediaWidth = maxWidth.clamp(0.0, 280.0);
 
     if (visual) {
       final media = a.kind == AttachmentKind.image

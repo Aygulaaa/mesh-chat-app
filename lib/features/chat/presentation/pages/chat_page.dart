@@ -54,6 +54,11 @@ class _ChatPageState extends State<ChatPage> {
 
   static const _stickerPanelHeight = 320.0;
 
+  /// 320 px on a phone held upright; at most 40 % of the chat area in
+  /// landscape so the messages and the composer keep room.
+  static double _stickerPanelHeightFor(double bodyHeight) =>
+      (bodyHeight * 0.4).clamp(0.0, _stickerPanelHeight);
+
   @override
   void initState() {
     super.initState();
@@ -127,43 +132,51 @@ class _ChatPageState extends State<ChatPage> {
               extraAction: widget.appBarAction?.call(context, accessory),
             ),
             body: ChatWallpaper(
-              child: Column(
-                children: [
-                  if (state.contact != null && !state.contact!.isVerified)
-                    _VerifyHint(onTap: widget.onVerify),
-                  Expanded(child: _MessageList(messages: state.messages)),
-                  if (state.busyLabel != null) _BusyStrip(label: state.busyLabel!),
-                  if (widget.composerAccessory != null)
-                    widget.composerAccessory!(context, accessory),
-                  ChatComposer(
-                    focusNode: _focus,
-                    onSendText: cubit.sendText,
-                    onAttach: _openAttach,
-                    stickersOpen: _stickersOpen,
-                    onToggleStickers: _toggleStickers,
-                    onStartRecording: cubit.startRecording,
-                    onStopRecording: cubit.stopRecording,
-                    recordingSince: state.recordingSince,
-                    level: state.level,
-                  ),
-                  AnimatedContainer(
-                    duration: const Duration(milliseconds: 240),
-                    curve: Curves.easeOutCubic,
-                    height: _stickersOpen
-                        ? _stickerPanelHeight + MediaQuery.paddingOf(context).bottom
-                        : 0,
-                    color: Theme.of(context).colorScheme.surfaceContainerLow,
-                    child: _stickersOpen
-                        ? SafeArea(
-                            top: false,
-                            child: StickerPicker(
-                              onSelected: cubit.sendSticker,
-                              onAddCustom: _addCustomSticker,
-                            ),
-                          )
-                        : null,
-                  ),
-                ],
+              child: LayoutBuilder(
+                builder: (context, box) {
+                  // Short screens (keyboard open, landscape) keep their room
+                  // for the messages: the hint hides, the sticker panel shrinks.
+                  final roomy = box.maxHeight >= 360;
+                  return Column(
+                    children: [
+                      if (roomy && state.contact != null && !state.contact!.isVerified)
+                        _VerifyHint(onTap: widget.onVerify),
+                      Expanded(child: _MessageList(messages: state.messages)),
+                      if (state.busyLabel != null) _BusyStrip(label: state.busyLabel!),
+                      if (widget.composerAccessory != null)
+                        widget.composerAccessory!(context, accessory),
+                      ChatComposer(
+                        focusNode: _focus,
+                        onSendText: cubit.sendText,
+                        onAttach: _openAttach,
+                        stickersOpen: _stickersOpen,
+                        onToggleStickers: _toggleStickers,
+                        onStartRecording: cubit.startRecording,
+                        onStopRecording: cubit.stopRecording,
+                        recordingSince: state.recordingSince,
+                        level: state.level,
+                      ),
+                      AnimatedContainer(
+                        duration: const Duration(milliseconds: 240),
+                        curve: Curves.easeOutCubic,
+                        height: _stickersOpen
+                            ? _stickerPanelHeightFor(box.maxHeight) +
+                                MediaQuery.paddingOf(context).bottom
+                            : 0,
+                        color: Theme.of(context).colorScheme.surfaceContainerLow,
+                        child: _stickersOpen
+                            ? SafeArea(
+                                top: false,
+                                child: StickerPicker(
+                                  onSelected: cubit.sendSticker,
+                                  onAddCustom: _addCustomSticker,
+                                ),
+                              )
+                            : null,
+                      ),
+                    ],
+                  );
+                },
               ),
             ),
           ),
@@ -233,6 +246,8 @@ class _ChatAppBar extends StatelessWidget implements PreferredSizeWidget {
                 ),
                 Text(
                   subtitle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontSize: 12.5,
                     fontWeight: FontWeight.w500,
@@ -278,7 +293,7 @@ class _SafetySheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return SafeArea(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -350,6 +365,8 @@ class _VerifyHint extends StatelessWidget {
                 const Expanded(
                   child: Text(
                     'Encrypted · tap to verify their key in person',
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
                     style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
                   ),
                 ),
@@ -383,7 +400,14 @@ class _BusyStrip extends StatelessWidget {
             child: CircularProgressIndicator(strokeWidth: 2.4),
           ),
           const SizedBox(width: 12),
-          Text(label, style: const TextStyle(fontWeight: FontWeight.w600)),
+          Expanded(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontWeight: FontWeight.w600),
+            ),
+          ),
         ],
       ),
     );
@@ -459,10 +483,24 @@ class _EmptyChat extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Center(
+    // Scrolls instead of overflowing when the keyboard is open or the phone
+    // is in landscape; centred when there is room.
+    return LayoutBuilder(
+      builder: (context, c) => SingleChildScrollView(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: c.maxHeight),
+          child: Center(child: _card(context, theme, compact: c.maxHeight < 360)),
+        ),
+      ),
+    );
+  }
+
+  Widget _card(BuildContext context, ThemeData theme, {required bool compact}) {
+    return ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 420),
       child: Container(
-        margin: const EdgeInsets.all(32),
-        padding: const EdgeInsets.all(24),
+        margin: EdgeInsets.all(compact ? 16 : 32),
+        padding: EdgeInsets.all(compact ? 16 : 24),
         decoration: BoxDecoration(
           color: theme.colorScheme.surfaceContainerLow.withValues(alpha: 0.9),
           borderRadius: BorderRadius.circular(28),
@@ -470,7 +508,7 @@ class _EmptyChat extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Image.asset('assets/stickers/vibes/waving_hand.png', width: 88),
+            Image.asset('assets/stickers/vibes/waving_hand.png', width: compact ? 56 : 88),
             const SizedBox(height: 12),
             Text('Say hi!', style: theme.textTheme.titleLarge),
             const SizedBox(height: 6),

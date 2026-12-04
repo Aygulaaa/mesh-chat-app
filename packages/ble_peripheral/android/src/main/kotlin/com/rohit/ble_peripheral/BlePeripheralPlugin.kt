@@ -388,14 +388,18 @@ class BlePeripheralPlugin : FlutterPlugin, BlePeripheralChannel, ActivityAware {
                         offsetArg = offset.toLong(),
                         valueArg = value,
                     ) {
-                        val writeResult: WriteRequestResult? = it.getOrNull()
-                        gattServer?.sendResponse(
-                            device,
-                            requestId,
-                            writeResult?.status?.toInt() ?: BluetoothGatt.GATT_SUCCESS,
-                            writeResult?.offset?.toInt() ?: 0,
-                            writeResult?.value ?: emptyBytes
-                        )
+                        // Writes without response (used for mesh data) must
+                        // not be answered: there is no request to answer.
+                        if (responseNeeded) {
+                            val writeResult: WriteRequestResult? = it.getOrNull()
+                            gattServer?.sendResponse(
+                                device,
+                                requestId,
+                                writeResult?.status?.toInt() ?: BluetoothGatt.GATT_SUCCESS,
+                                writeResult?.offset?.toInt() ?: 0,
+                                writeResult?.value ?: emptyBytes
+                            )
+                        }
                     }
                 }
             }

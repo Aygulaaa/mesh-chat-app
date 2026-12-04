@@ -13,6 +13,9 @@ class _CentralLink {
 
   final BluetoothDevice device;
   BluetoothCharacteristic? characteristic;
+
+  /// The peer accepts writes without response (see [BleCentralManager]).
+  bool fastWrites = false;
   final SerialQueue queue = SerialQueue();
   final List<StreamSubscription<dynamic>> subs = [];
   bool ready = false;
@@ -31,8 +34,15 @@ class _CentralLink {
 /// [MeshConstants.serviceUuid], connects to them, subscribes to indications
 /// and exposes each connection as a raw link (`c:<remoteId>`).
 ///
-/// Data we send travels as GATT *writes with response* (acknowledged by the
-/// BLE stack, so they are reliable and naturally flow-controlled).
+/// Data we send travels as GATT *writes without response* when the peer
+/// supports them (every version of this app does). The BLE link layer
+/// still acknowledges and retransmits every radio packet, so nothing is lost
+/// over the air, but several writes fit into one connection event instead
+/// of one write per round trip: files move several times faster.
+/// flutter_blue_plus waits until the stack has accepted each write, which
+/// keeps the flow control. Peers without the property get writes with
+/// response. A frame that is still lost (receiver overloaded) is recovered
+/// by the layers above: chunk requests for files, the outbox for messages.
 ///
 /// ### Battery
 /// Scanning is the most expensive thing a BLE app does, so:
@@ -238,6 +248,7 @@ class BleCentralManager {
         throw StateError('Mesh characteristic not found on $remoteId');
       }
       link.characteristic = ch;
+      link.fastWrites = ch.properties.writeWithoutResponse;
 
       final dataSub = ch.onValueReceived.listen((value) {
         _noteTraffic(link, value.length);
@@ -337,7 +348,7 @@ class BleCentralManager {
       return Future.error(StateError('Link $linkId not connected'));
     }
     _noteTraffic(link, data.length);
-    return link.queue.run(() => ch.write(data, withoutResponse: false));
+    return link.queue.run(() => ch.write(data, withoutResponse: link.fastWrites));
   }
 
   /// Disconnects and avoids reconnecting to [linkId] for a while.
