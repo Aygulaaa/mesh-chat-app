@@ -51,6 +51,7 @@ import '../../features/chat/data/device/voice_recorder_impl.dart';
 import '../../features/chat/data/media/media_processor.dart';
 import '../../features/chat/data/repositories/chat_repository_impl.dart';
 import '../../features/chat/data/transfer/file_transfer_manager.dart';
+import '../../features/chat/data/transfer/transfer_stats.dart';
 import '../../features/chat/domain/repositories/chat_repository.dart';
 import '../../features/chat/domain/services/device_media.dart';
 import '../../features/chat/domain/usecases/chat_usecases.dart';
@@ -87,6 +88,9 @@ Future<void> initDependencies() async {
   final mediaStore = MediaStore(await getApplicationDocumentsDirectory());
   await mediaStore.ensureDirs();
   sl
+    ..registerLazySingleton<TransferStatsLog>(
+      () => TransferStatsLog(File(p.join(mediaStore.root.path, 'transfer_stats.jsonl'))),
+    )
     ..registerLazySingleton<CryptoService>(CryptoService.new)
     ..registerLazySingleton<PermissionService>(PermissionService.new)
     ..registerSingleton<AppVisibility>(AppVisibility())
@@ -173,6 +177,7 @@ Future<void> initDependencies() async {
         attachments: sl(),
         store: sl(),
         contacts: sl(),
+        stats: sl(),
       ),
     )
     ..registerLazySingleton<ChatRepository>(

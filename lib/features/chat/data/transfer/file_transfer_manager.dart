@@ -15,6 +15,7 @@ import '../../domain/entities/chat_message.dart';
 import '../datasources/attachment_local_data_source.dart';
 import '../datasources/chat_mesh_data_source.dart';
 import '../models/attachment_record.dart';
+import 'transfer_stats.dart';
 
 class _Incoming {
   _Incoming(this.rec, this.senderPublicKey, DateTime now)
@@ -26,6 +27,20 @@ class _Incoming {
   DateTime nextRequestAt;
   Duration backoff = MeshConstants.transferStallTimeout;
   bool dirty = false;
+
+  // Measurements for [TransferStat].
+  DateTime? firstChunkAt;
+  int maxHops = 0;
+  int requests = 0;
+  int duplicates = 0;
+}
+
+/// Sender-side measurements of one outgoing transfer.
+class _OutgoingStats {
+  _OutgoingStats(this.startedAt);
+  final DateTime startedAt;
+  int chunksSent = 0;
+  int requests = 0;
 }
 
 /// Moves files through the mesh as encrypted chunks.
@@ -51,18 +66,25 @@ class FileTransferManager {
     required AttachmentLocalDataSource attachments,
     required MediaStore store,
     required ContactRepository contacts,
+    TransferStatsLog? stats,
     DateTime Function()? clock,
   })  : _remote = remote,
         _attachments = attachments,
         _store = store,
         _contacts = contacts,
+        _stats = stats,
         _now = clock ?? DateTime.now;
 
   final ChatMeshDataSource _remote;
   final AttachmentLocalDataSource _attachments;
   final MediaStore _store;
   final ContactRepository _contacts;
+  final TransferStatsLog? _stats;
   final DateTime Function() _now;
+
+  /// Outgoing transfers started since launch (a transfer resumed after a
+  /// restart has no start time and is not measured).
+  final Map<String, _OutgoingStats> _sendStats = {};
 
   /// Called when an incoming file is complete and verified (→ send ACK).
   Future<void> Function(AttachmentRecord rec)? onIncomingComplete;
@@ -134,6 +156,20 @@ class FileTransferManager {
     _pumpQueue.remove(rec.transferId);
     _outgoing.remove(rec.transferId);
     await _attachments.markCompleteByMessage(messageId);
+    final m = _sendStats.remove(rec.transferId);
+    if (m != null) {
+      await _record(TransferStat(
+        outgoing: true,
+        kind: rec.kind.name,
+        bytes: rec.size,
+        chunks: rec.chunkCount,
+        elapsedMs: _now().difference(m.startedAt).inMilliseconds,
+        hops: -1,
+        requests: m.requests,
+        extraChunks: (m.chunksSent - rec.chunkCount).clamp(0, 1 << 30),
+        finishedAt: _now(),
+      ));
+    }
   }
 
   void onNeighborJoined() => unawaited(_pump());
@@ -151,6 +187,7 @@ class FileTransferManager {
     }
     if (rec.status == AttachmentStatus.complete) return;
     _outgoing[rec.transferId] = rec;
+    _sendStats[rec.transferId]?.requests += 1;
     var budget = MeshConstants.maxChunksPerRequest;
     for (final (start, count) in req.ranges) {
       final end = min(start + count, rec.chunkCount);
@@ -204,6 +241,8 @@ class FileTransferManager {
           debugPrint('[transfer] chunk $index of $id failed: $e');
           continue;
         }
+        if (index == 0 && rec.doneCount == 0) _sendStats[id] = _OutgoingStats(_now());
+        _sendStats[id]?.chunksSent += 1;
         if (index + 1 > rec.doneCount) {
           rec.doneCount = index + 1;
           _outgoingDirty.add(id);
@@ -315,7 +354,11 @@ class FileTransferManager {
     if (rec.status != AttachmentStatus.receiving) return;
     final chunk = await _remote.openChunk(packet, inc.senderPublicKey);
     if (chunk == null || chunk.index >= rec.chunkCount) return;
-    if (rec.hasChunk(chunk.index)) return;
+    if (packet.hops > inc.maxHops) inc.maxHops = packet.hops;
+    if (rec.hasChunk(chunk.index)) {
+      inc.duplicates += 1;
+      return;
+    }
 
     final expected = chunk.index < rec.chunkCount - 1
         ? rec.chunkSize
@@ -323,6 +366,7 @@ class FileTransferManager {
     if (chunk.data.length != expected) return;
 
     await _store.writeChunk(rec.localPath, chunk.index, rec.chunkSize, chunk.data);
+    inc.firstChunkAt ??= _now();
     rec
       ..setChunk(chunk.index)
       ..doneCount += 1;
@@ -352,7 +396,32 @@ class FileTransferManager {
     rec.status = AttachmentStatus.complete;
     _incoming.remove(rec.transferId);
     await _attachments.saveProgress(rec);
+    final started = inc.firstChunkAt;
+    if (started != null) {
+      await _record(TransferStat(
+        outgoing: false,
+        kind: rec.kind.name,
+        bytes: rec.size,
+        chunks: rec.chunkCount,
+        elapsedMs: _now().difference(started).inMilliseconds,
+        hops: inc.maxHops,
+        requests: inc.requests,
+        extraChunks: inc.duplicates,
+        finishedAt: _now(),
+      ));
+    }
     await onIncomingComplete?.call(rec);
+  }
+
+  Future<void> _record(TransferStat s) async {
+    debugPrint('[transfer] ${s.outgoing ? 'sent' : 'received'} ${s.kind} '
+        '${s.bytes} B in ${s.elapsedMs} ms = ${s.kbPerSecond.toStringAsFixed(1)} KB/s, '
+        'hops ${s.hops}, requests ${s.requests}, extra chunks ${s.extraChunks}');
+    try {
+      await _stats?.add(s);
+    } catch (e) {
+      debugPrint('[transfer] stats not saved: $e');
+    }
   }
 
   void _stashEarly(String id, MeshPacket packet) {
@@ -402,6 +471,7 @@ class FileTransferManager {
           ranges: ranges,
         );
         await _remote.send(req);
+        inc.requests += 1;
       } catch (e) {
         debugPrint('[transfer] request failed: $e');
       }

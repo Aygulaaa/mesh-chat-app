@@ -16,6 +16,7 @@ import 'package:mesh_chat_app/features/chat/data/datasources/attachment_local_da
 import 'package:mesh_chat_app/features/chat/data/datasources/chat_mesh_data_source.dart';
 import 'package:mesh_chat_app/features/chat/data/models/attachment_record.dart';
 import 'package:mesh_chat_app/features/chat/data/transfer/file_transfer_manager.dart';
+import 'package:mesh_chat_app/features/chat/data/transfer/transfer_stats.dart';
 import 'package:mesh_chat_app/features/chat/domain/entities/chat_message.dart';
 import 'package:mesh_chat_app/features/contacts/domain/entities/contact.dart';
 import 'package:mesh_chat_app/features/contacts/domain/repositories/contact_repository.dart';
@@ -69,7 +70,7 @@ class MemContacts implements ContactRepository {
 
 class Phone {
   Phone(this.name, this.crypto, this.transport, this.node, this.chat,
-      this.transfers, this.contacts, this.store);
+      this.transfers, this.contacts, this.store, this.stats);
 
   final String name;
   final CryptoService crypto;
@@ -79,6 +80,7 @@ class Phone {
   final FileTransferManager transfers;
   final MemContacts contacts;
   final MediaStore store;
+  final TransferStatsLog stats;
   final completed = <AttachmentRecord>[];
 
   String get id => bytesToHex(crypto.myNodeId);
@@ -96,15 +98,17 @@ class Phone {
     final contacts = MemContacts();
     final store = MediaStore(Directory('${root.path}/$name'));
     await store.ensureDirs();
+    final stats = TransferStatsLog(File('${root.path}/$name/stats.jsonl'));
     final transfers = FileTransferManager(
       remote: chat,
       attachments: MemAttachments(),
       store: store,
       contacts: contacts,
+      stats: stats,
       clock: clock,
     );
-    final phone =
-        Phone(name, crypto, transport, node, chat, transfers, contacts, store);
+    final phone = Phone(
+        name, crypto, transport, node, chat, transfers, contacts, store, stats);
     transfers.onIncomingComplete = (r) async => phone.completed.add(r);
 
     // Minimal version of what ChatRepositoryImpl does with the inbox.
@@ -324,6 +328,34 @@ void main() {
       MediaStore.resolveIn('/new/Documents/media', 'ab12.jpg'),
       '/new/Documents/media/ab12.jpg',
     );
+  });
+
+  test('both ends record the speed of a finished transfer', () async {
+    final data = randomFile(20 * 1024);
+    final rec = await alice.sendFile(carol, data);
+    await runUntilComplete(carol);
+    expect(carol.completed, hasLength(1));
+
+    final received = (await carol.stats.recent()).single;
+    expect(received.outgoing, isFalse);
+    expect(received.bytes, data.length);
+    expect(received.chunks, rec.chunkCount);
+    expect(received.hops, 1, reason: 'one relay (bob) between alice and carol');
+    expect(received.kind, 'file');
+
+    // The ACK reaching alice closes her measurement.
+    now = now.add(const Duration(seconds: 4));
+    await alice.transfers.onDelivered(rec.messageId);
+    final sent = (await alice.stats.recent()).single;
+    expect(sent.outgoing, isTrue);
+    expect(sent.bytes, data.length);
+    expect(sent.elapsedMs, greaterThanOrEqualTo(4000));
+    expect(sent.extraChunks, 0);
+
+    // Kept on disk across restarts.
+    final reopened = TransferStatsLog(alice.stats.file);
+    expect((await reopened.recent()).single.toJson(), sent.toJson());
+    expect((await reopened.csv()).split('\n').first, TransferStat.csvHeader);
   });
 
   test('relay cannot read chunks it forwards', () async {

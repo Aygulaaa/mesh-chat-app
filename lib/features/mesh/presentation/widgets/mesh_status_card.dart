@@ -8,9 +8,12 @@ import '../../domain/entities/mesh_status.dart';
 import '../cubit/mesh_cubit.dart';
 
 /// Gradient card on the home screen: radio state, neighbours, carried
-/// packets. Pulses like a radar while searching.
+/// packets. Pulses like a radar while searching. [onTap] (e.g. open the
+/// transfer-speed page) is offered while the mesh is running.
 class MeshStatusCard extends StatelessWidget {
-  const MeshStatusCard({super.key});
+  const MeshStatusCard({super.key, this.onTap});
+
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -65,7 +68,7 @@ class MeshStatusCard extends StatelessWidget {
             ? const LinearGradient(colors: [Color(0xFFFF7A7A), Color(0xFFFF9F6B)])
             : palette.brandGradient;
 
-        return AnimatedContainer(
+        final card = AnimatedContainer(
           duration: const Duration(milliseconds: 300),
           margin: const EdgeInsets.fromLTRB(16, 4, 16, 8),
           padding: const EdgeInsets.fromLTRB(16, 14, 14, 14),
@@ -120,8 +123,16 @@ class MeshStatusCard extends StatelessWidget {
                   onPressed: () => context.read<MeshCubit>().start(),
                   child: const Text('Start'),
                 ),
+              if (onTap != null && s.state == MeshState.running)
+                Icon(Icons.chevron_right_rounded, color: Colors.white.withValues(alpha: 0.88)),
             ],
           ),
+        );
+        if (onTap == null || s.state != MeshState.running) return card;
+        return Semantics(
+          button: true,
+          label: 'Transfer speed',
+          child: GestureDetector(onTap: onTap, child: card),
         );
       },
     );

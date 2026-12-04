@@ -13,7 +13,9 @@ import '../features/ai/presentation/widgets/assistant_mark.dart';
 import '../features/chat/domain/entities/chat_message.dart';
 import '../features/chat/presentation/cubit/chat_cubit.dart';
 import '../features/chat/presentation/cubit/chat_list_cubit.dart';
+import '../features/chat/data/transfer/transfer_stats.dart';
 import '../features/chat/presentation/pages/chat_page.dart';
+import '../features/chat/presentation/pages/transfer_stats_page.dart';
 import '../features/chat/presentation/widgets/message_bubble.dart';
 import '../features/contacts/domain/entities/contact.dart';
 import '../features/contacts/domain/usecases/contact_usecases.dart';
@@ -186,7 +188,11 @@ class _HomePageState extends State<HomePage> {
               ),
             ],
           ),
-          const SliverToBoxAdapter(child: MeshStatusCard()),
+          SliverToBoxAdapter(
+            child: MeshStatusCard(
+              onTap: () => Navigator.of(context).push(TransferStatsPage.route(sl<TransferStatsLog>())),
+            ),
+          ),
           if (nearby.isNotEmpty)
             SliverToBoxAdapter(
               child: _NearbyStrip(contacts: nearby, onTap: _openChat),
