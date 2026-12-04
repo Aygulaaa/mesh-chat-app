@@ -101,6 +101,10 @@ abstract class BlePeripheralChannel {
     bool addManufacturerDataInScanResponse,
   );
 
+  /// Completes when the platform has accepted the value for delivery
+  /// (Android: onNotificationSent; Apple: updateValue returned true), so
+  /// callers get flow control instead of guessing a delay.
+  @async
   void updateCharacteristic(
     String characteristicId,
     Uint8List value,

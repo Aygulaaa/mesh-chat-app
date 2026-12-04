@@ -182,24 +182,47 @@ class BlePeripheralPlugin : FlutterPlugin, BlePeripheralChannel, ActivityAware {
         }
     }
 
+    // MESH CHAT PATCH: flow control. The upstream plugin posted every
+    // indication immediately and returned, so the app had to sleep between
+    // sends and still lost data when it guessed too short. Android allows one
+    // outstanding indication per device: the next one may only be sent after
+    // onNotificationSent. Each device gets a queue; a send completes (and the
+    // Dart future resolves) when the stack confirms it.
+    private class PendingIndication(
+        val char: BluetoothGattCharacteristic,
+        val value: ByteArray,
+        val callback: (Result<Unit>) -> Unit,
+    )
+
+    // Only touched on the main thread (pigeon calls and handler posts).
+    private val indicationQueues = HashMap<String, ArrayDeque<PendingIndication>>()
+    private val indicationInFlight = HashMap<String, PendingIndication>()
+    private val indicationTimeouts = HashMap<String, Runnable>()
+
+    /** If onNotificationSent never arrives, give up on that indication. */
+    private val indicationTimeoutMs = 3000L
+
     override fun updateCharacteristic(
         characteristicId: String,
         value: ByteArray,
         deviceId: String?,
+        callback: (Result<Unit>) -> Unit,
     ) {
-        val char =
-            characteristicId.findCharacteristic() ?: throw Exception("Characteristic not found")
-        char.value = value
+        val char = characteristicId.findCharacteristic()
+        if (char == null) {
+            callback(Result.failure(Exception("Characteristic not found")))
+            return
+        }
         if (deviceId != null) {
-            val device = bluetoothDevicesMap[deviceId] ?: throw Exception("Device not found")
-            handler?.post {
-                gattServer?.notifyCharacteristicChanged(
-                    device,
-                    char,
-                    true
-                )
+            if (bluetoothDevicesMap[deviceId] == null) {
+                callback(Result.failure(Exception("Device not found")))
+                return
             }
+            indicationQueues.getOrPut(deviceId) { ArrayDeque() }
+                .addLast(PendingIndication(char, value.copyOf(), callback))
+            pumpIndications(deviceId)
         } else {
+            char.value = value
             bluetoothDevicesMap.forEach { (_, device) ->
                 handler?.post {
                     gattServer?.notifyCharacteristicChanged(
@@ -209,7 +232,56 @@ class BlePeripheralPlugin : FlutterPlugin, BlePeripheralChannel, ActivityAware {
                     )
                 }
             }
+            callback(Result.success(Unit))
         }
+    }
+
+    /** Sends the next queued indication for [deviceId] if none is in flight. */
+    private fun pumpIndications(deviceId: String) {
+        while (indicationInFlight[deviceId] == null) {
+            val next = indicationQueues[deviceId]?.removeFirstOrNull() ?: return
+            val device = bluetoothDevicesMap[deviceId]
+            val server = gattServer
+            if (device == null || server == null) {
+                next.callback(Result.failure(Exception("Device not found")))
+                continue
+            }
+            val accepted = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                server.notifyCharacteristicChanged(device, next.char, true, next.value) ==
+                    BluetoothGatt.GATT_SUCCESS
+            } else {
+                @Suppress("DEPRECATION")
+                next.char.value = next.value
+                @Suppress("DEPRECATION")
+                server.notifyCharacteristicChanged(device, next.char, true)
+            }
+            if (!accepted) {
+                next.callback(Result.failure(Exception("Indication not accepted")))
+                continue
+            }
+            indicationInFlight[deviceId] = next
+            val timeout = Runnable {
+                finishIndication(deviceId, Exception("Indication timed out"))
+            }
+            indicationTimeouts[deviceId] = timeout
+            handler?.postDelayed(timeout, indicationTimeoutMs)
+        }
+    }
+
+    /** Completes the in-flight indication for [deviceId] and sends the next. */
+    private fun finishIndication(deviceId: String, error: Exception?) {
+        indicationTimeouts.remove(deviceId)?.let { handler?.removeCallbacks(it) }
+        val done = indicationInFlight.remove(deviceId) ?: return
+        done.callback(if (error == null) Result.success(Unit) else Result.failure(error))
+        pumpIndications(deviceId)
+    }
+
+    /** Fails everything queued for a device that went away. */
+    private fun dropIndications(deviceId: String) {
+        indicationTimeouts.remove(deviceId)?.let { handler?.removeCallbacks(it) }
+        val gone = Exception("Device disconnected")
+        indicationInFlight.remove(deviceId)?.callback?.invoke(Result.failure(gone))
+        indicationQueues.remove(deviceId)?.forEach { it.callback(Result.failure(gone)) }
     }
 
 
@@ -310,6 +382,7 @@ class BlePeripheralPlugin : FlutterPlugin, BlePeripheralChannel, ActivityAware {
                     BluetoothProfile.STATE_DISCONNECTED -> {
                         val deviceAddress = device.address
                         synchronized(bluetoothDevicesMap) { bluetoothDevicesMap.remove(deviceAddress) }
+                        handler?.post { dropIndications(deviceAddress) }
                         onConnectionUpdate(device, status, newState)
                     }
 
@@ -514,6 +587,14 @@ class BlePeripheralPlugin : FlutterPlugin, BlePeripheralChannel, ActivityAware {
                     Log.e(
                         TAG,
                         "onNotificationSentFailed:${device?.address} ${device?.name}, Status: $status"
+                    )
+                }
+                val address = device?.address ?: return
+                handler?.post {
+                    finishIndication(
+                        address,
+                        if (status == BluetoothGatt.GATT_SUCCESS) null
+                        else Exception("Indication failed with status $status"),
                     )
                 }
             }

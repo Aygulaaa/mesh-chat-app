@@ -149,21 +149,25 @@ class BlePeripheralServer {
 
   int maxPayload(String linkId) => _payloadSize[_deviceOf(linkId)] ?? 20;
 
-  /// Indications are paced: neither Android nor iOS GATT servers queue them
-  /// reliably when pushed back-to-back.
+  /// Sends one frame as an indication.
+  ///
+  /// The vendored plugin completes `updateCharacteristic` only once the
+  /// platform has taken the value (Android: `onNotificationSent`; Apple:
+  /// `updateValue` returned true, else it retries when the queue drains), so
+  /// awaiting it is the flow control: frames go out as fast as the
+  /// connection allows, with no fixed sleep between them.
   Future<void> send(String linkId, Uint8List data) {
     final deviceId = _deviceOf(linkId);
     final q = _queues[deviceId];
     if (q == null || !_running) {
       return Future.error(StateError('Link $linkId not connected'));
     }
-    return q.run(() async {
-      await BlePeripheral.updateCharacteristic(
+    return q.run(
+      () => BlePeripheral.updateCharacteristic(
         characteristicId: MeshConstants.dataCharacteristicUuid,
         value: data,
         deviceId: deviceId,
-      );
-      await Future<void>.delayed(MeshConstants.indicationPacing);
-    });
+      ),
+    );
   }
 }

@@ -333,7 +333,7 @@ protocol BlePeripheralChannel {
   func clearServices() throws
   func getServices() throws -> [String]
   func startAdvertising(services: [String], localName: String?, timeout: Int64?, manufacturerData: ManufacturerData?, addManufacturerDataInScanResponse: Bool) throws
-  func updateCharacteristic(characteristicId: String, value: FlutterStandardTypedData, deviceId: String?) throws
+  func updateCharacteristic(characteristicId: String, value: FlutterStandardTypedData, deviceId: String?, completion: @escaping (Result<Void, Error>) -> Void)
 }
 
 /// Generated setup class from Pigeon to handle messages through the `binaryMessenger`.
@@ -489,11 +489,13 @@ class BlePeripheralChannelSetup {
         let characteristicIdArg = args[0] as! String
         let valueArg = args[1] as! FlutterStandardTypedData
         let deviceIdArg: String? = nilOrValue(args[2])
-        do {
-          try api.updateCharacteristic(characteristicId: characteristicIdArg, value: valueArg, deviceId: deviceIdArg)
-          reply(wrapResult(nil))
-        } catch {
-          reply(wrapError(error))
+        api.updateCharacteristic(characteristicId: characteristicIdArg, value: valueArg, deviceId: deviceIdArg) { result in
+          switch result {
+          case .success:
+            reply(wrapResult(nil))
+          case .failure(let error):
+            reply(wrapError(error))
+          }
         }
       }
     } else {

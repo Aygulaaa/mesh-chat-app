@@ -103,11 +103,6 @@ abstract final class MeshConstants {
   /// very long scans).
   static const Duration scanRestartInterval = Duration(minutes: 4);
 
-  /// Pause between consecutive indications to the same central. Android and
-  /// iOS GATT servers drop indications if they are pushed faster than the
-  /// connection interval.
-  static const Duration indicationPacing = Duration(milliseconds: 40);
-
   /// Max simultaneous outgoing BLE connections (Android supports ~7 total).
   static const int maxCentralConnections = 5;
 

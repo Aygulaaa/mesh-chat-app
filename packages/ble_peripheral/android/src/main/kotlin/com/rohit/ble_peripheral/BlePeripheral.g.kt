@@ -304,7 +304,7 @@ interface BlePeripheralChannel {
   fun clearServices()
   fun getServices(): List<String>
   fun startAdvertising(services: List<String>, localName: String?, timeout: Long?, manufacturerData: ManufacturerData?, addManufacturerDataInScanResponse: Boolean)
-  fun updateCharacteristic(characteristicId: String, value: ByteArray, deviceId: String?)
+  fun updateCharacteristic(characteristicId: String, value: ByteArray, deviceId: String?, callback: (Result<Unit>) -> Unit)
 
   companion object {
     /** The codec used by BlePeripheralChannel. */
@@ -489,13 +489,14 @@ interface BlePeripheralChannel {
             val characteristicIdArg = args[0] as String
             val valueArg = args[1] as ByteArray
             val deviceIdArg = args[2] as String?
-            val wrapped: List<Any?> = try {
-              api.updateCharacteristic(characteristicIdArg, valueArg, deviceIdArg)
-              listOf(null)
-            } catch (exception: Throwable) {
-              wrapError(exception)
+            api.updateCharacteristic(characteristicIdArg, valueArg, deviceIdArg) { result: Result<Unit> ->
+              val error = result.exceptionOrNull()
+              if (error != null) {
+                reply.reply(wrapError(error))
+              } else {
+                reply.reply(wrapResult(null))
+              }
             }
-            reply.reply(wrapped)
           }
         } else {
           channel.setMessageHandler(null)

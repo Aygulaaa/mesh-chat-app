@@ -108,22 +108,57 @@ private class BlePeripheralDarwin: NSObject, BlePeripheralChannel, CBPeripheralM
         if !containsDevice { cbCentrals.append(central) }
     }
 
-    func updateCharacteristic(characteristicId: String, value: FlutterStandardTypedData, deviceId: String?) throws {
-        let char: CBMutableCharacteristic? = characteristicId.findCharacteristic()
-        if char == nil {
-            throw CustomError.notFound("\(characteristicId) characteristic not found")
+    // MESH CHAT PATCH: flow control. updateValue returns false when
+    // CoreBluetooth's transmit queue is full and the value is then dropped;
+    // the upstream plugin ignored that. Now a refused value waits here and is
+    // retried from peripheralManagerIsReady(toUpdateSubscribers:), and the
+    // Dart future only completes once CoreBluetooth has accepted it.
+    private struct PendingUpdate {
+        let data: Data
+        let characteristic: CBMutableCharacteristic
+        let centrals: [CBCentral]?
+        let completion: (Result<Void, Error>) -> Void
+    }
+
+    private var pendingUpdates = [PendingUpdate]()
+
+    func updateCharacteristic(characteristicId: String, value: FlutterStandardTypedData, deviceId: String?, completion: @escaping (Result<Void, Error>) -> Void) {
+        guard let char: CBMutableCharacteristic = characteristicId.findCharacteristic() else {
+            completion(.failure(CustomError.notFound("\(characteristicId) characteristic not found")))
+            return
         }
+        var centrals: [CBCentral]? = nil
         if let deviceId = deviceId {
-            let centralDevice: CBCentral? = cbCentrals.first(where: { device in
-                deviceId == device.identifier.uuidString
-            })
-            if centralDevice == nil {
-                throw CustomError.notFound("\(deviceId) device not found")
+            guard let central = cbCentrals.first(where: { $0.identifier.uuidString == deviceId }) else {
+                completion(.failure(CustomError.notFound("\(deviceId) device not found")))
+                return
             }
-            peripheralManager.updateValue(value.toData(), for: char!, onSubscribedCentrals: [centralDevice!])
-        } else {
-            peripheralManager.updateValue(value.toData(), for: char!, onSubscribedCentrals: nil)
+            centrals = [central]
         }
+        pendingUpdates.append(PendingUpdate(data: value.toData(), characteristic: char, centrals: centrals, completion: completion))
+        flushPendingUpdates()
+    }
+
+    /// Sends queued values in order until CoreBluetooth refuses one.
+    private func flushPendingUpdates() {
+        while let next = pendingUpdates.first {
+            if !peripheralManager.updateValue(next.data, for: next.characteristic, onSubscribedCentrals: next.centrals) {
+                return // wait for peripheralManagerIsReady
+            }
+            pendingUpdates.removeFirst()
+            next.completion(.success(()))
+        }
+    }
+
+    internal nonisolated func peripheralManagerIsReady(toUpdateSubscribers _: CBPeripheralManager) {
+        flushPendingUpdates()
+    }
+
+    /// Fails queued values addressed only to a central that unsubscribed.
+    private func dropPendingUpdates(for central: CBCentral) {
+        let gone = pendingUpdates.filter { $0.centrals?.count == 1 && $0.centrals?.first?.identifier == central.identifier }
+        pendingUpdates.removeAll { $0.centrals?.count == 1 && $0.centrals?.first?.identifier == central.identifier }
+        gone.forEach { $0.completion(.failure(CustomError.notFound("\(central.identifier.uuidString) unsubscribed"))) }
     }
 
     /// Swift callbacks
@@ -156,6 +191,7 @@ private class BlePeripheralDarwin: NSObject, BlePeripheralChannel, CBPeripheralM
     internal nonisolated func peripheralManager(_: CBPeripheralManager, central: CBCentral, didUnsubscribeFrom characteristic: CBCharacteristic) {
         // Remove central from the list
         cbCentrals.removeAll { $0.identifier == central.identifier }
+        dropPendingUpdates(for: central)
         bleCallback.onCharacteristicSubscriptionChange(
             deviceId: central.identifier.uuidString,
             characteristicId: characteristic.uuid.uuidString,
