@@ -34,6 +34,10 @@ import io.flutter.plugin.common.MethodChannel
  * Our node id is the endpoint name. To avoid both phones dialing at once,
  * the lower id dials immediately and the higher id only after a delay.
  * Encryption is end-to-end in Dart, so connections are auto-accepted.
+ *
+ * Battery: discovery is the expensive part, so it only runs while the app is
+ * in the foreground (`power {background}`); advertising and open links stay
+ * up, so phones whose app is open still find this one.
  */
 class NearbyMeshChannel(
     private val context: Context,
@@ -55,6 +59,8 @@ class NearbyMeshChannel(
     private var sink: EventChannel.EventSink? = null
     private var myName: String? = null
     private var running = false
+    private var discovering = false
+    private var background = false
 
     /** endpointId → node id, for connected endpoints. */
     private val connected = mutableMapOf<String, String>()
@@ -79,6 +85,11 @@ class NearbyMeshChannel(
             "start" -> start(call.argument<String>("node") ?: "", result)
             "stop" -> {
                 stop()
+                result.success(null)
+            }
+            "power" -> {
+                background = call.argument<Boolean>("background") ?: false
+                if (background) stopDiscovery() else startDiscovery()
                 result.success(null)
             }
             "send" -> {
@@ -118,21 +129,34 @@ class NearbyMeshChannel(
             Log.w(TAG, "advertising failed: ${e.message}")
             emit(mapOf("t" to "state", "value" to "error", "message" to "advertise: ${e.message}"))
         }
+        if (!background) startDiscovery()
+        result.success(true)
+    }
+
+    private fun startDiscovery() {
+        if (!running || discovering) return
+        discovering = true
         client.startDiscovery(
             SERVICE_ID, discovery,
-            DiscoveryOptions.Builder().setStrategy(strategy).build(),
+            DiscoveryOptions.Builder().setStrategy(Strategy.P2P_CLUSTER).build(),
         ).addOnFailureListener { e ->
+            discovering = false
             Log.w(TAG, "discovery failed: ${e.message}")
             emit(mapOf("t" to "state", "value" to "error", "message" to "discover: ${e.message}"))
         }
-        result.success(true)
+    }
+
+    private fun stopDiscovery() {
+        if (!discovering) return
+        discovering = false
+        client.stopDiscovery()
     }
 
     private fun stop() {
         if (!running) return
         running = false
         client.stopAdvertising()
-        client.stopDiscovery()
+        stopDiscovery()
         client.stopAllEndpoints()
         for (id in connected.keys.toList()) emit(mapOf("t" to "down", "peer" to id))
         connected.clear()

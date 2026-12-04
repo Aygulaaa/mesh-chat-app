@@ -17,6 +17,8 @@ import '../../core/lifecycle/app_visibility.dart';
 import '../../core/mesh/mesh_node.dart';
 import '../../core/mesh/transport/ble/ble_mesh_transport.dart';
 import '../../core/mesh/transport/mesh_transport.dart';
+import '../../core/mesh/transport/multi_transport.dart';
+import '../../core/mesh/transport/p2p/native_p2p_transport.dart';
 import '../../core/notifications/notification_service.dart';
 import '../../core/permissions/permission_service.dart';
 import '../../core/power/mesh_power_controller.dart';
@@ -96,7 +98,15 @@ Future<void> initDependencies() async {
     ..registerSingleton<AppVisibility>(AppVisibility())
     ..registerLazySingleton<BackgroundService>(BackgroundService.new)
     ..registerLazySingleton<NotificationService>(NotificationService.new)
-    ..registerLazySingleton<MeshTransport>(BleMeshTransport.new)
+    // Android: Nearby Connections (Bluetooth Classic / Wi-Fi, much faster)
+    // next to BLE; MultiTransport sends over the best radio per neighbour
+    // and falls back to BLE. iPhones have no Multipeer side yet and BLE is
+    // the only radio that links Android with iPhone.
+    ..registerLazySingleton<MeshTransport>(
+      () => Platform.isAndroid
+          ? MultiTransport([NativeP2pTransport(), BleMeshTransport()])
+          : BleMeshTransport(),
+    )
     ..registerLazySingleton<MeshNode>(
       () => MeshNode(transport: sl<MeshTransport>()),
     )
