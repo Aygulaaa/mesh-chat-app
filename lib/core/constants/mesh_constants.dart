@@ -54,7 +54,10 @@ abstract final class MeshConstants {
   static const int maxAttachmentBytes = 5 * 1024 * 1024;
 
   static const Duration maxVoiceDuration = Duration(minutes: 3);
-  static const Duration maxVideoDuration = Duration(seconds: 60);
+  /// 30 s at the 640×480 preset is ≈ 3–4 MB, inside [maxAttachmentBytes].
+  /// 60 s often was not (the plugin keeps the source audio bitrate), and the
+  /// user only learned that after a long transcode.
+  static const Duration maxVideoDuration = Duration(seconds: 30);
 
   /// Receiver asks for missing chunks when nothing arrived for this long.
   static const Duration transferStallTimeout = Duration(seconds: 6);

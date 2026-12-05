@@ -62,7 +62,7 @@ class PreparedMedia {
 /// | kind   | treatment                                                    |
 /// |--------|--------------------------------------------------------------|
 /// | photo  | JPEG, max 1280 px (typically 80–200 KB), metadata removed    |
-/// | video  | transcoded to 640×480 @ 24 fps (≈ 1–3 MB per 30 s)           |
+/// | video  | max 30 s, 640×480 (≈ 3–4 MB); low preset if still > 5 MB    |
 /// | voice  | already small: AAC 24 kbps mono (≈ 3 KB per second)          |
 /// | file   | sent as-is; PNG/JPG files keep full quality and show inline  |
 ///
@@ -149,13 +149,21 @@ class MediaProcessor {
     String transferIdHex,
     String name,
   ) async {
-    final info = await VideoCompress.compressVideo(
-      source,
-      quality: VideoQuality.Res640x480Quality,
-      includeAudio: true,
-      frameRate: 24,
-      duration: MeshConstants.maxVideoDuration.inSeconds,
-    );
+    Future<MediaInfo?> compress(VideoQuality q) => VideoCompress.compressVideo(
+          source,
+          quality: q,
+          includeAudio: true,
+          frameRate: 24,
+          duration: MeshConstants.maxVideoDuration.inSeconds,
+        );
+    var info = await compress(VideoQuality.Res640x480Quality);
+    // video_compress has no bitrate setting, so a loud or high-motion clip
+    // can still come out above the limit. One retry at the low preset
+    // (Android: 360 px; iOS: AVAssetExportPresetLowQuality) instead of an
+    // error after the user already waited.
+    if ((info?.filesize ?? 0) > MeshConstants.maxAttachmentBytes) {
+      info = await compress(VideoQuality.LowQuality) ?? info;
+    }
     final compressed = info?.path ?? source;
     final dest = _store.pathForTransfer(
       transferIdHex,

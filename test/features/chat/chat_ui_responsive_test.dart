@@ -178,7 +178,20 @@ void main() {
         await _pump(tester, _chatPage(),
             size: size.value,
             textScale: scale,
-            chat: ChatState(contact: _contact, messages: _messages, busyLabel: 'Preparing video…'));
+            chat: ChatState(
+              contact: _contact,
+              messages: _messages,
+              busyLabel: 'Preparing video…',
+              pending: [
+                for (final k in [AttachmentKind.image, AttachmentKind.video, AttachmentKind.file])
+                  _msg('p$k',
+                      mine: true,
+                      attachment: _att(k,
+                          name: 'IMG_20261204_very_long_camera_name.jpg',
+                          status: AttachmentStatus.uploading,
+                          progress: 0)),
+              ],
+            ));
         _noOverflow(tester);
         await _unmount(tester);
       });

@@ -141,7 +141,13 @@ class _ChatPageState extends State<ChatPage> {
                     children: [
                       if (roomy && state.contact != null && !state.contact!.isVerified)
                         _VerifyHint(onTap: widget.onVerify),
-                      Expanded(child: _MessageList(messages: state.messages)),
+                      Expanded(
+                        child: _MessageList(
+                          messages: state.pending.isEmpty
+                              ? state.messages
+                              : [...state.messages, ...state.pending],
+                        ),
+                      ),
                       if (state.busyLabel != null) _BusyStrip(label: state.busyLabel!),
                       if (widget.composerAccessory != null)
                         widget.composerAccessory!(context, accessory),

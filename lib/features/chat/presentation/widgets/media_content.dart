@@ -50,16 +50,18 @@ class TransferProgress extends StatelessWidget {
               backgroundColor: color.withValues(alpha: 0.2),
             ),
           ),
-          Text(
-            // Floor, not round: 99.6 % must not read "100%" while the last
-            // chunk is still missing.
-            '${(p * 100).floor()}%',
-            style: TextStyle(
-              color: color,
-              fontSize: size * 0.22,
-              fontWeight: FontWeight.w800,
+          // At 0 the ring spins (preparing / waiting for a path): no "0%".
+          if (p > 0)
+            Text(
+              // Floor, not round: 99.6 % must not read "100%" while the last
+              // chunk is still missing.
+              '${(p * 100).floor()}%',
+              style: TextStyle(
+                color: color,
+                fontSize: size * 0.22,
+                fontWeight: FontWeight.w800,
+              ),
             ),
-          ),
         ],
       ),
     );

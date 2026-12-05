@@ -22,10 +22,15 @@ class ChatState extends Equatable {
     this.recordingSince,
     this.level = 0,
     this.firstUnreadAtOpen,
+    this.pending = const [],
   });
 
   final Contact? contact;
   final List<ChatMessage> messages;
+
+  /// Outgoing attachments still being compressed. Shown as bubbles at the
+  /// bottom straight away; replaced by the real message once it is stored.
+  final List<ChatMessage> pending;
   final String? error;
 
   /// e.g. "Compressing video…" while an attachment is being prepared.
@@ -55,6 +60,7 @@ class ChatState extends Equatable {
     bool clearBusy = false,
     bool clearRecording = false,
     String? firstUnreadAtOpen,
+    List<ChatMessage>? pending,
   }) =>
       ChatState(
         contact: contact ?? this.contact,
@@ -65,11 +71,12 @@ class ChatState extends Equatable {
             clearRecording ? null : (recordingSince ?? this.recordingSince),
         level: level ?? this.level,
         firstUnreadAtOpen: firstUnreadAtOpen ?? this.firstUnreadAtOpen,
+        pending: pending ?? this.pending,
       );
 
   @override
   List<Object?> get props =>
-      [contact, messages, error, busyLabel, recordingSince, level, firstUnreadAtOpen];
+      [contact, messages, error, busyLabel, recordingSince, level, firstUnreadAtOpen, pending];
 }
 
 /// One conversation. Created per chat screen with the contact id.
@@ -241,11 +248,48 @@ class ChatCubit extends Cubit<ChatState> {
   // ---------------------------------------------------------------- helpers
 
   Future<void> _sendFile(AttachmentDraft draft, {required String? label}) async {
-    if (label != null) emit(state.copyWith(busyLabel: label));
+    // Slow kinds (photo, video, file) get a bubble right away; compressing
+    // a video can take many seconds.
+    final placeholder = label == null ? null : _placeholderFor(draft);
+    emit(state.copyWith(
+      busyLabel: label,
+      pending: placeholder == null ? null : [...state.pending, placeholder],
+    ));
     await _run(() => _sendAttachment(
           SendAttachmentParams(contactId: contactId, draft: draft),
         ));
-    emit(state.copyWith(clearBusy: true));
+    emit(state.copyWith(
+      clearBusy: true,
+      pending: state.pending.where((m) => m.id != placeholder?.id).toList(),
+    ));
+  }
+
+  int _pendingSeq = 0;
+
+  ChatMessage _placeholderFor(AttachmentDraft draft) {
+    final id = 'pending-${_pendingSeq++}';
+    final name = draft.fileName ?? draft.path.split(RegExp(r'[/\\]')).last;
+    return ChatMessage(
+      id: id,
+      contactId: contactId,
+      text: draft.caption,
+      isOutgoing: true,
+      timestamp: DateTime.now(),
+      status: MessageStatus.queued,
+      kind: MessageKind.attachment,
+      attachment: Attachment(
+        transferId: id,
+        kind: draft.kind,
+        mime: '',
+        fileName: name,
+        sizeBytes: 0,
+        status: AttachmentStatus.uploading,
+        progress: 0,
+        // The picked photo itself is the preview; other kinds show a
+        // placeholder until their poster/metadata exist.
+        localPath: draft.kind == AttachmentKind.image ? draft.path : null,
+      ),
+    );
   }
 
   Future<PickedMedia?> _safePick(Future<PickedMedia?> Function() pick) async {
