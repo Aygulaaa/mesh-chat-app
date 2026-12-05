@@ -43,7 +43,7 @@ source-scan test fails if `lib/features/ai/data/mesh/**` imports `features/chat`
 
 | Area | What exists | Consequence for AI work |
 |---|---|---|
-| Transport | `BleMeshTransport` only (wired in `injection_container.dart`). `MultiTransport` + `NativeP2pTransport` (Nearby / Multipeer) exist but are **not wired**. | AI traffic must live with BLE throughput (~10–20 KB/s per hop). Token streaming is tiny, so this is fine; we design for BLE. |
+| Transport | `BleMeshTransport` everywhere; on Android, `MultiTransport([NativeP2pTransport(), BleMeshTransport()])` adds Nearby Connections links between Android phones (wired 2026-12-04; iOS Multipeer side not written). | AI traffic must still live with BLE throughput (~10–20 KB/s per hop) on any path that touches an iPhone. Token streaming is tiny, so this is fine; we design for BLE. |
 | Link / packet | 44-byte header, `PacketType` enum (codes 1–6), **max 3800 bytes per mesh packet** (255 fragments × minimum MTU). | One AI packet ≤ ~3.6 KB of payload. A request with 4 RAG chunks (~6–8 KB, more in Cyrillic) does **not** fit → multi-part requests / RAG by reference (§6.4). |
 | Backward compatibility | `MeshPacket.decode` returns `null` for an unknown `type` code → old versions **drop and do not relay** new packet types. | Old app versions ignore AI packets (spec ✓), but an AI request cannot hop *through* an old-version phone. Documented as a limitation. |
 | Routing | `MeshRouter`: flooding for chat packets, learned reverse-path routes for bulk (`isBulk`), relay buffer (store-carry-forward, 30 min) for every non-announce packet. | AI response chunks must **not** be flooded nor buffered (stale tokens replayed 20 min later are useless). New router flags: `isRouted` and `isEphemeral` (§6.3). |

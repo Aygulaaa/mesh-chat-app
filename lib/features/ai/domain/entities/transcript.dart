@@ -4,12 +4,7 @@ import 'package:equatable/equatable.dart';
 /// these, so the AI feature never touches chat entities or storage — and
 /// these lines only ever go to the on-device model (docs/ai/PLAN.md §0).
 class TranscriptLine extends Equatable {
-  const TranscriptLine({
-    required this.fromMe,
-    required this.author,
-    required this.text,
-    required this.at,
-  });
+  const TranscriptLine({required this.fromMe, required this.author, required this.text, required this.at});
 
   final bool fromMe;
   final String author;

@@ -26,8 +26,10 @@ class Fragmenter {
     }
     final count = (packet.length / chunkSize).ceil().clamp(1, 1 << 30);
     if (count > maxFragments) {
-      throw ArgumentError('Packet of ${packet.length} bytes needs $count '
-          'fragments (max $maxFragments)');
+      throw ArgumentError(
+        'Packet of ${packet.length} bytes needs $count '
+        'fragments (max $maxFragments)',
+      );
     }
     final groupId = _nextGroupId;
     _nextGroupId = (_nextGroupId + 1) & 0xFFFF;
@@ -108,8 +110,7 @@ class Reassembler {
   }
 
   /// Drop everything buffered for a link that went away.
-  void clearLink(String linkId) =>
-      _partials.removeWhere((k, _) => k.startsWith('$linkId:'));
+  void clearLink(String linkId) => _partials.removeWhere((k, _) => k.startsWith('$linkId:'));
 
   void _evictStale() {
     final limit = _now().subtract(MeshConstants.reassemblyTimeout);

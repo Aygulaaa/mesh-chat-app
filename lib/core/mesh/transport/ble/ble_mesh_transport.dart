@@ -26,11 +26,8 @@ class BleMeshTransport implements MeshTransport, PowerAwareTransport {
     _links = LinkLayer(
       rawEvents: _raw.stream,
       rawSend: _rawSend,
-      rawMaxPayload: (id) => id.startsWith('c:')
-          ? _central.maxPayload(id)
-          : _peripheral.maxPayload(id),
-      disconnectCentral: (id, backoff) =>
-          _central.disconnect(id, backoff: backoff),
+      rawMaxPayload: (id) => id.startsWith('c:') ? _central.maxPayload(id) : _peripheral.maxPayload(id),
+      disconnectCentral: (id, backoff) => _central.disconnect(id, backoff: backoff),
       remoteIdOf: _central.remoteIdOf,
     );
   }
@@ -62,8 +59,7 @@ class BleMeshTransport implements MeshTransport, PowerAwareTransport {
   String describeLink(String linkId) => 'Bluetooth LE';
 
   @override
-  void setPowerProfile(PowerProfile profile) =>
-      _central.setPowerProfile(profile);
+  void setPowerProfile(PowerProfile profile) => _central.setPowerProfile(profile);
 
   void _setState(TransportState s) {
     if (_state == s) return;
@@ -85,17 +81,16 @@ class BleMeshTransport implements MeshTransport, PowerAwareTransport {
     _adapterSub = FlutterBluePlus.adapterState.listen((s) async {
       if (s == BluetoothAdapterState.on) {
         await _startRadios();
-      } else if (s == BluetoothAdapterState.off ||
-          s == BluetoothAdapterState.unauthorized) {
+      } else if (s == BluetoothAdapterState.off || s == BluetoothAdapterState.unauthorized) {
         await _stopRadios();
         _setState(TransportState.bluetoothOff);
-        if (Platform.isAndroid &&
-            s == BluetoothAdapterState.off &&
-            !_askedToTurnOn) {
+        if (Platform.isAndroid && s == BluetoothAdapterState.off && !_askedToTurnOn) {
           _askedToTurnOn = true;
           try {
             await FlutterBluePlus.turnOn();
-          } catch (_) {/* user declined */}
+          } catch (_) {
+            /* user declined */
+          }
         }
       }
     });
@@ -135,14 +130,11 @@ class BleMeshTransport implements MeshTransport, PowerAwareTransport {
   }
 
   Future<void> _rawSend(String linkId, Uint8List bytes) =>
-      linkId.startsWith('c:')
-          ? _central.send(linkId, bytes)
-          : _peripheral.send(linkId, bytes);
+      linkId.startsWith('c:') ? _central.send(linkId, bytes) : _peripheral.send(linkId, bytes);
 
   @override
   int maxFrameSize(String linkId) => _links.maxFrameSize(linkId);
 
   @override
-  Future<void> send(String linkId, Uint8List frame) =>
-      _links.send(linkId, frame);
+  Future<void> send(String linkId, Uint8List frame) => _links.send(linkId, frame);
 }

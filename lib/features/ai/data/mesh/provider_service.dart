@@ -27,12 +27,7 @@ abstract interface class KnowledgeAccess {
 enum _JobState { queued, running, done, cancelled, failed }
 
 class _ProviderJob {
-  _ProviderJob({
-    required this.origin,
-    required this.originKey,
-    required this.requestId,
-    required this.attempt,
-  });
+  _ProviderJob({required this.origin, required this.originKey, required this.requestId, required this.attempt});
 
   final String origin;
   final Uint8List originKey;
@@ -74,18 +69,18 @@ class ProviderService {
     void Function(MetricEvent event)? onMetric,
     DateTime Function()? clock,
     PromptBuilder prompts = const PromptBuilder(),
-  })  : _port = port,
-        _scheduler = scheduler,
-        _model = model,
-        _knowledge = knowledge,
-        _device = device,
-        _capsInterval = capsInterval ?? (() => AiConstants.capsInterval),
-        _onWorking = onWorking,
-        _onMetric = onMetric,
-        _now = clock ?? DateTime.now,
-        _prompts = prompts,
-        _assembler = RequestAssembler(clock: clock),
-        _limiter = RateLimiter(clock: clock);
+  }) : _port = port,
+       _scheduler = scheduler,
+       _model = model,
+       _knowledge = knowledge,
+       _device = device,
+       _capsInterval = capsInterval ?? (() => AiConstants.capsInterval),
+       _onWorking = onWorking,
+       _onMetric = onMetric,
+       _now = clock ?? DateTime.now,
+       _prompts = prompts,
+       _assembler = RequestAssembler(clock: clock),
+       _limiter = RateLimiter(clock: clock);
 
   final AiMeshPort _port;
   final InferenceScheduler _scheduler;
@@ -117,8 +112,7 @@ class ProviderService {
 
   /// Below [AiConstants.minProviderBattery] % and not charging: this phone
   /// stops taking work so sharing never drains it flat.
-  bool get lowBattery =>
-      !_battery.charging && (_battery.percent ?? 100) < AiConstants.minProviderBattery;
+  bool get lowBattery => !_battery.charging && (_battery.percent ?? 100) < AiConstants.minProviderBattery;
 
   /// Mesh jobs waiting or running (for the UI / metrics).
   int get activeJobs => _jobs.values.where((j) => j.active).length;
@@ -149,10 +143,7 @@ class ProviderService {
       job.batcher?.dispose();
       final inf = job.inference;
       if (inf != null) await _scheduler.cancel(inf, 'Sharing switched off');
-      _sendTo(job, const AiErrorMsg(
-        code: AiErrorCode.sharingDisabled,
-        message: 'Sharing was switched off',
-      ));
+      _sendTo(job, const AiErrorMsg(code: AiErrorCode.sharingDisabled, message: 'Sharing was switched off'));
     }
     await _advertise(accepting: false);
   }
@@ -193,21 +184,22 @@ class ProviderService {
     _adSeq = (unixSeconds > _adSeq ? unixSeconds : _adSeq + 1) & 0xFFFFFFFF;
     final meshPending = _scheduler.pendingWith(JobPriority.mesh);
     final interval = _capsInterval();
-    await _port.sendCaps(AiCapsPayload(
-      publicKey: _port.myPublicKey,
-      modelId: spec.id,
-      maxContext: spec.contextTokens,
-      batteryPercent: _battery.percent,
-      isCharging: _battery.charging,
-      accepting: accepting ??
-          (_running && !lowBattery && meshPending < AiConstants.providerQueueCapacity),
-      queueLength: _scheduler.pendingCount + (_scheduler.isBusy ? 1 : 0),
-      queueCapacity: AiConstants.providerQueueCapacity,
-      kbHash: _hashBytes(_knowledge.contentHash),
-      canRetrieve: _knowledge.canRetrieve,
-      adSeq: _adSeq,
-      ttlSeconds: (interval.inSeconds * AiConstants.capsLifetimeFactor).round(),
-    ));
+    await _port.sendCaps(
+      AiCapsPayload(
+        publicKey: _port.myPublicKey,
+        modelId: spec.id,
+        maxContext: spec.contextTokens,
+        batteryPercent: _battery.percent,
+        isCharging: _battery.charging,
+        accepting: accepting ?? (_running && !lowBattery && meshPending < AiConstants.providerQueueCapacity),
+        queueLength: _scheduler.pendingCount + (_scheduler.isBusy ? 1 : 0),
+        queueCapacity: AiConstants.providerQueueCapacity,
+        kbHash: _hashBytes(_knowledge.contentHash),
+        canRetrieve: _knowledge.canRetrieve,
+        adSeq: _adSeq,
+        ttlSeconds: (interval.inSeconds * AiConstants.capsLifetimeFactor).round(),
+      ),
+    );
   }
 
   static Uint8List _hashBytes(String hex) {
@@ -276,19 +268,20 @@ class ProviderService {
       chunks: chunks,
       contextTokens: spec!.contextTokens,
       maxAnswerTokens: request.maxTokens.clamp(64, AiConstants.maxAnswerTokens),
-      continuation: PromptBuilder.truncateUtf8(
-          request.continuation, AiConstants.maxContinuationBytes),
+      continuation: PromptBuilder.truncateUtf8(request.continuation, AiConstants.maxContinuationBytes),
     );
     if (!_running || job.state == _JobState.cancelled) return;
 
     final inference = _scheduler.submit(built.prompt, priority: JobPriority.mesh);
     job.inference = inference;
-    job.batcher = TokenBatcher(onFlush: (text) {
-      _onWorking?.call();
-      final seq = job.log.length;
-      job.log.add(text);
-      _sendTo(job, AiChunk(seq: seq, text: text));
-    });
+    job.batcher = TokenBatcher(
+      onFlush: (text) {
+        _onWorking?.call();
+        final seq = job.log.length;
+        job.log.add(text);
+        _sendTo(job, AiChunk(seq: seq, text: text));
+      },
+    );
     _sendTo(job, AiAccepted(queuePosition: _position(job)));
     _advertiseSoon();
 
@@ -313,34 +306,36 @@ class ProviderService {
             queueMs: stats.queueMs,
             modelId: stats.modelId,
             fromKnowledgeBase: built.usedChunks.isNotEmpty,
-            sources: [
-              for (final c in built.usedChunks)
-                AiSourceRef(chunkId: c.id, title: c.title, section: c.section),
-            ],
+            sources: [for (final c in built.usedChunks) AiSourceRef(chunkId: c.id, title: c.title, section: c.section)],
           );
           _sendTo(job, job.end!);
-          _onMetric?.call(MetricEvent(
-            at: _now(),
-            kind: MetricKind.providerJob,
-            modelId: stats.modelId,
-            hops: m.hops,
-            loadMs: stats.loadMs,
-            queueMs: stats.queueMs,
-            ttftMs: stats.queueMs + stats.loadMs + stats.ttftMs,
-            totalMs: _now().difference(submitted).inMilliseconds,
-            outputTokens: stats.outputTokens,
-            batteryPercent: _battery.percent,
-            charging: _battery.charging,
-          ));
+          _onMetric?.call(
+            MetricEvent(
+              at: _now(),
+              kind: MetricKind.providerJob,
+              modelId: stats.modelId,
+              hops: m.hops,
+              loadMs: stats.loadMs,
+              queueMs: stats.queueMs,
+              ttftMs: stats.queueMs + stats.loadMs + stats.ttftMs,
+              totalMs: _now().difference(submitted).inMilliseconds,
+              outputTokens: stats.outputTokens,
+              batteryPercent: _battery.percent,
+              charging: _battery.charging,
+            ),
+          );
         case GenerationFailed(:final reason, :final cancelled):
           job.batcher?.dispose();
           if (job.state == _JobState.cancelled) break;
           job.state = _JobState.failed;
           job.finishedAt = _now();
-          _sendTo(job, AiErrorMsg(
-            code: cancelled ? AiErrorCode.busy : AiErrorCode.internal,
-            message: cancelled ? 'Preempted' : reason,
-          ));
+          _sendTo(
+            job,
+            AiErrorMsg(
+              code: cancelled ? AiErrorCode.busy : AiErrorCode.internal,
+              message: cancelled ? 'Preempted' : reason,
+            ),
+          );
       }
     }
     _advertiseSoon();
@@ -436,16 +431,8 @@ class ProviderService {
   }
 
   void _sendTo(_ProviderJob job, AiMessage message) {
-    final env = AiEnvelope(
-      requestId: job.requestId,
-      attempt: job.attempt,
-      message: message,
-    );
-    unawaited(_send.run(() => _port.send(
-          recipientId: job.origin,
-          recipientPublicKey: job.originKey,
-          envelope: env,
-        )));
+    final env = AiEnvelope(requestId: job.requestId, attempt: job.attempt, message: message);
+    unawaited(_send.run(() => _port.send(recipientId: job.origin, recipientPublicKey: job.originKey, envelope: env)));
   }
 
   /// Finished jobs are kept for [AiConstants.responseLogTtl] (replays and

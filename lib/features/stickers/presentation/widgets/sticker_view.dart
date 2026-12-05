@@ -19,17 +19,13 @@ class StickerView extends StatelessWidget {
       dimension: size,
       child: switch (sticker.format) {
         StickerFormat.png => Image.asset(
-            sticker.source,
-            cacheWidth: cache,
-            filterQuality: FilterQuality.medium,
-            gaplessPlayback: true,
-          ),
+          sticker.source,
+          cacheWidth: cache,
+          filterQuality: FilterQuality.medium,
+          gaplessPlayback: true,
+        ),
         StickerFormat.svg => SvgPicture.asset(sticker.source),
-        StickerFormat.file => Image.file(
-            File(sticker.source),
-            cacheWidth: cache,
-            gaplessPlayback: true,
-          ),
+        StickerFormat.file => Image.file(File(sticker.source), cacheWidth: cache, gaplessPlayback: true),
       },
     );
   }

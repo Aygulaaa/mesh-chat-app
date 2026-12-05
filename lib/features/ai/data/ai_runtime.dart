@@ -45,19 +45,20 @@ class AiRuntime implements NearbyAiRepository {
     required Stream<List<Contact>> contacts,
     Stream<bool>? foreground,
     bool Function()? isForeground,
-  })  : _foregroundChanges = foreground ?? const Stream.empty(),
-        _isForeground = isForeground ?? (() => true), _settings = settings,
-        _models = models,
-        _device = device,
-        _bootstrap = bootstrap,
-        _engine = engine,
-        _scheduler = scheduler,
-        _knowledge = knowledge,
-        _port = port,
-        _table = providers,
-        _provider = provider,
-        _client = client,
-        _contacts = contacts;
+  }) : _foregroundChanges = foreground ?? const Stream.empty(),
+       _isForeground = isForeground ?? (() => true),
+       _settings = settings,
+       _models = models,
+       _device = device,
+       _bootstrap = bootstrap,
+       _engine = engine,
+       _scheduler = scheduler,
+       _knowledge = knowledge,
+       _port = port,
+       _table = providers,
+       _provider = provider,
+       _client = client,
+       _contacts = contacts;
 
   final AiSettingsRepository _settings;
   final ModelRepositoryImpl _models;
@@ -100,20 +101,24 @@ class AiRuntime implements NearbyAiRepository {
       ..add(_settings.watch().listen((_) => _reconcileSoon()))
       ..add(_models.watchStates().listen((_) => _reconcileSoon()))
       ..add(_scheduler.changes.listen((_) => _scheduleIdleUnload()))
-      ..add(_foregroundChanges.listen((fg) {
-        // Off screen: suggestions are pointless, and the model should not
-        // sit in memory (Android kills big background apps, which would
-        // also stop the mesh relay).
-        if (!fg) unawaited(_scheduler.cancelPriority(JobPriority.background, 'App in background'));
-        _scheduleIdleUnload();
-      }))
-      ..add(_contacts.listen((list) {
-        _contactsById = {for (final c in list) c.id: c};
-        for (final p in _table.live) {
-          final c = _contactsById[p.nodeId];
-          if (c != null) _table.setContact(p.nodeId, c.displayName, verified: c.isVerified);
-        }
-      }));
+      ..add(
+        _foregroundChanges.listen((fg) {
+          // Off screen: suggestions are pointless, and the model should not
+          // sit in memory (Android kills big background apps, which would
+          // also stop the mesh relay).
+          if (!fg) unawaited(_scheduler.cancelPriority(JobPriority.background, 'App in background'));
+          _scheduleIdleUnload();
+        }),
+      )
+      ..add(
+        _contacts.listen((list) {
+          _contactsById = {for (final c in list) c.id: c};
+          for (final p in _table.live) {
+            final c = _contactsById[p.nodeId];
+            if (c != null) _table.setContact(p.nodeId, c.displayName, verified: c.isVerified);
+          }
+        }),
+      );
   }
 
   void _reconcileSoon() => unawaited(_queue.run(_reconcile));
@@ -154,17 +159,11 @@ class AiRuntime implements NearbyAiRepository {
   /// Opened lazily by the knowledge repository (see DI).
   Future<Embedder?> openEmbedder() async {
     final spec = ModelCatalog.embeddingGemma;
-    if (!_settings.current.enabled ||
-        _support != LocalAiSupport.supported ||
-        !_models.isInstalled(spec.id)) {
+    if (!_settings.current.enabled || _support != LocalAiSupport.supported || !_models.isInstalled(spec.id)) {
       return null;
     }
     try {
-      return _embedder ??= await EdgeAiEmbedder.open(
-        bootstrap: _bootstrap,
-        spec: spec,
-        path: _models.pathOf(spec),
-      );
+      return _embedder ??= await EdgeAiEmbedder.open(bootstrap: _bootstrap, spec: spec, path: _models.pathOf(spec));
     } catch (_) {
       return null;
     }
@@ -183,12 +182,9 @@ class AiRuntime implements NearbyAiRepository {
       _capsSub ??= _port.caps.listen((c) {
         if (c.senderId == _port.myNodeId) return;
         final contact = _contactsById[c.senderId];
-        _table.upsert(capabilityFrom(
-          c,
-          DateTime.now(),
-          name: contact?.displayName,
-          verified: contact?.isVerified ?? false,
-        ));
+        _table.upsert(
+          capabilityFrom(c, DateTime.now(), name: contact?.displayName, verified: contact?.isVerified ?? false),
+        );
       });
       _client.start();
     } else {
@@ -213,16 +209,16 @@ class AiRuntime implements NearbyAiRepository {
 
   /// Called before a model file is deleted.
   Future<void> beforeDelete(AiModelSpec spec) => _queue.run(() async {
-        if (spec.role == AiModelRole.embedder) {
-          await _closeEmbedder();
-          _kbFor = null;
-        } else if (_engine.loadedModelId == spec.id) {
-          await _provider.stop();
-          await _scheduler.cancelAll('The model was deleted');
-          await _engine.unload();
-        }
-        await _bootstrap.unregister(spec);
-      });
+    if (spec.role == AiModelRole.embedder) {
+      await _closeEmbedder();
+      _kbFor = null;
+    } else if (_engine.loadedModelId == spec.id) {
+      await _provider.stop();
+      await _scheduler.cancelAll('The model was deleted');
+      await _engine.unload();
+    }
+    await _bootstrap.unregister(spec);
+  });
 
   // NearbyAiRepository
   @override
@@ -254,10 +250,15 @@ class AiRuntime implements NearbyAiRepository {
     if (_engine.loadedModelId == null || _scheduler.isBusy || _scheduler.pendingCount > 0) return;
     if (_provider.isRunning) return;
     final wait = _isForeground() ? AiConstants.modelIdleUnload : AiConstants.modelIdleUnloadBackground;
-    _idleTimer = Timer(wait, () => unawaited(_queue.run(() async {
+    _idleTimer = Timer(
+      wait,
+      () => unawaited(
+        _queue.run(() async {
           if (_scheduler.isBusy || _scheduler.pendingCount > 0 || _provider.isRunning) return;
           await _engine.unload();
-        })));
+        }),
+      ),
+    );
   }
 
   Future<void> dispose() async {

@@ -16,9 +16,7 @@ class ScanQrPage extends StatefulWidget {
 }
 
 class _ScanQrPageState extends State<ScanQrPage> {
-  final _controller = MobileScannerController(
-    formats: const [BarcodeFormat.qrCode],
-  );
+  final _controller = MobileScannerController(formats: const [BarcodeFormat.qrCode]);
   bool _busy = false;
   String? _lastRejected;
 

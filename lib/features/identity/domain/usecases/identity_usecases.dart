@@ -21,9 +21,7 @@ class CreateIdentity implements UseCase<UserIdentity, String> {
   Future<Result<UserIdentity>> call(String displayName) async {
     final name = displayName.trim();
     if (name.isEmpty || name.length > 32) {
-      return const Result.err(
-        ValidationFailure('Name must be between 1 and 32 characters'),
-      );
+      return const Result.err(ValidationFailure('Name must be between 1 and 32 characters'));
     }
     return _repo.createIdentity(name);
   }

@@ -104,10 +104,7 @@ class MultiTransport implements MeshTransport, PowerAwareTransport {
         links[index] = e.linkId;
         _innerToNode[key] = peerNodeIdHex;
         if (isNew) {
-          _links.add(LinkUp(
-            linkIdForNode(peerNodeIdHex),
-            peerNodeIdHex: peerNodeIdHex,
-          ));
+          _links.add(LinkUp(linkIdForNode(peerNodeIdHex), peerNodeIdHex: peerNodeIdHex));
         }
       case LinkDown():
         final node = _innerToNode.remove(key);
@@ -149,10 +146,7 @@ class MultiTransport implements MeshTransport, PowerAwareTransport {
   String describeLink(String linkId) {
     final routes = _routesFor(linkId);
     if (routes.isEmpty) return 'offline';
-    return routes
-        .map((r) => _transports[r.$1].describeLink(r.$2))
-        .toSet()
-        .join(' + ');
+    return routes.map((r) => _transports[r.$1].describeLink(r.$2)).toSet().join(' + ');
   }
 
   @override
@@ -187,12 +181,8 @@ class MultiTransport implements MeshTransport, PowerAwareTransport {
     }
     // Report "Bluetooth off" even if Wi-Fi runs: BLE is the only bridge
     // between Android and iPhone, so the user should know.
-    final bleOff = _transports.any(
-      (t) => t.currentState == TransportState.bluetoothOff,
-    );
-    final next = (best == TransportState.running && bleOff)
-        ? TransportState.bluetoothOff
-        : best;
+    final bleOff = _transports.any((t) => t.currentState == TransportState.bluetoothOff);
+    final next = (best == TransportState.running && bleOff) ? TransportState.bluetoothOff : best;
     if (next != _state) {
       _state = next;
       _stateCtrl.add(next);

@@ -32,26 +32,21 @@ class AssistantState extends Equatable {
     bool clearConfirm = false,
     String? error,
     bool clearError = false,
-  }) =>
-      AssistantState(
-        messages: messages ?? this.messages,
-        loading: loading ?? this.loading,
-        answering: answering ?? this.answering,
-        confirm: clearConfirm ? null : (confirm ?? this.confirm),
-        error: clearError ? null : (error ?? this.error),
-      );
+  }) => AssistantState(
+    messages: messages ?? this.messages,
+    loading: loading ?? this.loading,
+    answering: answering ?? this.answering,
+    confirm: clearConfirm ? null : (confirm ?? this.confirm),
+    error: clearError ? null : (error ?? this.error),
+  );
 
   @override
   List<Object?> get props => [messages, loading, answering, confirm, error];
 }
 
 class AssistantCubit extends Cubit<AssistantState> {
-  AssistantCubit({required AssistantRepository repository})
-      : _repo = repository,
-        super(const AssistantState()) {
-    _sub = _repo.watchMessages().listen(
-          (m) => emit(state.copyWith(messages: m, loading: false)),
-        );
+  AssistantCubit({required AssistantRepository repository}) : _repo = repository, super(const AssistantState()) {
+    _sub = _repo.watchMessages().listen((m) => emit(state.copyWith(messages: m, loading: false)));
   }
 
   final AssistantRepository _repo;

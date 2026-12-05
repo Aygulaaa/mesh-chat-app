@@ -16,11 +16,9 @@ class ChatAssistCancelled implements Exception {
 /// else — it has no access to the mesh, so chat messages cannot leave the
 /// phone through it (docs/ai/PLAN.md §0).
 class ChatAssistService {
-  ChatAssistService({
-    required InferenceScheduler scheduler,
-    double charsPerToken = AiConstants.charsPerToken,
-  })  : _scheduler = scheduler,
-        _charsPerToken = charsPerToken;
+  ChatAssistService({required InferenceScheduler scheduler, double charsPerToken = AiConstants.charsPerToken})
+    : _scheduler = scheduler,
+      _charsPerToken = charsPerToken;
 
   final InferenceScheduler _scheduler;
   final double _charsPerToken;
@@ -36,10 +34,7 @@ class ChatAssistService {
   ///  2. summarize each (map);
   ///  3. merge the summaries in groups until one is left (reduce).
   /// [onProgress] reports finished steps / total steps.
-  Future<String> summarize(
-    List<TranscriptLine> lines, {
-    void Function(double progress)? onProgress,
-  }) async {
+  Future<String> summarize(List<TranscriptLine> lines, {void Function(double progress)? onProgress}) async {
     if (lines.isEmpty) return '';
     final chunks = packTranscript(lines, AiConstants.summaryChunkTokens);
     var partials = <String>[];
@@ -137,9 +132,7 @@ class ChatAssistService {
     final job = _scheduler.submit(
       InferencePrompt(
         system: AiPrompts.smartReplySystem,
-        turns: [
-          PromptTurn(isUser: true, text: AiPrompts.smartReplies(recent.map((l) => l.formatted).join('\n'))),
-        ],
+        turns: [PromptTurn(isUser: true, text: AiPrompts.smartReplies(recent.map((l) => l.formatted).join('\n')))],
         maxOutputTokens: 48,
         temperature: 0.7,
       ),

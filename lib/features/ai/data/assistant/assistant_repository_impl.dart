@@ -43,17 +43,17 @@ class AssistantRepositoryImpl implements AssistantRepository {
     required AiModelSpec? Function() localModel,
     PromptBuilder prompts = const PromptBuilder(),
     DateTime Function()? clock,
-  })  : _local = local,
-        _scheduler = scheduler,
-        _engine = engine,
-        _kb = knowledge,
-        _settings = settings,
-        _remote = remote,
-        _metrics = metrics,
-        _device = device,
-        _localModel = localModel,
-        _prompts = prompts,
-        _now = clock ?? DateTime.now;
+  }) : _local = local,
+       _scheduler = scheduler,
+       _engine = engine,
+       _kb = knowledge,
+       _settings = settings,
+       _remote = remote,
+       _metrics = metrics,
+       _device = device,
+       _localModel = localModel,
+       _prompts = prompts,
+       _now = clock ?? DateTime.now;
 
   final AssistantLocalDataSource _local;
   final InferenceScheduler _scheduler;
@@ -79,8 +79,7 @@ class AssistantRepositoryImpl implements AssistantRepository {
     yield* _changes.stream;
   }
 
-  Future<List<AssistantMessage>> _load() async =>
-      _messages ??= await _local.all();
+  Future<List<AssistantMessage>> _load() async => _messages ??= await _local.all();
 
   void _emit() {
     if (!_changes.isClosed) _changes.add(List.unmodifiable(_messages!));
@@ -126,12 +125,7 @@ class AssistantRepositoryImpl implements AssistantRepository {
     if (q.isEmpty) return;
     await _load();
     final history = _historyTurns();
-    final user = AssistantMessage(
-      id: _uuid.v4(),
-      role: AssistantRole.user,
-      text: q,
-      createdAt: _now(),
-    );
+    final user = AssistantMessage(id: _uuid.v4(), role: AssistantRole.user, text: q, createdAt: _now());
     _put(user);
     await _local.upsert(user);
 
@@ -148,24 +142,18 @@ class AssistantRepositoryImpl implements AssistantRepository {
     answer = switch (plan) {
       AnswerLocally() => await _answerLocally(q, answer, history),
       AnswerRemotely(:final provider) => await _answerRemotely(q, answer, provider),
-      CannotAnswer(:final reason) =>
-        answer.copyWith(status: AnswerStatus.failed, error: reason),
+      CannotAnswer(:final reason) => answer.copyWith(status: AnswerStatus.failed, error: reason),
     };
     _put(answer);
     await _local.upsert(answer);
   }
 
   List<PromptTurn> _historyTurns() => [
-        for (final m in _messages!)
-          if (m.status == AnswerStatus.done && m.text.isNotEmpty)
-            PromptTurn(isUser: m.isUser, text: m.text),
-      ];
+    for (final m in _messages!)
+      if (m.status == AnswerStatus.done && m.text.isNotEmpty) PromptTurn(isUser: m.isUser, text: m.text),
+  ];
 
-  Future<AssistantMessage> _answerLocally(
-    String q,
-    AssistantMessage answer,
-    List<PromptTurn> history,
-  ) async {
+  Future<AssistantMessage> _answerLocally(String q, AssistantMessage answer, List<PromptTurn> history) async {
     final spec = _localModel();
     if (spec == null) {
       return answer.copyWith(status: AnswerStatus.failed, error: 'The model is not available.');
@@ -197,32 +185,29 @@ class AssistantRepositoryImpl implements AssistantRepository {
           answer = answer.copyWith(
             text: text.toString().trim(),
             status: AnswerStatus.done,
-            sources: [
-              for (final c in built.usedChunks)
-                SourceRef(chunkId: c.id, title: c.title, section: c.section),
-            ],
+            sources: [for (final c in built.usedChunks) SourceRef(chunkId: c.id, title: c.title, section: c.section)],
             fromKnowledgeBase: built.usedChunks.isNotEmpty,
             doseWarning: mentionsDose(text.toString()),
             clearNotice: true,
           );
           final end = _now();
           if (stats.loadMs > 0) {
-            _metrics(MetricEvent(
-              at: end, kind: MetricKind.modelLoad, modelId: stats.modelId, loadMs: stats.loadMs,
-            ));
+            _metrics(MetricEvent(at: end, kind: MetricKind.modelLoad, modelId: stats.modelId, loadMs: stats.loadMs));
           }
-          _metrics(MetricEvent(
-            at: end,
-            kind: MetricKind.localAnswer,
-            modelId: stats.modelId,
-            loadMs: stats.loadMs,
-            queueMs: stats.queueMs,
-            ttftMs: (first ?? end).difference(started).inMilliseconds,
-            totalMs: end.difference(started).inMilliseconds,
-            outputTokens: stats.outputTokens,
-            batteryPercent: battery.percent,
-            charging: battery.charging,
-          ));
+          _metrics(
+            MetricEvent(
+              at: end,
+              kind: MetricKind.localAnswer,
+              modelId: stats.modelId,
+              loadMs: stats.loadMs,
+              queueMs: stats.queueMs,
+              ttftMs: (first ?? end).difference(started).inMilliseconds,
+              totalMs: end.difference(started).inMilliseconds,
+              outputTokens: stats.outputTokens,
+              batteryPercent: battery.percent,
+              charging: battery.charging,
+            ),
+          );
         case GenerationFailed(:final reason, :final cancelled):
           answer = answer.copyWith(
             text: text.toString().trim(),
@@ -238,11 +223,7 @@ class AssistantRepositoryImpl implements AssistantRepository {
     return answer;
   }
 
-  Future<AssistantMessage> _answerRemotely(
-    String q,
-    AssistantMessage answer,
-    ProviderCapability provider,
-  ) async {
+  Future<AssistantMessage> _answerRemotely(String q, AssistantMessage answer, ProviderCapability provider) async {
     final request = await _remoteRequest(q, provider);
     final stream = _remote.ask(
       request,
@@ -271,10 +252,7 @@ class AssistantRepositoryImpl implements AssistantRepository {
             text: text.trim(),
             status: AnswerStatus.done,
             servedBy: p.displayName,
-            sources: [
-              for (final s in end.sources)
-                SourceRef(chunkId: s.chunkId, title: s.title, section: s.section),
-            ],
+            sources: [for (final s in end.sources) SourceRef(chunkId: s.chunkId, title: s.title, section: s.section)],
             fromKnowledgeBase: end.fromKnowledgeBase,
             doseWarning: mentionsDose(text),
             notice: failovers > 0 ? 'Finished by ${p.displayName} after a switch' : null,

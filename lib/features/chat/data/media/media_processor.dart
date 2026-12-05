@@ -62,7 +62,7 @@ class PreparedMedia {
 /// | kind   | treatment                                                    |
 /// |--------|--------------------------------------------------------------|
 /// | photo  | JPEG, max 1280 px (typically 80–200 KB), metadata removed    |
-/// | video  | transcoded to 640×480 @ 24 fps (≈ 1–3 MB per 30 s)           |
+/// | video  | max 30 s, 640×480 (≈ 3–4 MB); low preset if still > 5 MB    |
 /// | voice  | already small: AAC 24 kbps mono (≈ 3 KB per second)          |
 /// | file   | sent as-is; PNG/JPG files keep full quality and show inline  |
 ///
@@ -87,12 +87,7 @@ class MediaProcessor {
   static const _passThroughMaxBytes = 450 * 1024;
   static const _thumbSide = 56;
   static const _posterSide = 480;
-  static const _inlineImageMimes = {
-    'image/jpeg',
-    'image/png',
-    'image/webp',
-    'image/gif',
-  };
+  static const _inlineImageMimes = {'image/jpeg', 'image/png', 'image/webp', 'image/gif'};
 
   Future<PreparedMedia> prepare(AttachmentDraft d, String transferIdHex) async {
     final original = File(d.path);
@@ -111,22 +106,15 @@ class MediaProcessor {
 
     switch (kind) {
       case AttachmentKind.image:
-        final dest = _store.pathForTransfer(
-          transferIdHex,
-          '${p.basenameWithoutExtension(name)}.jpg',
-        );
-        final result = await Isolate.run(
-          () => _prepareImage(original.path, dest),
-        );
-        return _finish(kind, dest, 'image/jpeg', p.basename(dest), result.$1,
-            result.$2, result.$3);
+        final dest = _store.pathForTransfer(transferIdHex, '${p.basenameWithoutExtension(name)}.jpg');
+        final result = await Isolate.run(() => _prepareImage(original.path, dest));
+        return _finish(kind, dest, 'image/jpeg', p.basename(dest), result.$1, result.$2, result.$3);
 
       case AttachmentKind.sticker:
         final dest = _store.pathForTransfer(transferIdHex, 'sticker.png');
         await _store.copyInto(original.path, dest);
         final info = await _imageInfo(dest);
-        return _finish(kind, dest, 'image/png', 'sticker.png', info.$1,
-            info.$2, null);
+        return _finish(kind, dest, 'image/png', 'sticker.png', info.$1, info.$2, null);
 
       case AttachmentKind.video:
         return _prepareVideo(original.path, transferIdHex, name);
@@ -134,8 +122,17 @@ class MediaProcessor {
       case AttachmentKind.audio:
         final dest = _store.pathForTransfer(transferIdHex, 'voice.m4a');
         await _store.copyInto(original.path, dest);
-        return _finish(kind, dest, 'audio/mp4', 'voice.m4a', 0, 0, null,
-            durationMs: d.durationMs, waveform: d.waveform);
+        return _finish(
+          kind,
+          dest,
+          'audio/mp4',
+          'voice.m4a',
+          0,
+          0,
+          null,
+          durationMs: d.durationMs,
+          waveform: d.waveform,
+        );
 
       case AttachmentKind.file:
         final dest = _store.pathForTransfer(transferIdHex, name);
@@ -144,23 +141,24 @@ class MediaProcessor {
     }
   }
 
-  Future<PreparedMedia> _prepareVideo(
-    String source,
-    String transferIdHex,
-    String name,
-  ) async {
-    final info = await VideoCompress.compressVideo(
+  Future<PreparedMedia> _prepareVideo(String source, String transferIdHex, String name) async {
+    Future<MediaInfo?> compress(VideoQuality q) => VideoCompress.compressVideo(
       source,
-      quality: VideoQuality.Res640x480Quality,
+      quality: q,
       includeAudio: true,
       frameRate: 24,
       duration: MeshConstants.maxVideoDuration.inSeconds,
     );
+    var info = await compress(VideoQuality.Res640x480Quality);
+    // video_compress has no bitrate setting, so a loud or high-motion clip
+    // can still come out above the limit. One retry at the low preset
+    // (Android: 360 px; iOS: AVAssetExportPresetLowQuality) instead of an
+    // error after the user already waited.
+    if ((info?.filesize ?? 0) > MeshConstants.maxAttachmentBytes) {
+      info = await compress(VideoQuality.LowQuality) ?? info;
+    }
     final compressed = info?.path ?? source;
-    final dest = _store.pathForTransfer(
-      transferIdHex,
-      '${p.basenameWithoutExtension(name)}.mp4',
-    );
+    final dest = _store.pathForTransfer(transferIdHex, '${p.basenameWithoutExtension(name)}.mp4');
     await _store.copyInto(compressed, dest);
 
     Uint8List? thumb;
@@ -168,9 +166,7 @@ class MediaProcessor {
     try {
       final frame = await VideoCompress.getByteThumbnail(source, quality: 60);
       if (frame != null) {
-        (thumb, poster) = await Isolate.run(
-          () => (_thumbnailOf(frame), _encodePoster(frame)),
-        );
+        (thumb, poster) = await Isolate.run(() => (_thumbnailOf(frame), _encodePoster(frame)));
       }
     } catch (_) {}
     await VideoCompress.deleteAllCache();
@@ -192,8 +188,7 @@ class MediaProcessor {
   /// platform cannot decode it.
   Future<Uint8List?> posterOf(String videoPath) async {
     try {
-      final frame =
-          await VideoCompress.getByteThumbnail(videoPath, quality: 70);
+      final frame = await VideoCompress.getByteThumbnail(videoPath, quality: 70);
       if (frame == null) return null;
       return await Isolate.run(() => _encodePoster(frame));
     } catch (_) {
@@ -233,12 +228,11 @@ class MediaProcessor {
     );
   }
 
-  Future<(int, int, Uint8List?)> _imageInfo(String path) =>
-      Isolate.run(() {
-        final decoded = img.decodeImage(File(path).readAsBytesSync());
-        if (decoded == null) return (0, 0, null);
-        return (decoded.width, decoded.height, _encodeThumb(decoded));
-      });
+  Future<(int, int, Uint8List?)> _imageInfo(String path) => Isolate.run(() {
+    final decoded = img.decodeImage(File(path).readAsBytesSync());
+    if (decoded == null) return (0, 0, null);
+    return (decoded.width, decoded.height, _encodeThumb(decoded));
+  });
 
   // ----- isolate helpers (top-level-safe: only use their arguments) ---------
 
@@ -253,10 +247,7 @@ class MediaProcessor {
     final orientation = decoded.exif.imageIfd.orientation ?? 1;
     final isJpeg = bytes.length > 3 && bytes[0] == 0xFF && bytes[1] == 0xD8;
     final longSide = max(decoded.width, decoded.height);
-    if (isJpeg &&
-        orientation == 1 &&
-        longSide <= imageMaxSide &&
-        bytes.length <= _passThroughMaxBytes) {
+    if (isJpeg && orientation == 1 && longSide <= imageMaxSide && bytes.length <= _passThroughMaxBytes) {
       final stripped = stripJpegMetadata(bytes);
       if (stripped != null) {
         File(dest)
@@ -268,12 +259,8 @@ class MediaProcessor {
 
     final oriented = img.bakeOrientation(decoded);
     final resized = oriented.width >= oriented.height
-        ? (oriented.width > imageMaxSide
-            ? img.copyResize(oriented, width: imageMaxSide)
-            : oriented)
-        : (oriented.height > imageMaxSide
-            ? img.copyResize(oriented, height: imageMaxSide)
-            : oriented);
+        ? (oriented.width > imageMaxSide ? img.copyResize(oriented, width: imageMaxSide) : oriented)
+        : (oriented.height > imageMaxSide ? img.copyResize(oriented, height: imageMaxSide) : oriented);
     resized.exif.clear();
     File(dest)
       ..createSync(recursive: true)
@@ -320,12 +307,8 @@ class MediaProcessor {
     final decoded = img.decodeImage(bytes);
     if (decoded == null) return null;
     final resized = decoded.width >= decoded.height
-        ? (decoded.width > _posterSide
-            ? img.copyResize(decoded, width: _posterSide)
-            : decoded)
-        : (decoded.height > _posterSide
-            ? img.copyResize(decoded, height: _posterSide)
-            : decoded);
+        ? (decoded.width > _posterSide ? img.copyResize(decoded, width: _posterSide) : decoded)
+        : (decoded.height > _posterSide ? img.copyResize(decoded, height: _posterSide) : decoded);
     return img.encodeJpg(resized, quality: 75);
   }
 

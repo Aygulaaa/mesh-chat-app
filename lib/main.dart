@@ -8,9 +8,7 @@ import 'app/di/injection_container.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   _registerAssetLicenses();
-  SystemChrome.setSystemUIOverlayStyle(
-    const SystemUiOverlayStyle(statusBarColor: Colors.transparent),
-  );
+  SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(statusBarColor: Colors.transparent));
   await initDependencies();
   runApp(const MeshChatApp());
 }
@@ -25,10 +23,7 @@ void _registerAssetLicenses() {
   };
   LicenseRegistry.addLicense(() async* {
     for (final entry in assets.entries) {
-      yield LicenseEntryWithLineBreaks(
-        [entry.key],
-        await rootBundle.loadString(entry.value),
-      );
+      yield LicenseEntryWithLineBreaks([entry.key], await rootBundle.loadString(entry.value));
     }
   });
 }

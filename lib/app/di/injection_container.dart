@@ -17,6 +17,8 @@ import '../../core/lifecycle/app_visibility.dart';
 import '../../core/mesh/mesh_node.dart';
 import '../../core/mesh/transport/ble/ble_mesh_transport.dart';
 import '../../core/mesh/transport/mesh_transport.dart';
+import '../../core/mesh/transport/multi_transport.dart';
+import '../../core/mesh/transport/p2p/native_p2p_transport.dart';
 import '../../core/notifications/notification_service.dart';
 import '../../core/permissions/permission_service.dart';
 import '../../core/power/mesh_power_controller.dart';
@@ -51,6 +53,7 @@ import '../../features/chat/data/device/voice_recorder_impl.dart';
 import '../../features/chat/data/media/media_processor.dart';
 import '../../features/chat/data/repositories/chat_repository_impl.dart';
 import '../../features/chat/data/transfer/file_transfer_manager.dart';
+import '../../features/chat/data/transfer/transfer_stats.dart';
 import '../../features/chat/domain/repositories/chat_repository.dart';
 import '../../features/chat/domain/services/device_media.dart';
 import '../../features/chat/domain/usecases/chat_usecases.dart';
@@ -87,93 +90,65 @@ Future<void> initDependencies() async {
   final mediaStore = MediaStore(await getApplicationDocumentsDirectory());
   await mediaStore.ensureDirs();
   sl
+    ..registerLazySingleton<TransferStatsLog>(
+      () => TransferStatsLog(File(p.join(mediaStore.root.path, 'transfer_stats.jsonl'))),
+    )
     ..registerLazySingleton<CryptoService>(CryptoService.new)
     ..registerLazySingleton<PermissionService>(PermissionService.new)
     ..registerSingleton<AppVisibility>(AppVisibility())
     ..registerLazySingleton<BackgroundService>(BackgroundService.new)
     ..registerLazySingleton<NotificationService>(NotificationService.new)
-    ..registerLazySingleton<MeshTransport>(BleMeshTransport.new)
-    ..registerLazySingleton<MeshNode>(
-      () => MeshNode(transport: sl<MeshTransport>()),
+    // Android: Nearby Connections (Bluetooth Classic / Wi-Fi, much faster)
+    // next to BLE; MultiTransport sends over the best radio per neighbour
+    // and falls back to BLE. iPhones have no Multipeer side yet and BLE is
+    // the only radio that links Android with iPhone.
+    ..registerLazySingleton<MeshTransport>(
+      () => Platform.isAndroid ? MultiTransport([NativeP2pTransport(), BleMeshTransport()]) : BleMeshTransport(),
     )
-    ..registerLazySingleton(
-      () => MeshPowerController(
-        node: sl(),
-        visibility: sl(),
-        background: sl(),
-      ),
-    )
+    ..registerLazySingleton<MeshNode>(() => MeshNode(transport: sl<MeshTransport>()))
+    ..registerLazySingleton(() => MeshPowerController(node: sl(), visibility: sl(), background: sl()))
     ..registerSingleton<MediaStore>(mediaStore);
   sl.registerSingleton<AppDatabase>(await AppDatabase.open());
 
   // ------------------------------------------------------------ identity
   sl
-    ..registerLazySingleton(
-      () => IdentityLocalDataSource(const FlutterSecureStorage()),
-    )
-    ..registerLazySingleton<IdentityRepository>(
-      () => IdentityRepositoryImpl(local: sl(), crypto: sl()),
-    )
+    ..registerLazySingleton(() => IdentityLocalDataSource(const FlutterSecureStorage()))
+    ..registerLazySingleton<IdentityRepository>(() => IdentityRepositoryImpl(local: sl(), crypto: sl()))
     ..registerLazySingleton(() => GetIdentity(sl()))
     ..registerLazySingleton(() => CreateIdentity(sl()))
     ..registerLazySingleton(() => GetContactCard(sl()))
-    ..registerFactory(
-      () => IdentityCubit(getIdentity: sl(), createIdentity: sl()),
-    );
+    ..registerFactory(() => IdentityCubit(getIdentity: sl(), createIdentity: sl()));
 
   // ------------------------------------------------------------ contacts
   sl
     ..registerLazySingleton(() => ContactLocalDataSource(sl()))
-    ..registerLazySingleton(
-      () => PeerDiscoveryDataSource(node: sl(), crypto: sl()),
-    )
+    ..registerLazySingleton(() => PeerDiscoveryDataSource(node: sl(), crypto: sl()))
     // Repositories that listen to the mesh are created eagerly (below) so
     // no packet is missed.
-    ..registerLazySingleton<ContactRepository>(
-      () => ContactRepositoryImpl(local: sl(), discovery: sl(), crypto: sl()),
-    )
+    ..registerLazySingleton<ContactRepository>(() => ContactRepositoryImpl(local: sl(), discovery: sl(), crypto: sl()))
     ..registerLazySingleton(() => WatchContacts(sl()))
     ..registerLazySingleton(() => GetContact(sl()))
     ..registerLazySingleton(() => AddContactFromQr(sl()))
-    ..registerFactory(
-      () => ContactsCubit(watchContacts: sl(), addContactFromQr: sl()),
-    );
+    ..registerFactory(() => ContactsCubit(watchContacts: sl(), addContactFromQr: sl()));
 
   // ------------------------------------------------------------ stickers
   sl
-    ..registerLazySingleton<StickerRepository>(
-      () => StickerRepositoryImpl(bundle: rootBundle, store: sl()),
-    )
+    ..registerLazySingleton<StickerRepository>(() => StickerRepositoryImpl(bundle: rootBundle, store: sl()))
     ..registerLazySingleton(() => GetStickerPacks(sl()))
     ..registerLazySingleton(() => ImportCustomSticker(sl()))
     ..registerLazySingleton(() => DeleteCustomSticker(sl()))
-    ..registerFactory(
-      () => StickersCubit(
-        getPacks: sl(),
-        importSticker: sl(),
-        deleteSticker: sl(),
-      ),
-    );
+    ..registerFactory(() => StickersCubit(getPacks: sl(), importSticker: sl(), deleteSticker: sl()));
 
   // ---------------------------------------------------------------- chat
   sl
-    ..registerLazySingleton(
-      () => MessageLocalDataSource(sl(), mediaDir: mediaStore.mediaDir.path),
-    )
-    ..registerLazySingleton(
-      () => AttachmentLocalDataSource(sl(), mediaDir: mediaStore.mediaDir.path),
-    )
+    ..registerLazySingleton(() => MessageLocalDataSource(sl(), mediaDir: mediaStore.mediaDir.path))
+    ..registerLazySingleton(() => AttachmentLocalDataSource(sl(), mediaDir: mediaStore.mediaDir.path))
     ..registerLazySingleton(() => ChatMeshDataSource(node: sl(), crypto: sl()))
     ..registerLazySingleton(() => MediaProcessor(sl()))
     ..registerLazySingleton<MediaPicker>(MediaPickerImpl.new)
     ..registerFactory<VoiceRecorder>(VoiceRecorderImpl.new)
     ..registerLazySingleton(
-      () => FileTransferManager(
-        remote: sl(),
-        attachments: sl(),
-        store: sl(),
-        contacts: sl(),
-      ),
+      () => FileTransferManager(remote: sl(), attachments: sl(), store: sl(), contacts: sl(), stats: sl()),
     )
     ..registerLazySingleton<ChatRepository>(
       () => ChatRepositoryImpl(
@@ -209,31 +184,18 @@ Future<void> initDependencies() async {
       ),
     )
     ..registerLazySingleton(
-      () => MessageNotifier(
-        watchIncoming: sl(),
-        getContact: sl(),
-        visibility: sl(),
-        notifications: sl(),
-      ),
+      () => MessageNotifier(watchIncoming: sl(), getContact: sl(), visibility: sl(), notifications: sl()),
     );
 
   // ---------------------------------------------------------------- mesh
   sl
     ..registerLazySingleton<MeshRepository>(
-      () => MeshRepositoryImpl(
-        node: sl(),
-        permissions: sl(),
-        identity: sl(),
-        crypto: sl(),
-        background: sl(),
-      ),
+      () => MeshRepositoryImpl(node: sl(), permissions: sl(), identity: sl(), crypto: sl(), background: sl()),
     )
     ..registerLazySingleton(() => StartMesh(sl()))
     ..registerLazySingleton(() => StopMesh(sl()))
     ..registerLazySingleton(() => WatchMeshStatus(sl()))
-    ..registerFactory(
-      () => MeshCubit(startMesh: sl(), stopMesh: sl(), watchStatus: sl()),
-    );
+    ..registerFactory(() => MeshCubit(startMesh: sl(), stopMesh: sl(), watchStatus: sl()));
 
   // ------------------------------------------------------------------ ai
   // Everything here is lazy and inert while AI is switched off (the
@@ -272,9 +234,7 @@ Future<void> _initAi() async {
     ..registerLazySingleton<InferenceEngine>(
       () => EdgeAiInferenceEngine(bootstrap: sl(), pathOf: sl<ModelRepositoryImpl>().pathOf),
     )
-    ..registerLazySingleton(
-      () => InferenceScheduler(engine: sl(), activeModel: () => sl<AiRuntime>().localModel),
-    )
+    ..registerLazySingleton(() => InferenceScheduler(engine: sl(), activeModel: () => sl<AiRuntime>().localModel))
     ..registerLazySingleton<VectorStore>(
       () => SqliteVectorStore(databasePath: p.join(support.path, 'knowledge_index.db')),
     )
@@ -291,9 +251,7 @@ Future<void> _initAi() async {
     ..registerLazySingleton(() => MetricsSink(sl()))
     ..registerLazySingleton<AiMeshPort>(() => AiMeshDataSource(node: sl(), crypto: sl()))
     ..registerLazySingleton(CapabilityTable.new)
-    ..registerLazySingleton(
-      () => RemoteInferenceClient(port: sl(), providers: sl(), onMetric: sl<MetricsSink>().call),
-    )
+    ..registerLazySingleton(() => RemoteInferenceClient(port: sl(), providers: sl(), onMetric: sl<MetricsSink>().call))
     ..registerLazySingleton(
       () => ProviderService(
         port: sl(),
@@ -358,19 +316,9 @@ Future<void> _initAi() async {
         localModel: () => sl<AiRuntime>().localModel,
       ),
     )
-    ..registerFactory(
-      () => AiSettingsCubit(
-        settings: sl(),
-        models: sl(),
-        knowledge: sl(),
-        nearby: sl(),
-        picker: sl(),
-      ),
-    )
+    ..registerFactory(() => AiSettingsCubit(settings: sl(), models: sl(), knowledge: sl(), nearby: sl(), picker: sl()))
     ..registerFactory(() => AssistantCubit(repository: sl()))
     ..registerFactory(() => CatchUpCubit(sl()))
     ..registerFactory(() => SmartRepliesCubit(sl(), allowed: sl<AiRuntime>().smartRepliesAllowed))
-    ..registerFactory(
-      () => AiDebugCubit(metrics: sl(), benchmark: sl(), knowledge: sl(), node: sl()),
-    );
+    ..registerFactory(() => AiDebugCubit(metrics: sl(), benchmark: sl(), knowledge: sl(), node: sl()));
 }

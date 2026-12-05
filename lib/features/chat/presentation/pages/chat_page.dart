@@ -16,10 +16,7 @@ import '../widgets/message_bubble.dart';
 /// get to see of the open chat. The chat feature itself knows nothing about
 /// them.
 class ChatAccessoryContext {
-  const ChatAccessoryContext({
-    required this.state,
-    required this.sendText,
-  });
+  const ChatAccessoryContext({required this.state, required this.sendText});
 
   final ChatState state;
   final Future<bool> Function(String text) sendText;
@@ -28,12 +25,7 @@ class ChatAccessoryContext {
 typedef ChatAccessoryBuilder = Widget Function(BuildContext context, ChatAccessoryContext chat);
 
 class ChatPage extends StatefulWidget {
-  const ChatPage({
-    super.key,
-    required this.onVerify,
-    this.appBarAction,
-    this.composerAccessory,
-  });
+  const ChatPage({super.key, required this.onVerify, this.appBarAction, this.composerAccessory});
 
   /// Opens the QR scanner to verify this contact.
   final VoidCallback onVerify;
@@ -56,8 +48,7 @@ class _ChatPageState extends State<ChatPage> {
 
   /// 320 px on a phone held upright; at most 40 % of the chat area in
   /// landscape so the messages and the composer keep room.
-  static double _stickerPanelHeightFor(double bodyHeight) =>
-      (bodyHeight * 0.4).clamp(0.0, _stickerPanelHeight);
+  static double _stickerPanelHeightFor(double bodyHeight) => (bodyHeight * 0.4).clamp(0.0, _stickerPanelHeight);
 
   @override
   void initState() {
@@ -91,9 +82,7 @@ class _ChatPageState extends State<ChatPage> {
     final path = await context.read<ChatCubit>().pickImagePath();
     if (path == null) return;
     final error = await stickers.importFrom(path);
-    messenger.showSnackBar(SnackBar(
-      content: Text(error ?? 'Added to My stickers ✨'),
-    ));
+    messenger.showSnackBar(SnackBar(content: Text(error ?? 'Added to My stickers ✨')));
   }
 
   void _openAttach() {
@@ -113,8 +102,7 @@ class _ChatPageState extends State<ChatPage> {
     return BlocConsumer<ChatCubit, ChatState>(
       listenWhen: (a, b) => b.error != null && a.error != b.error,
       listener: (context, state) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(state.error!)));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(state.error!)));
         context.read<ChatCubit>().clearError();
       },
       builder: (context, state) {
@@ -141,10 +129,13 @@ class _ChatPageState extends State<ChatPage> {
                     children: [
                       if (roomy && state.contact != null && !state.contact!.isVerified)
                         _VerifyHint(onTap: widget.onVerify),
-                      Expanded(child: _MessageList(messages: state.messages)),
+                      Expanded(
+                        child: _MessageList(
+                          messages: state.pending.isEmpty ? state.messages : [...state.messages, ...state.pending],
+                        ),
+                      ),
                       if (state.busyLabel != null) _BusyStrip(label: state.busyLabel!),
-                      if (widget.composerAccessory != null)
-                        widget.composerAccessory!(context, accessory),
+                      if (widget.composerAccessory != null) widget.composerAccessory!(context, accessory),
                       ChatComposer(
                         focusNode: _focus,
                         onSendText: cubit.sendText,
@@ -160,17 +151,13 @@ class _ChatPageState extends State<ChatPage> {
                         duration: const Duration(milliseconds: 240),
                         curve: Curves.easeOutCubic,
                         height: _stickersOpen
-                            ? _stickerPanelHeightFor(box.maxHeight) +
-                                MediaQuery.paddingOf(context).bottom
+                            ? _stickerPanelHeightFor(box.maxHeight) + MediaQuery.paddingOf(context).bottom
                             : 0,
                         color: Theme.of(context).colorScheme.surfaceContainerLow,
                         child: _stickersOpen
                             ? SafeArea(
                                 top: false,
-                                child: StickerPicker(
-                                  onSelected: cubit.sendSticker,
-                                  onAddCustom: _addCustomSticker,
-                                ),
+                                child: StickerPicker(onSelected: cubit.sendSticker, onAddCustom: _addCustomSticker),
                               )
                             : null,
                       ),
@@ -205,24 +192,17 @@ class _ChatAppBar extends StatelessWidget implements PreferredSizeWidget {
     final subtitle = contact == null
         ? ''
         : nearby
-            ? 'nearby · direct Bluetooth'
-            : (contact.lastSeen != null &&
-                    DateTime.now().difference(contact.lastSeen!) <
-                        const Duration(minutes: 2))
-                ? 'reachable through the mesh'
-                : 'messages will hop when a path appears';
+        ? 'nearby · direct Bluetooth'
+        : (contact.lastSeen != null && DateTime.now().difference(contact.lastSeen!) < const Duration(minutes: 2))
+        ? 'reachable through the mesh'
+        : 'messages will hop when a path appears';
 
     return AppBar(
       toolbarHeight: 64,
       titleSpacing: 0,
       title: Row(
         children: [
-          GradientAvatar(
-            name: contact?.displayName ?? '?',
-            seed: contact?.id ?? '',
-            size: 42,
-            online: nearby,
-          ),
+          GradientAvatar(name: contact?.displayName ?? '?', seed: contact?.id ?? '', size: 42, online: nearby),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -239,8 +219,7 @@ class _ChatAppBar extends StatelessWidget implements PreferredSizeWidget {
                     ),
                     if (contact?.isVerified == true) ...[
                       const SizedBox(width: 4),
-                      Icon(Icons.verified_rounded,
-                          size: 17, color: Theme.of(context).colorScheme.primary),
+                      Icon(Icons.verified_rounded, size: 17, color: Theme.of(context).colorScheme.primary),
                     ],
                   ],
                 ),
@@ -267,11 +246,8 @@ class _ChatAppBar extends StatelessWidget implements PreferredSizeWidget {
             icon: const Icon(Icons.lock_rounded),
             onPressed: () => showModalBottomSheet<void>(
               context: context,
-              builder: (_) => _SafetySheet(
-                fingerprint: contact.fingerprint,
-                verified: contact.isVerified,
-                onVerify: onVerify,
-              ),
+              builder: (_) =>
+                  _SafetySheet(fingerprint: contact.fingerprint, verified: contact.isVerified, onVerify: onVerify),
             ),
           ),
       ],
@@ -280,11 +256,7 @@ class _ChatAppBar extends StatelessWidget implements PreferredSizeWidget {
 }
 
 class _SafetySheet extends StatelessWidget {
-  const _SafetySheet({
-    required this.fingerprint,
-    required this.verified,
-    required this.onVerify,
-  });
+  const _SafetySheet({required this.fingerprint, required this.verified, required this.onVerify});
   final String fingerprint;
   final bool verified;
   final VoidCallback onVerify;
@@ -304,10 +276,7 @@ class _SafetySheet extends StatelessWidget {
               color: verified ? theme.colorScheme.primary : context.palette.subtle,
             ),
             const SizedBox(height: 12),
-            Text(
-              verified ? 'Verified contact' : 'Not verified yet',
-              style: theme.textTheme.titleLarge,
-            ),
+            Text(verified ? 'Verified contact' : 'Not verified yet', style: theme.textTheme.titleLarge),
             const SizedBox(height: 8),
             Text(
               'Messages are end-to-end encrypted with X25519 + AES-256-GCM. '
@@ -318,10 +287,7 @@ class _SafetySheet extends StatelessWidget {
             const SizedBox(height: 16),
             SelectableText(
               fingerprint,
-              style: theme.textTheme.titleMedium?.copyWith(
-                fontFamily: 'monospace',
-                letterSpacing: 2,
-              ),
+              style: theme.textTheme.titleMedium?.copyWith(fontFamily: 'monospace', letterSpacing: 2),
             ),
             if (!verified) ...[
               const SizedBox(height: 20),
@@ -395,10 +361,7 @@ class _BusyStrip extends StatelessWidget {
       ),
       child: Row(
         children: [
-          const SizedBox.square(
-            dimension: 18,
-            child: CircularProgressIndicator(strokeWidth: 2.4),
-          ),
+          const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2.4)),
           const SizedBox(width: 12),
           Expanded(
             child: Text(
@@ -419,8 +382,7 @@ class _MessageList extends StatelessWidget {
   const _MessageList({required this.messages});
   final List<ChatMessage> messages;
 
-  static bool _sameDay(DateTime a, DateTime b) =>
-      a.year == b.year && a.month == b.month && a.day == b.day;
+  static bool _sameDay(DateTime a, DateTime b) => a.year == b.year && a.month == b.month && a.day == b.day;
 
   @override
   Widget build(BuildContext context) {
@@ -434,7 +396,8 @@ class _MessageList extends StatelessWidget {
         final m = messages[index];
         final newer = index + 1 < messages.length ? messages[index + 1] : null;
         final older = index > 0 ? messages[index - 1] : null;
-        final lastInGroup = newer == null ||
+        final lastInGroup =
+            newer == null ||
             newer.isOutgoing != m.isOutgoing ||
             !_sameDay(newer.timestamp, m.timestamp) ||
             newer.timestamp.difference(m.timestamp) > const Duration(minutes: 3);
@@ -442,11 +405,7 @@ class _MessageList extends StatelessWidget {
         return Column(
           children: [
             if (showDay) _DayChip(date: m.timestamp),
-            MessageBubble(
-              key: ValueKey(m.id),
-              message: m,
-              isLastInGroup: lastInGroup,
-            ),
+            MessageBubble(key: ValueKey(m.id), message: m, isLastInGroup: lastInGroup),
           ],
         );
       },
@@ -468,10 +427,7 @@ class _DayChip extends StatelessWidget {
           color: Theme.of(context).colorScheme.surfaceContainerLow.withValues(alpha: 0.85),
           borderRadius: BorderRadius.circular(12),
         ),
-        child: Text(
-          formatDayHeader(date),
-          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
-        ),
+        child: Text(formatDayHeader(date), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
       ),
     );
   }

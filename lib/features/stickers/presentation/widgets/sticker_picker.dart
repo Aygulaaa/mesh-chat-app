@@ -8,11 +8,7 @@ import 'sticker_view.dart';
 
 /// Panel that replaces the keyboard: one tab per pack, a grid of stickers.
 class StickerPicker extends StatelessWidget {
-  const StickerPicker({
-    super.key,
-    required this.onSelected,
-    required this.onAddCustom,
-  });
+  const StickerPicker({super.key, required this.onSelected, required this.onAddCustom});
 
   final ValueChanged<Sticker> onSelected;
 
@@ -38,23 +34,14 @@ class StickerPicker extends StatelessWidget {
               Expanded(
                 child: TabBarView(
                   children: [
-                    for (final pack in packs)
-                      _PackGrid(
-                        pack: pack,
-                        onSelected: onSelected,
-                        onAddCustom: onAddCustom,
-                      ),
+                    for (final pack in packs) _PackGrid(pack: pack, onSelected: onSelected, onAddCustom: onAddCustom),
                   ],
                 ),
               ),
               Container(
                 height: 52,
                 decoration: BoxDecoration(
-                  border: Border(
-                    top: BorderSide(
-                      color: scheme.outlineVariant.withValues(alpha: 0.4),
-                    ),
-                  ),
+                  border: Border(top: BorderSide(color: scheme.outlineVariant.withValues(alpha: 0.4))),
                 ),
                 child: TabBar(
                   isScrollable: true,
@@ -75,12 +62,8 @@ class StickerPicker extends StatelessWidget {
                           width: 44,
                           child: Center(
                             child: pack.isCustom || pack.stickers.isEmpty
-                                ? const Icon(Icons.favorite_rounded,
-                                    color: AppPalette.accent)
-                                : StickerView(
-                                    sticker: pack.stickers.first,
-                                    size: 30,
-                                  ),
+                                ? const Icon(Icons.favorite_rounded, color: AppPalette.accent)
+                                : StickerView(sticker: pack.stickers.first, size: 30),
                           ),
                         ),
                       ),
@@ -96,11 +79,7 @@ class StickerPicker extends StatelessWidget {
 }
 
 class _PackGrid extends StatelessWidget {
-  const _PackGrid({
-    required this.pack,
-    required this.onSelected,
-    required this.onAddCustom,
-  });
+  const _PackGrid({required this.pack, required this.onSelected, required this.onAddCustom});
 
   final StickerPack pack;
   final ValueChanged<Sticker> onSelected;
@@ -134,8 +113,7 @@ class _PackGrid extends StatelessWidget {
                       textAlign: TextAlign.end,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.labelSmall
-                          ?.copyWith(color: context.palette.subtle),
+                      style: theme.textTheme.labelSmall?.copyWith(color: context.palette.subtle),
                     ),
                   ),
               ],
@@ -149,8 +127,7 @@ class _PackGrid extends StatelessWidget {
               child: Text(
                 'Turn your own pictures into stickers. They are sent as small '
                 'images, so your friends see them even without the pack.',
-                style: theme.textTheme.bodySmall
-                    ?.copyWith(color: context.palette.subtle),
+                style: theme.textTheme.bodySmall?.copyWith(color: context.palette.subtle),
               ),
             ),
           ),
@@ -171,9 +148,7 @@ class _PackGrid extends StatelessWidget {
               return _StickerTile(
                 sticker: s,
                 onTap: () => onSelected(s),
-                onLongPress: s.isCustom
-                    ? () => _confirmDelete(context, s)
-                    : null,
+                onLongPress: s.isCustom ? () => _confirmDelete(context, s) : null,
               );
             },
           ),
@@ -190,14 +165,8 @@ class _PackGrid extends StatelessWidget {
         title: const Text('Remove sticker?'),
         content: StickerView(sticker: s, size: 96),
         actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton.tonal(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Remove'),
-          ),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          FilledButton.tonal(onPressed: () => Navigator.pop(ctx, true), child: const Text('Remove')),
         ],
       ),
     );
@@ -206,11 +175,7 @@ class _PackGrid extends StatelessWidget {
 }
 
 class _StickerTile extends StatefulWidget {
-  const _StickerTile({
-    required this.sticker,
-    required this.onTap,
-    this.onLongPress,
-  });
+  const _StickerTile({required this.sticker, required this.onTap, this.onLongPress});
 
   final Sticker sticker;
   final VoidCallback onTap;

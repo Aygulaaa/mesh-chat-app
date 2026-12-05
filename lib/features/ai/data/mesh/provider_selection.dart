@@ -6,12 +6,7 @@ import '../../domain/entities/provider.dart';
 import 'ai_mesh_data_source.dart';
 
 /// Table entry for a verified capability ad.
-ProviderCapability capabilityFrom(
-  InboundCaps c,
-  DateTime now, {
-  String? name,
-  bool verified = false,
-}) =>
+ProviderCapability capabilityFrom(InboundCaps c, DateTime now, {String? name, bool verified = false}) =>
     ProviderCapability(
       nodeId: c.senderId,
       publicKey: c.payload.publicKey,
@@ -37,8 +32,7 @@ ProviderCapability capabilityFrom(
 /// Providers heard recently (from AI_CAPS ads). Entries expire after
 /// [ttl] without a fresh ad.
 class CapabilityTable {
-  CapabilityTable({DateTime Function()? clock, this.ttl = AiConstants.capsMaxTtl})
-      : _now = clock ?? DateTime.now;
+  CapabilityTable({DateTime Function()? clock, this.ttl = AiConstants.capsMaxTtl}) : _now = clock ?? DateTime.now;
 
   final DateTime Function() _now;
   final Duration ttl;
@@ -134,13 +128,10 @@ class ProviderSelector {
     if (p.queueLength >= p.queueCapacity) return null;
     if (p.hops > hopLimit) return null;
     final battery = p.batteryPercent;
-    if (!p.isCharging &&
-        battery != null &&
-        battery < AiConstants.minProviderBattery) {
+    if (!p.isCharging && battery != null && battery < AiConstants.minProviderBattery) {
       return null;
     }
-    final batteryPenalty =
-        p.isCharging ? 0.0 : (battery == null ? 8.0 : (100 - battery) / 5);
+    final batteryPenalty = p.isCharging ? 0.0 : (battery == null ? 8.0 : (100 - battery) / 5);
     final retrievalPenalty = needsRetrieval && !p.canRetrieve ? 25.0 : 0.0;
     return 10.0 * p.hops + 15.0 * p.queueLength + batteryPenalty + retrievalPenalty;
   }

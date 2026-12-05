@@ -27,33 +27,44 @@ class CapsPort extends FakePort {
   @override
   Stream<InboundAi> get messages => _inbox.stream;
 
-  void request(String text, {String from = 'aaaaaaaaaaaaaaaa'}) => _inbox.add(InboundAi(
-        senderId: from,
-        senderPublicKey: Uint8List(32),
-        hops: 0,
-        envelope: AiEnvelope(
-          requestId: Uint8List.fromList(List.filled(16, text.length)),
-          attempt: 1,
-          message: AiRequestPart(
-            index: 0,
-            count: 1,
-            bytes: AiRequest(
-              createdAtMs: DateTime.now().millisecondsSinceEpoch,
-              maxTokens: 64,
-              hopLimit: 3,
-              prompt: text,
-            ).encode(),
-          ),
+  void request(String text, {String from = 'aaaaaaaaaaaaaaaa'}) => _inbox.add(
+    InboundAi(
+      senderId: from,
+      senderPublicKey: Uint8List(32),
+      hops: 0,
+      envelope: AiEnvelope(
+        requestId: Uint8List.fromList(List.filled(16, text.length)),
+        attempt: 1,
+        message: AiRequestPart(
+          index: 0,
+          count: 1,
+          bytes: AiRequest(
+            createdAtMs: DateTime.now().millisecondsSinceEpoch,
+            maxTokens: 64,
+            hopLimit: 3,
+            prompt: text,
+          ).encode(),
         ),
-      ));
+      ),
+    ),
+  );
 }
 
 void main() {
   test('ads state their own lifetime; old ads without it still decode', () {
     final ad = AiCapsPayload(
-      publicKey: Uint8List(32), modelId: 'm', maxContext: 1, batteryPercent: 50,
-      isCharging: false, accepting: true, queueLength: 0, queueCapacity: 3,
-      kbHash: Uint8List(8), canRetrieve: false, adSeq: 1, ttlSeconds: 300,
+      publicKey: Uint8List(32),
+      modelId: 'm',
+      maxContext: 1,
+      batteryPercent: 50,
+      isCharging: false,
+      accepting: true,
+      queueLength: 0,
+      queueCapacity: 3,
+      kbHash: Uint8List(8),
+      canRetrieve: false,
+      adSeq: 1,
+      ttlSeconds: 300,
     );
     final bytes = ad.encode();
     expect(AiCapsPayload.decode(bytes)!.ttlSeconds, 300);
@@ -65,14 +76,23 @@ void main() {
     var now = DateTime(2026, 12, 2);
     final table = CapabilityTable(clock: () => now);
     InboundCaps inbound(int ttl) => InboundCaps(
-          senderId: 'bbbbbbbbbbbbbbbb',
-          hops: 1,
-          payload: AiCapsPayload(
-            publicKey: Uint8List(32), modelId: 'm', maxContext: 1, batteryPercent: 80,
-            isCharging: false, accepting: true, queueLength: 0, queueCapacity: 3,
-            kbHash: Uint8List(8), canRetrieve: false, adSeq: 1, ttlSeconds: ttl,
-          ),
-        );
+      senderId: 'bbbbbbbbbbbbbbbb',
+      hops: 1,
+      payload: AiCapsPayload(
+        publicKey: Uint8List(32),
+        modelId: 'm',
+        maxContext: 1,
+        batteryPercent: 80,
+        isCharging: false,
+        accepting: true,
+        queueLength: 0,
+        queueCapacity: 3,
+        kbHash: Uint8List(8),
+        canRetrieve: false,
+        adSeq: 1,
+        ttlSeconds: ttl,
+      ),
+    );
     table.upsert(capabilityFrom(inbound(300), now));
     now = now.add(const Duration(minutes: 2, seconds: 30)); // > old 75 s TTL
     expect(table.live, hasLength(1));
@@ -88,14 +108,14 @@ void main() {
     var working = 0;
 
     ProviderService service({Duration interval = const Duration(seconds: 30)}) => ProviderService(
-          port: port,
-          scheduler: scheduler,
-          model: testModel,
-          knowledge: FakeKnowledge(),
-          device: device,
-          capsInterval: () => interval,
-          onWorking: () => working++,
-        );
+      port: port,
+      scheduler: scheduler,
+      model: testModel,
+      knowledge: FakeKnowledge(),
+      device: device,
+      capsInterval: () => interval,
+      onWorking: () => working++,
+    );
 
     setUp(() {
       port = CapsPort();
@@ -150,7 +170,10 @@ void main() {
   test('background jobs can be cancelled as a group', () async {
     final engine = FakeInferenceEngine(tokens: List.filled(50, 't'));
     final s = InferenceScheduler(engine: engine, activeModel: testModel);
-    const prompt = InferencePrompt(system: '', turns: [PromptTurn(isUser: true, text: 'q')]);
+    const prompt = InferencePrompt(
+      system: '',
+      turns: [PromptTurn(isUser: true, text: 'q')],
+    );
     final bg1 = s.submit(prompt, priority: JobPriority.background);
     final bg2 = s.submit(prompt, priority: JobPriority.background);
     final ui = s.submit(prompt);

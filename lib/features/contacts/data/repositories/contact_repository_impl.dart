@@ -17,8 +17,8 @@ class ContactRepositoryImpl implements ContactRepository {
     required ContactLocalDataSource local,
     required PeerDiscoveryDataSource discovery,
     required CryptoService crypto,
-  })  : _local = local,
-        _crypto = crypto {
+  }) : _local = local,
+       _crypto = crypto {
     // Every verified announce refreshes the contact's name and last-seen.
     _sub = discovery.discoveredPeers.listen(
       _onPeerDiscovered,
@@ -38,22 +38,14 @@ class ContactRepositoryImpl implements ContactRepository {
       if (existing != null && !bytesEqual(existing.publicKey, peer.publicKey)) {
         return; // never let a broadcast overwrite a pinned key
       }
-      final name = peer.displayName.isEmpty
-          ? _fallbackName(peer.nodeIdHex)
-          : peer.displayName;
+      final name = peer.displayName.isEmpty ? _fallbackName(peer.nodeIdHex) : peer.displayName;
       await _local.upsert(
-        (existing ??
-                Contact(
-                  id: peer.nodeIdHex,
-                  publicKey: peer.publicKey,
-                  displayName: name,
-                  isVerified: false,
-                ))
+        (existing ?? Contact(id: peer.nodeIdHex, publicKey: peer.publicKey, displayName: name, isVerified: false))
             .copyWith(
-          // A verified contact keeps the name from their QR code.
-          displayName: existing?.isVerified == true ? null : name,
-          lastSeen: DateTime.now(),
-        ),
+              // A verified contact keeps the name from their QR code.
+              displayName: existing?.isVerified == true ? null : name,
+              lastSeen: DateTime.now(),
+            ),
       );
     } catch (e) {
       debugPrint('[contacts] could not store peer: $e');
@@ -67,9 +59,7 @@ class ContactRepositoryImpl implements ContactRepository {
   Future<Result<Contact>> getContact(String id) async {
     try {
       final c = await _local.getById(id);
-      return c == null
-          ? Result.err(NotFoundFailure('Unknown contact $id'))
-          : Result.ok(c);
+      return c == null ? Result.err(NotFoundFailure('Unknown contact $id')) : Result.ok(c);
     } catch (e) {
       return Result.err(StorageFailure('$e'));
     }
@@ -81,11 +71,8 @@ class ContactRepositoryImpl implements ContactRepository {
     if (card == null) {
       return const Result.err(ValidationFailure('Not a Mesh Chat QR code'));
     }
-    if (!_crypto.publicKeyMatchesNodeId(
-        card.publicKey, hexToBytes(card.nodeIdHex))) {
-      return const Result.err(
-        ValidationFailure('QR code is corrupted (id does not match key)'),
-      );
+    if (!_crypto.publicKeyMatchesNodeId(card.publicKey, hexToBytes(card.nodeIdHex))) {
+      return const Result.err(ValidationFailure('QR code is corrupted (id does not match key)'));
     }
     if (card.nodeIdHex == bytesToHex(_crypto.myNodeId)) {
       return const Result.err(ValidationFailure('That is your own QR code'));
@@ -109,10 +96,7 @@ class ContactRepositoryImpl implements ContactRepository {
   }
 
   @override
-  Future<Result<Contact>> rememberPeer({
-    required String id,
-    required Uint8List publicKey,
-  }) async {
+  Future<Result<Contact>> rememberPeer({required String id, required Uint8List publicKey}) async {
     try {
       final existing = await _local.getById(id);
       if (existing != null) {
@@ -135,6 +119,5 @@ class ContactRepositoryImpl implements ContactRepository {
     }
   }
 
-  static String _fallbackName(String id) =>
-      'Peer ${id.substring(0, 4).toUpperCase()}';
+  static String _fallbackName(String id) => 'Peer ${id.substring(0, 4).toUpperCase()}';
 }

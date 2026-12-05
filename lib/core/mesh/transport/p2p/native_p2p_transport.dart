@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
+import '../../../power/power_profile.dart';
 import '../../../utils/bytes.dart';
 import '../mesh_transport.dart';
 
@@ -16,20 +17,22 @@ import '../mesh_transport.dart';
 /// Neither works across platforms (Android ↔ iPhone stays on BLE), which is
 /// why this runs *alongside* [BleMeshTransport] inside [MultiTransport].
 ///
-/// Native side: `android/app/src/main/kotlin/.../NearbyMeshChannel.kt` and
-/// `ios/Runner/AppDelegate.swift` (`MultipeerMeshPlugin`). Both advertise
-/// their node id as the endpoint name, so no extra handshake is needed.
+/// Native side: `android/app/src/main/kotlin/.../NearbyMeshChannel.kt`,
+/// which advertises the node id as the endpoint name, so no extra handshake
+/// is needed. The iOS Multipeer side is not written yet, so the app only
+/// uses this transport on Android (see `injection_container.dart`).
 ///
 /// Channel protocol:
-///  * methods: `start {node}`, `stop`, `send {peer, bytes}`
+///  * methods: `start {node}`, `stop`, `send {peer, bytes}`,
+///    `power {background}` (background = stop discovering, keep links)
 ///  * events:  `{t: up, peer, node, via}`, `{t: down, peer}`,
 ///             `{t: data, peer, bytes}`, `{t: state, value, message?}`
-class NativeP2pTransport implements MeshTransport {
+class NativeP2pTransport implements MeshTransport, PowerAwareTransport {
   NativeP2pTransport({
     MethodChannel method = const MethodChannel('meshchat/p2p'),
     EventChannel events = const EventChannel('meshchat/p2p/events'),
-  })  : _method = method,
-        _events = events;
+  }) : _method = method,
+       _events = events;
 
   final MethodChannel _method;
   final EventChannel _events;
@@ -67,13 +70,10 @@ class NativeP2pTransport implements MeshTransport {
     _setState(TransportState.starting);
     try {
       _sub ??= _events.receiveBroadcastStream().listen(
-            _onEvent,
-            onError: (Object e) => debugPrint('[p2p] event error: $e'),
-          );
-      final ok = await _method.invokeMethod<bool>(
-        'start',
-        {'node': bytesToHex(localNodeId)},
+        _onEvent,
+        onError: (Object e) => debugPrint('[p2p] event error: $e'),
       );
+      final ok = await _method.invokeMethod<bool>('start', {'node': bytesToHex(localNodeId)});
       _setState(ok == true ? TransportState.running : TransportState.unsupported);
     } on MissingPluginException {
       _setState(TransportState.unsupported); // desktop, tests
@@ -81,6 +81,13 @@ class NativeP2pTransport implements MeshTransport {
       debugPrint('[p2p] start failed: ${e.message}');
       _setState(TransportState.unsupported);
     }
+  }
+
+  @override
+  void setPowerProfile(PowerProfile profile) {
+    _method
+        .invokeMethod<void>('power', {'background': profile == PowerProfile.background})
+        .catchError((Object _) {}); // no native side (iOS, tests)
   }
 
   @override
@@ -119,8 +126,7 @@ class NativeP2pTransport implements MeshTransport {
     }
   }
 
-  static bool _isNodeId(String s) =>
-      s.length == 16 && RegExp(r'^[0-9a-f]+$').hasMatch(s);
+  static bool _isNodeId(String s) => s.length == 16 && RegExp(r'^[0-9a-f]+$').hasMatch(s);
 
   @override
   int maxFrameSize(String linkId) => _maxFrame;
@@ -130,9 +136,6 @@ class NativeP2pTransport implements MeshTransport {
 
   @override
   Future<void> send(String linkId, Uint8List frame) async {
-    await _method.invokeMethod<bool>('send', {
-      'peer': linkId.substring(2),
-      'bytes': frame,
-    });
+    await _method.invokeMethod<bool>('send', {'peer': linkId.substring(2), 'bytes': frame});
   }
 }

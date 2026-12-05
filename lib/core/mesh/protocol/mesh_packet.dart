@@ -99,8 +99,7 @@ class MeshPacket extends Equatable {
 
   static const int headerLength = 44;
   static const int packetIdLength = 16;
-  static final Uint8List broadcastId =
-      Uint8List.fromList(List.filled(MeshConstants.nodeIdLength, 0xFF));
+  static final Uint8List broadcastId = Uint8List.fromList(List.filled(MeshConstants.nodeIdLength, 0xFF));
 
   final int version;
   final PacketType type;
@@ -119,27 +118,27 @@ class MeshPacket extends Equatable {
 
   /// Copy used by relays.
   MeshPacket hopped() => MeshPacket(
-        version: version,
-        type: type,
-        ttl: ttl - 1,
-        hops: hops + 1,
-        packetId: packetId,
-        senderId: senderId,
-        recipientId: recipientId,
-        timestampMs: timestampMs,
-        payload: payload,
-      );
+    version: version,
+    type: type,
+    ttl: ttl - 1,
+    hops: hops + 1,
+    packetId: packetId,
+    senderId: senderId,
+    recipientId: recipientId,
+    timestampMs: timestampMs,
+    payload: payload,
+  );
 
   /// The immutable part of the header, bound to the ciphertext as AES-GCM
   /// associated data.
   Uint8List get associatedData => associatedDataFor(
-        version: version,
-        type: type,
-        packetId: packetId,
-        senderId: senderId,
-        recipientId: recipientId,
-        timestampMs: timestampMs,
-      );
+    version: version,
+    type: type,
+    packetId: packetId,
+    senderId: senderId,
+    recipientId: recipientId,
+    timestampMs: timestampMs,
+  );
 
   static Uint8List associatedDataFor({
     required int version,
@@ -199,14 +198,14 @@ class MeshPacket extends Equatable {
 
   @override
   List<Object?> get props => [
-        version,
-        type,
-        ttl,
-        hops,
-        packetIdHex,
-        senderHex,
-        recipientHex,
-        timestampMs,
-        bytesToHex(payload),
-      ];
+    version,
+    type,
+    ttl,
+    hops,
+    packetIdHex,
+    senderHex,
+    recipientHex,
+    timestampMs,
+    bytesToHex(payload),
+  ];
 }

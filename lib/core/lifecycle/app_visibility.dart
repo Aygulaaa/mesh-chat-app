@@ -44,8 +44,7 @@ class AppVisibility with WidgetsBindingObserver {
   /// True if the user is looking at the chat with [contactId] right now.
   /// Stricter than [isForeground]: the notification shade or app switcher
   /// covering the chat does not count as reading it.
-  bool isViewingChat(String contactId) =>
-      _resumed && openChatId == contactId;
+  bool isViewingChat(String contactId) => _resumed && openChatId == contactId;
 
   void chatOpened(String contactId) {
     _openChats.add(contactId);
@@ -73,7 +72,5 @@ class AppVisibility with WidgetsBindingObserver {
   /// `inactive` (notification shade pulled down, app switcher) still counts
   /// as foreground so the radio does not flap between profiles.
   static bool _isForeground(AppLifecycleState? s) =>
-      s == null ||
-      s == AppLifecycleState.resumed ||
-      s == AppLifecycleState.inactive;
+      s == null || s == AppLifecycleState.resumed || s == AppLifecycleState.inactive;
 }

@@ -16,10 +16,7 @@ class ContactLocalDataSource {
   }
 
   Future<List<Contact>> getAll() async {
-    final rows = await _db.db.query(
-      _table,
-      orderBy: 'verified DESC, COALESCE(last_seen, created_at) DESC',
-    );
+    final rows = await _db.db.query(_table, orderBy: 'verified DESC, COALESCE(last_seen, created_at) DESC');
     return rows.map(ContactModel.fromRow).toList();
   }
 
@@ -28,18 +25,9 @@ class ContactLocalDataSource {
   Future<void> upsert(Contact contact) async {
     await _db.db.transaction((txn) async {
       final row = ContactModel.toRow(contact)..remove('created_at');
-      final updated = await txn.update(
-        _table,
-        row,
-        where: 'id = ?',
-        whereArgs: [contact.id],
-      );
+      final updated = await txn.update(_table, row, where: 'id = ?', whereArgs: [contact.id]);
       if (updated == 0) {
-        await txn.insert(
-          _table,
-          ContactModel.toRow(contact),
-          conflictAlgorithm: ConflictAlgorithm.ignore,
-        );
+        await txn.insert(_table, ContactModel.toRow(contact), conflictAlgorithm: ConflictAlgorithm.ignore);
       }
     });
     _db.notify(_table);

@@ -40,13 +40,7 @@ class AiPhone {
     crypto.useIdentity(await crypto.generateIdentityKeys());
     final transport = FakeTransport(name, radio);
     final node = MeshNode(transport: transport);
-    final phone = AiPhone._(
-      name,
-      crypto,
-      transport,
-      node,
-      AiMeshDataSource(node: node, crypto: crypto),
-    );
+    final phone = AiPhone._(name, crypto, transport, node, AiMeshDataSource(node: node, crypto: crypto));
     phone.client = RemoteInferenceClient(
       port: phone.port,
       providers: phone.table,
@@ -58,14 +52,10 @@ class AiPhone {
         overall: Duration(seconds: 20),
       ),
     );
-    phone._capsSub = phone.port.caps
-        .listen((c) => phone.table.upsert(capabilityFrom(c, DateTime.now())));
+    phone._capsSub = phone.port.caps.listen((c) => phone.table.upsert(capabilityFrom(c, DateTime.now())));
     await node.start(
       localNodeId: crypto.myNodeId,
-      announcePayload: AnnouncePayload(
-        publicKey: crypto.myPublicKey,
-        displayName: name,
-      ).encode(),
+      announcePayload: AnnouncePayload(publicKey: crypto.myPublicKey, displayName: name).encode(),
     );
     return phone;
   }
@@ -98,12 +88,8 @@ class AiPhone {
   }
 }
 
-AiRequest question(String text) => AiRequest(
-      createdAtMs: DateTime.now().millisecondsSinceEpoch,
-      maxTokens: 256,
-      hopLimit: 3,
-      prompt: text,
-    );
+AiRequest question(String text) =>
+    AiRequest(createdAtMs: DateTime.now().millisecondsSinceEpoch, maxTokens: 256, hopLimit: 3, prompt: text);
 
 Future<List<RemoteEvent>> collect(Stream<RemoteEvent> s) => s.toList();
 
@@ -152,13 +138,9 @@ void main() {
     expect(relay.node.currentStatus.bufferedPackets, 0);
   });
 
-  test('provider dies mid-answer → requester fails over and C finishes it',
-      () async {
+  test('provider dies mid-answer → requester fails over and C finishes it', () async {
     // A is charging (preferred); C has a lower battery (second choice).
-    await a.shareAi(
-      tokens: [for (var i = 0; i < 40; i++) 'a$i '],
-      tokenDelay: const Duration(milliseconds: 50),
-    );
+    await a.shareAi(tokens: [for (var i = 0; i < 40; i++) 'a$i '], tokenDelay: const Duration(milliseconds: 50));
     await c.shareAi(
       tokens: ['and', ' the', ' rest', ' from', ' C.'],
       battery: const BatteryInfo(percent: 60, charging: false),
@@ -197,10 +179,7 @@ void main() {
   });
 
   test('cancel propagates to the provider and stops its model', () async {
-    await a.shareAi(
-      tokens: [for (var i = 0; i < 100; i++) 'x '],
-      tokenDelay: const Duration(milliseconds: 30),
-    );
+    await a.shareAi(tokens: [for (var i = 0; i < 100; i++) 'x '], tokenDelay: const Duration(milliseconds: 30));
     await settle();
 
     String? requestId;
@@ -209,9 +188,9 @@ void main() {
     final sub = b.client
         .ask(question('long'), first: b.client.bestProvider()!, onRequestId: (id) => requestId = id)
         .listen((e) {
-      events.add(e);
-      if (e is RemoteText && !firstText.isCompleted) firstText.complete();
-    });
+          events.add(e);
+          if (e is RemoteText && !firstText.isCompleted) firstText.complete();
+        });
     await firstText.future.timeout(const Duration(seconds: 5));
     await b.client.cancel(requestId!);
     await Future<void>.delayed(const Duration(milliseconds: 300));
@@ -248,14 +227,8 @@ void main() {
   });
 
   test('provider turning sharing off fails the request over to C', () async {
-    await a.shareAi(
-      tokens: [for (var i = 0; i < 40; i++) 'a '],
-      tokenDelay: const Duration(milliseconds: 50),
-    );
-    await c.shareAi(
-      tokens: ['done'],
-      battery: const BatteryInfo(percent: 70, charging: false),
-    );
+    await a.shareAi(tokens: [for (var i = 0; i < 40; i++) 'a '], tokenDelay: const Duration(milliseconds: 50));
+    await c.shareAi(tokens: ['done'], battery: const BatteryInfo(percent: 70, charging: false));
     await settle();
 
     final events = <RemoteEvent>[];

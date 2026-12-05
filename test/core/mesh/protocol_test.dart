@@ -8,15 +8,15 @@ import 'package:mesh_chat_app/core/utils/bytes.dart';
 import 'package:mesh_chat_app/features/chat/domain/entities/chat_message.dart';
 
 MeshPacket samplePacket({int payloadSize = 100}) => MeshPacket(
-      type: PacketType.message,
-      ttl: 7,
-      hops: 0,
-      packetId: randomBytes(16),
-      senderId: randomBytes(8),
-      recipientId: randomBytes(8),
-      timestampMs: DateTime.now().millisecondsSinceEpoch,
-      payload: randomBytes(payloadSize),
-    );
+  type: PacketType.message,
+  ttl: 7,
+  hops: 0,
+  packetId: randomBytes(16),
+  senderId: randomBytes(8),
+  recipientId: randomBytes(8),
+  timestampMs: DateTime.now().millisecondsSinceEpoch,
+  payload: randomBytes(payloadSize),
+);
 
 void main() {
   group('MeshPacket', () {
@@ -43,16 +43,12 @@ void main() {
   group('Read receipts', () {
     test('plaintext round trip and rejects malformed input', () {
       final ids = [for (var i = 0; i < 3; i++) randomBytes(16)];
-      final decoded =
-          ReadReceiptPlaintext.decode(ReadReceiptPlaintext.encode(ids))!;
+      final decoded = ReadReceiptPlaintext.decode(ReadReceiptPlaintext.encode(ids))!;
       expect(decoded.map(bytesToHex), ids.map(bytesToHex));
       expect(ReadReceiptPlaintext.decode(Uint8List(0)), isNull);
       expect(ReadReceiptPlaintext.decode(Uint8List.fromList([0])), isNull);
       // Count says 2, only one id present.
-      expect(
-        ReadReceiptPlaintext.decode(Uint8List.fromList([2, ...ids[0]])),
-        isNull,
-      );
+      expect(ReadReceiptPlaintext.decode(Uint8List.fromList([2, ...ids[0]])), isNull);
     });
 
     test('read packets are retried like messages', () {
@@ -78,12 +74,9 @@ void main() {
     });
 
     test('outgoing progress only moves forward to read', () {
-      expect(MessageStatus.read.progress,
-          greaterThan(MessageStatus.delivered.progress));
-      expect(MessageStatus.delivered.progress,
-          greaterThan(MessageStatus.sent.progress));
-      expect(MessageStatus.sent.progress,
-          greaterThan(MessageStatus.queued.progress));
+      expect(MessageStatus.read.progress, greaterThan(MessageStatus.delivered.progress));
+      expect(MessageStatus.delivered.progress, greaterThan(MessageStatus.sent.progress));
+      expect(MessageStatus.sent.progress, greaterThan(MessageStatus.queued.progress));
     });
   });
 

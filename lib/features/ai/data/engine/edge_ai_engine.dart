@@ -51,11 +51,9 @@ class EdgeAiBootstrap {
 
 /// [InferenceEngine] over a LiteRT-LM `.litertlm` model.
 class EdgeAiInferenceEngine implements InferenceEngine {
-  EdgeAiInferenceEngine({
-    required EdgeAiBootstrap bootstrap,
-    required String Function(AiModelSpec spec) pathOf,
-  })  : _bootstrap = bootstrap,
-        _pathOf = pathOf;
+  EdgeAiInferenceEngine({required EdgeAiBootstrap bootstrap, required String Function(AiModelSpec spec) pathOf})
+    : _bootstrap = bootstrap,
+      _pathOf = pathOf;
 
   final EdgeAiBootstrap _bootstrap;
   final String Function(AiModelSpec spec) _pathOf;
@@ -78,10 +76,7 @@ class EdgeAiInferenceEngine implements InferenceEngine {
       fileType: ModelFileType.litertlm,
     ).fromFile(_pathOf(spec)).install();
     // GPU first; the LiteRT-LM engine falls back to CPU by itself.
-    _model = await FlutterEdgeAi.getActiveModel(
-      maxTokens: spec.contextTokens,
-      preferredBackend: PreferredBackend.gpu,
-    );
+    _model = await FlutterEdgeAi.getActiveModel(maxTokens: spec.contextTokens, preferredBackend: PreferredBackend.gpu);
     _loadedId = spec.id;
     return sw.elapsed;
   }
@@ -187,10 +182,7 @@ class SqliteVectorStore implements VectorStore {
   Future<void> open({required String profileId, required int dimension}) async {
     await close();
     final profile = EmbeddingProfile(id: profileId, dimension: dimension);
-    final spec = VectorStoreSpec(
-      providerId: SqliteVectorStoreProvider.providerId,
-      location: _path,
-    );
+    final spec = VectorStoreSpec(providerId: SqliteVectorStoreProvider.providerId, location: _path);
     try {
       _index = await _rag.openVectors(spec: spec, profile: profile);
     } catch (_) {
@@ -205,19 +197,11 @@ class SqliteVectorStore implements VectorStore {
   }
 
   @override
-  Future<void> add({
-    required String id,
-    required List<double> vector,
-    required String content,
-  }) =>
+  Future<void> add({required String id, required List<double> vector, required String content}) =>
       _i.addVector(id: id, embedding: vector, content: content);
 
   @override
-  Future<List<VectorHit>> search(
-    List<double> vector, {
-    required int topK,
-    required double threshold,
-  }) async {
+  Future<List<VectorHit>> search(List<double> vector, {required int topK, required double threshold}) async {
     final hits = await _i.searchVector(embedding: vector, topK: topK, threshold: threshold);
     return [for (final h in hits) VectorHit(h.id, h.similarity)];
   }

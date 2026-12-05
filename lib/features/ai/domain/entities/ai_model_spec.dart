@@ -50,8 +50,7 @@ class AiModelSpec extends Equatable {
 
   String get modelPageUrl => 'https://huggingface.co/$repo';
 
-  String get downloadUrl =>
-      'https://huggingface.co/$repo/resolve/$revision/$fileName?download=true';
+  String get downloadUrl => 'https://huggingface.co/$repo/resolve/$revision/$fileName?download=true';
 
   @override
   List<Object?> get props => [id];

@@ -5,13 +5,7 @@ import '../theme/app_theme.dart';
 /// Colourful avatar: the gradient is derived from the node id, so a person
 /// always gets the same colours on every phone.
 class GradientAvatar extends StatelessWidget {
-  const GradientAvatar({
-    super.key,
-    required this.name,
-    required this.seed,
-    this.size = 48,
-    this.online = false,
-  });
+  const GradientAvatar({super.key, required this.name, required this.seed, this.size = 48, this.online = false});
 
   final String name;
   final String seed;
@@ -52,11 +46,7 @@ class GradientAvatar extends StatelessWidget {
             alignment: Alignment.center,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              gradient: LinearGradient(
-                colors: colors,
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
+              gradient: LinearGradient(colors: colors, begin: Alignment.topLeft, end: Alignment.bottomRight),
               boxShadow: [
                 BoxShadow(
                   color: colors.last.withValues(alpha: 0.28),
@@ -67,11 +57,7 @@ class GradientAvatar extends StatelessWidget {
             ),
             child: Text(
               initials.isEmpty ? '?' : initials,
-              style: TextStyle(
-                color: Colors.white,
-                fontWeight: FontWeight.w800,
-                fontSize: size * 0.36,
-              ),
+              style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: size * 0.36),
             ),
           ),
           if (online)
@@ -84,10 +70,7 @@ class GradientAvatar extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: context.palette.online,
                   shape: BoxShape.circle,
-                  border: Border.all(
-                    color: Theme.of(context).colorScheme.surface,
-                    width: size * 0.05,
-                  ),
+                  border: Border.all(color: Theme.of(context).colorScheme.surface, width: size * 0.05),
                 ),
               ),
             ),
@@ -99,12 +82,7 @@ class GradientAvatar extends StatelessWidget {
 
 /// Primary call-to-action with the brand gradient.
 class GradientButton extends StatelessWidget {
-  const GradientButton({
-    super.key,
-    required this.label,
-    required this.onPressed,
-    this.icon,
-  });
+  const GradientButton({super.key, required this.label, required this.onPressed, this.icon});
 
   final String label;
   final VoidCallback? onPressed;
@@ -117,11 +95,7 @@ class GradientButton extends StatelessWidget {
         gradient: context.palette.brandGradient,
         borderRadius: BorderRadius.circular(18),
         boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF7B61FF).withValues(alpha: 0.35),
-            blurRadius: 18,
-            offset: const Offset(0, 8),
-          ),
+          BoxShadow(color: const Color(0xFF7B61FF).withValues(alpha: 0.35), blurRadius: 18, offset: const Offset(0, 8)),
         ],
       ),
       child: Material(
@@ -137,21 +111,14 @@ class GradientButton extends StatelessWidget {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  if (icon != null) ...[
-                    Icon(icon, color: Colors.white),
-                    const SizedBox(width: 10),
-                  ],
+                  if (icon != null) ...[Icon(icon, color: Colors.white), const SizedBox(width: 10)],
                   Flexible(
                     child: Text(
                       label,
                       textAlign: TextAlign.center,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w700,
-                        fontSize: 16,
-                      ),
+                      style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 16),
                     ),
                   ),
                 ],
@@ -166,13 +133,7 @@ class GradientButton extends StatelessWidget {
 
 /// Round icon button with the brand gradient (send / mic).
 class GradientIconButton extends StatelessWidget {
-  const GradientIconButton({
-    super.key,
-    required this.icon,
-    required this.onPressed,
-    this.size = 48,
-    this.gradient,
-  });
+  const GradientIconButton({super.key, required this.icon, required this.onPressed, this.size = 48, this.gradient});
 
   final IconData icon;
   final VoidCallback? onPressed;
@@ -185,10 +146,7 @@ class GradientIconButton extends StatelessWidget {
       shape: const CircleBorder(),
       clipBehavior: Clip.antiAlias,
       child: Ink(
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          gradient: gradient ?? context.palette.brandGradient,
-        ),
+        decoration: BoxDecoration(shape: BoxShape.circle, gradient: gradient ?? context.palette.brandGradient),
         child: InkWell(
           onTap: onPressed,
           child: SizedBox(
@@ -215,8 +173,7 @@ String formatDuration(int ms) {
   return '$m:${s.toString().padLeft(2, '0')}';
 }
 
-String formatClock(DateTime t) =>
-    '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
+String formatClock(DateTime t) => '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
 
 /// "14:05", "Yesterday", "Mon", "12/03".
 String formatListTime(DateTime t) {
@@ -240,8 +197,18 @@ String formatDayHeader(DateTime t) {
   if (diff == 0) return 'Today';
   if (diff == 1) return 'Yesterday';
   const months = [
-    'January', 'February', 'March', 'April', 'May', 'June', 'July',
-    'August', 'September', 'October', 'November', 'December',
+    'January',
+    'February',
+    'March',
+    'April',
+    'May',
+    'June',
+    'July',
+    'August',
+    'September',
+    'October',
+    'November',
+    'December',
   ];
   return '${t.day} ${months[t.month - 1]}${t.year == now.year ? '' : ' ${t.year}'}';
 }

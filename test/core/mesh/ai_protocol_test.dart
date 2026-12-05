@@ -56,8 +56,11 @@ void main() {
       expect(d.targetLinks, ['R']);
       expect(router.bufferedCount, 0);
       // A chat message is still buffered for store-carry-forward.
-      router.onReceive(packet(PacketType.message, from: left.nodeIdHex, to: 'dddddddddddddddd'),
-          from: left, neighbors: const [left, right]);
+      router.onReceive(
+        packet(PacketType.message, from: left.nodeIdHex, to: 'dddddddddddddddd'),
+        from: left,
+        neighbors: const [left, right],
+      );
       expect(router.bufferedCount, 1);
     });
 
@@ -66,9 +69,16 @@ void main() {
       const far = 'eeeeeeeeeeeeeeee';
       const third = Neighbor(linkId: 'T', nodeIdHex: '9999999999999999');
       // An ad from `far` arrived via R → route learned.
-      router.onReceive(packet(PacketType.aiCaps, from: far), from: right, neighbors: const [left, right, third]);
-      final d = router.onReceive(packet(PacketType.ai, from: left.nodeIdHex, to: far),
-          from: left, neighbors: const [left, right, third]);
+      router.onReceive(
+        packet(PacketType.aiCaps, from: far),
+        from: right,
+        neighbors: const [left, right, third],
+      );
+      final d = router.onReceive(
+        packet(PacketType.ai, from: left.nodeIdHex, to: far),
+        from: left,
+        neighbors: const [left, right, third],
+      );
       expect(d.targetLinks, ['R'], reason: 'not flooded to T');
     });
 
@@ -112,9 +122,17 @@ void main() {
 
     test('unknown battery and truncated input', () {
       final unknown = AiCapsPayload(
-        publicKey: Uint8List(32), modelId: 'm', maxContext: 1, batteryPercent: null,
-        isCharging: false, accepting: false, queueLength: 0, queueCapacity: 1,
-        kbHash: Uint8List(8), canRetrieve: false, adSeq: 0,
+        publicKey: Uint8List(32),
+        modelId: 'm',
+        maxContext: 1,
+        batteryPercent: null,
+        isCharging: false,
+        accepting: false,
+        queueLength: 0,
+        queueCapacity: 1,
+        kbHash: Uint8List(8),
+        canRetrieve: false,
+        adSeq: 0,
       );
       expect(AiCapsPayload.decode(unknown.encode())!.batteryPercent, isNull);
       expect(AiCapsPayload.decode(caps.encode().sublist(0, 20)), isNull);
@@ -123,8 +141,7 @@ void main() {
 
   group('AI envelope', () {
     final id = randomBytes(16);
-    AiEnvelope rt(AiMessage m) =>
-        AiEnvelope.decode(AiEnvelope(requestId: id, attempt: 2, message: m).encode())!;
+    AiEnvelope rt(AiMessage m) => AiEnvelope.decode(AiEnvelope(requestId: id, attempt: 2, message: m).encode())!;
 
     test('every kind round-trips', () {
       expect((rt(const AiAccepted(queuePosition: 3)).message as AiAccepted).queuePosition, 3);
@@ -134,11 +151,20 @@ void main() {
       expect((rt(const AiResume(fromSeq: 4)).message as AiResume).fromSeq, 4);
       final err = rt(const AiErrorMsg(code: AiErrorCode.rateLimited, message: 'slow down')).message as AiErrorMsg;
       expect(err.code, AiErrorCode.rateLimited);
-      final end = rt(const AiEnd(
-        lastSeq: 9, outputTokens: 120, ttftMs: 800, generationMs: 4000, queueMs: 5,
-        modelId: 'gemma-3-1b-it', fromKnowledgeBase: true,
-        sources: [AiSourceRef(chunkId: '0011223344556677', title: 'First aid basics', section: 'Burns')],
-      )).message as AiEnd;
+      final end =
+          rt(
+                const AiEnd(
+                  lastSeq: 9,
+                  outputTokens: 120,
+                  ttftMs: 800,
+                  generationMs: 4000,
+                  queueMs: 5,
+                  modelId: 'gemma-3-1b-it',
+                  fromKnowledgeBase: true,
+                  sources: [AiSourceRef(chunkId: '0011223344556677', title: 'First aid basics', section: 'Burns')],
+                ),
+              ).message
+              as AiEnd;
       expect(end.lastSeq, 9);
       expect(end.sources.single.section, 'Burns');
       final env = rt(const AiCancel());
@@ -147,7 +173,9 @@ void main() {
     });
 
     test('empty answer encodes lastSeq -1', () {
-      final end = rt(const AiEnd(lastSeq: -1, outputTokens: 0, ttftMs: 0, generationMs: 0, queueMs: 0, modelId: 'm')).message as AiEnd;
+      final end =
+          rt(const AiEnd(lastSeq: -1, outputTokens: 0, ttftMs: 0, generationMs: 0, queueMs: 0, modelId: 'm')).message
+              as AiEnd;
       expect(end.lastSeq, -1);
     });
 
@@ -160,7 +188,11 @@ void main() {
 
     test('a chunk with a lot of text still fits one mesh packet', () {
       final text = 'я' * 300; // 600 bytes, the batcher's flush size
-      final env = AiEnvelope(requestId: id, attempt: 1, message: AiChunk(seq: 1, text: text)).encode();
+      final env = AiEnvelope(
+        requestId: id,
+        attempt: 1,
+        message: AiChunk(seq: 1, text: text),
+      ).encode();
       // + 44 header + 32 key + 12 nonce + 16 mac
       expect(env.length + 44 + 32 + 28, lessThan(MeshConstants.maxPacketBytes));
     });
@@ -172,19 +204,31 @@ void main() {
       final none = AiRequest.decode(base.encode())!;
       expect((none.createdAtMs, none.prompt, none.ragMode), (1764600000123, 'Как остановить кровь?', AiRagMode.none));
 
-      final refs = AiRequest.decode(AiRequest(
-        createdAtMs: 1, maxTokens: 1, hopLimit: 1, prompt: 'q',
-        ragMode: AiRagMode.refs, kbHash: hexToBytes('0011223344556677'),
-        chunkIds: const ['aaaaaaaaaaaaaaaa', 'bbbbbbbbbbbbbbbb'],
-      ).encode())!;
+      final refs = AiRequest.decode(
+        AiRequest(
+          createdAtMs: 1,
+          maxTokens: 1,
+          hopLimit: 1,
+          prompt: 'q',
+          ragMode: AiRagMode.refs,
+          kbHash: hexToBytes('0011223344556677'),
+          chunkIds: const ['aaaaaaaaaaaaaaaa', 'bbbbbbbbbbbbbbbb'],
+        ).encode(),
+      )!;
       expect(refs.chunkIds, ['aaaaaaaaaaaaaaaa', 'bbbbbbbbbbbbbbbb']);
       expect(bytesToHex(refs.kbHash), '0011223344556677');
 
-      final inline = AiRequest.decode(const AiRequest(
-        createdAtMs: 1, maxTokens: 1, hopLimit: 1, prompt: 'q', ragMode: AiRagMode.inline,
-        inlineChunks: [AiInlineChunk(chunkId: '0102030405060708', title: 'T', section: 'S', text: 'body')],
-        continuation: 'partial answer',
-      ).encode())!;
+      final inline = AiRequest.decode(
+        const AiRequest(
+          createdAtMs: 1,
+          maxTokens: 1,
+          hopLimit: 1,
+          prompt: 'q',
+          ragMode: AiRagMode.inline,
+          inlineChunks: [AiInlineChunk(chunkId: '0102030405060708', title: 'T', section: 'S', text: 'body')],
+          continuation: 'partial answer',
+        ).encode(),
+      )!;
       expect(inline.inlineChunks.single.text, 'body');
       expect(inline.continuation, 'partial answer');
     });
@@ -200,8 +244,15 @@ void main() {
 
     test('large requests are split into parts and reassembled', () {
       final big = AiRequest(
-        createdAtMs: 1, maxTokens: 1, hopLimit: 1, prompt: 'q', ragMode: AiRagMode.inline,
-        inlineChunks: [for (var i = 0; i < 4; i++) AiInlineChunk(chunkId: '0000000000000000', title: 't', section: 's', text: 'ж' * 1200)],
+        createdAtMs: 1,
+        maxTokens: 1,
+        hopLimit: 1,
+        prompt: 'q',
+        ragMode: AiRagMode.inline,
+        inlineChunks: [
+          for (var i = 0; i < 4; i++)
+            AiInlineChunk(chunkId: '0000000000000000', title: 't', section: 's', text: 'ж' * 1200),
+        ],
       ).encode();
       final parts = AiRequestPart.split(big);
       expect(parts.length, greaterThan(1));

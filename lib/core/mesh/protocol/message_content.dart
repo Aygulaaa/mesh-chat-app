@@ -44,11 +44,7 @@ sealed class MessageContent {
       final r = ByteReader(bytes);
       return switch (r.u8()) {
         _text => TextContent(utf8.decode(r.rest(), allowMalformed: true)),
-        _sticker => StickerContent(
-            packId: r.str8(),
-            stickerId: r.str8(),
-            emoji: r.str8(),
-          ),
+        _sticker => StickerContent(packId: r.str8(), stickerId: r.str8(), emoji: r.str8()),
         _attachment => AttachmentManifest._read(r),
         _ => null,
       };
@@ -67,11 +63,7 @@ class TextContent extends MessageContent {
 /// a few bytes instead of a 50 KB image — because every install ships the
 /// same packs.
 class StickerContent extends MessageContent {
-  const StickerContent({
-    required this.packId,
-    required this.stickerId,
-    required this.emoji,
-  });
+  const StickerContent({required this.packId, required this.stickerId, required this.emoji});
   final String packId;
   final String stickerId;
 
@@ -121,8 +113,8 @@ class AttachmentManifest extends MessageContent {
     Uint8List? thumbnail,
     Uint8List? waveform,
     this.caption = '',
-  })  : thumbnail = thumbnail ?? _empty,
-        waveform = waveform ?? _empty;
+  }) : thumbnail = thumbnail ?? _empty,
+       waveform = waveform ?? _empty;
 
   static final Uint8List _empty = Uint8List(0);
 

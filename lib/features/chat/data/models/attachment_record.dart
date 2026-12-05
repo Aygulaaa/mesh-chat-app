@@ -90,56 +90,51 @@ class AttachmentRecord {
   }
 
   Attachment toEntity() => Attachment(
-        transferId: transferId,
-        kind: kind,
-        mime: mime,
-        fileName: fileName,
-        sizeBytes: size,
-        status: status,
-        progress: status == AttachmentStatus.complete ? 1 : progress,
-        localPath: localPath,
-        durationMs: durationMs,
-        width: width,
-        height: height,
-        thumbnail: thumbnail,
-        waveform: waveform,
-      );
+    transferId: transferId,
+    kind: kind,
+    mime: mime,
+    fileName: fileName,
+    sizeBytes: size,
+    status: status,
+    progress: status == AttachmentStatus.complete ? 1 : progress,
+    localPath: localPath,
+    durationMs: durationMs,
+    width: width,
+    height: height,
+    thumbnail: thumbnail,
+    waveform: waveform,
+  );
 
   Map<String, Object?> toRow() => {
-        'transfer_id': transferId,
-        'message_id': messageId,
-        'contact_id': contactId,
-        'outgoing': outgoing ? 1 : 0,
-        'kind': kind.index,
-        'mime': mime,
-        'file_name': fileName,
-        'size': size,
-        'chunk_size': chunkSize,
-        'chunk_count': chunkCount,
-        'sha256': sha256,
-        // Only the name: see [MediaStore.resolveIn].
-        'local_path': p.basename(localPath),
-        'status': status.index,
-        'done_count': doneCount,
-        'bitmap': bitmap,
-        'duration_ms': durationMs,
-        'width': width,
-        'height': height,
-        'thumbnail': thumbnail,
-        'waveform': waveform,
-        'created_at': createdAt.millisecondsSinceEpoch,
-      };
+    'transfer_id': transferId,
+    'message_id': messageId,
+    'contact_id': contactId,
+    'outgoing': outgoing ? 1 : 0,
+    'kind': kind.index,
+    'mime': mime,
+    'file_name': fileName,
+    'size': size,
+    'chunk_size': chunkSize,
+    'chunk_count': chunkCount,
+    'sha256': sha256,
+    // Only the name: see [MediaStore.resolveIn].
+    'local_path': p.basename(localPath),
+    'status': status.index,
+    'done_count': doneCount,
+    'bitmap': bitmap,
+    'duration_ms': durationMs,
+    'width': width,
+    'height': height,
+    'thumbnail': thumbnail,
+    'waveform': waveform,
+    'created_at': createdAt.millisecondsSinceEpoch,
+  };
 
-  static Uint8List? _blob(Object? v) =>
-      v == null ? null : Uint8List.fromList(v as List<int>);
+  static Uint8List? _blob(Object? v) => v == null ? null : Uint8List.fromList(v as List<int>);
 
   /// [mediaDir] is the current media folder; the stored path is re-rooted
   /// into it (see [MediaStore.resolveIn]).
-  static AttachmentRecord fromRow(
-    Map<String, Object?> r, {
-    required String mediaDir,
-    String prefix = '',
-  }) =>
+  static AttachmentRecord fromRow(Map<String, Object?> r, {required String mediaDir, String prefix = ''}) =>
       AttachmentRecord(
         transferId: r['${prefix}transfer_id']! as String,
         messageId: r['${prefix}message_id']! as String,
@@ -152,10 +147,7 @@ class AttachmentRecord {
         chunkSize: r['${prefix}chunk_size']! as int,
         chunkCount: r['${prefix}chunk_count']! as int,
         sha256: _blob(r['${prefix}sha256'])!,
-        localPath: MediaStore.resolveIn(
-          mediaDir,
-          r['${prefix}local_path']! as String,
-        ),
+        localPath: MediaStore.resolveIn(mediaDir, r['${prefix}local_path']! as String),
         status: AttachmentStatus.values[r['${prefix}status']! as int],
         doneCount: r['${prefix}done_count']! as int,
         bitmap: _blob(r['${prefix}bitmap']),
@@ -164,8 +156,6 @@ class AttachmentRecord {
         height: r['${prefix}height']! as int,
         thumbnail: _blob(r['${prefix}thumbnail']),
         waveform: _blob(r['${prefix}waveform']),
-        createdAt: DateTime.fromMillisecondsSinceEpoch(
-          r['${prefix}created_at']! as int,
-        ),
+        createdAt: DateTime.fromMillisecondsSinceEpoch(r['${prefix}created_at']! as int),
       );
 }

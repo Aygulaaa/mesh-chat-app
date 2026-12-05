@@ -10,12 +10,7 @@ import '../../domain/entities/user_identity.dart';
 /// Scanning the QR in person exchanges public keys out of band, which is
 /// what protects against man-in-the-middle relays.
 class MyQrPage extends StatelessWidget {
-  const MyQrPage({
-    super.key,
-    required this.identity,
-    required this.cardData,
-    this.extraTiles = const [],
-  });
+  const MyQrPage({super.key, required this.identity, required this.cardData, this.extraTiles = const []});
 
   final UserIdentity identity;
   final String cardData;
@@ -54,37 +49,20 @@ class MyQrPage extends StatelessWidget {
                     children: [
                       Container(
                         padding: const EdgeInsets.all(3),
-                        decoration: const BoxDecoration(
-                          color: Colors.white,
-                          shape: BoxShape.circle,
-                        ),
-                        child: GradientAvatar(
-                          name: identity.displayName,
-                          seed: identity.nodeId,
-                          size: 72,
-                        ),
+                        decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
+                        child: GradientAvatar(name: identity.displayName, seed: identity.nodeId, size: 72),
                       ),
                       const SizedBox(height: 12),
-                      Text(
-                        identity.displayName,
-                        style: theme.textTheme.headlineSmall
-                            ?.copyWith(color: Colors.white),
-                      ),
+                      Text(identity.displayName, style: theme.textTheme.headlineSmall?.copyWith(color: Colors.white)),
                       const SizedBox(height: 20),
                       Container(
                         padding: const EdgeInsets.all(16),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(24),
-                        ),
+                        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(24)),
                         child: QrImageView(
                           data: cardData,
                           // Shrinks on narrow phones (page, card and frame padding).
                           size: (MediaQuery.sizeOf(context).width - 120).clamp(160.0, 220.0),
-                          eyeStyle: const QrEyeStyle(
-                            eyeShape: QrEyeShape.circle,
-                            color: Color(0xFF3B2FA8),
-                          ),
+                          eyeStyle: const QrEyeStyle(eyeShape: QrEyeShape.circle, color: Color(0xFF3B2FA8)),
                           dataModuleStyle: const QrDataModuleStyle(
                             dataModuleShape: QrDataModuleShape.circle,
                             color: Color(0xFF2A2350),

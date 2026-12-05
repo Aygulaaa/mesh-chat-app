@@ -28,12 +28,12 @@ class KnowledgeRepositoryImpl implements KnowledgeRepository, KnowledgeAccess {
     required SharedPreferencesAsync prefs,
     MarkdownChunker chunker = const MarkdownChunker(),
     double similarityThreshold = AiConstants.similarityThreshold,
-  })  : _bundle = bundle,
-        _threshold = similarityThreshold,
-        _store = store,
-        _embedder = embedder,
-        _prefs = prefs,
-        _chunker = chunker;
+  }) : _bundle = bundle,
+       _threshold = similarityThreshold,
+       _store = store,
+       _embedder = embedder,
+       _prefs = prefs,
+       _chunker = chunker;
 
   final AssetBundle _bundle;
   final VectorStore _store;
@@ -110,17 +110,14 @@ class KnowledgeRepositoryImpl implements KnowledgeRepository, KnowledgeAccess {
     await _index(embedder);
   }
 
-  String _keyFor(Embedder e) =>
-      '${_state.contentHash}:${e.modelId}:${e.dimension}:${AiConstants.chunkerVersion}';
+  String _keyFor(Embedder e) => '${_state.contentHash}:${e.modelId}:${e.dimension}:${AiConstants.chunkerVersion}';
 
   Future<void> _loadFiles({bool force = false}) async {
     if (_loaded && !force) return;
     final manifest = await AssetManifest.loadFromAssetBundle(_bundle);
-    final paths = manifest
-        .listAssets()
-        .where((a) => a.startsWith(AiConstants.knowledgeAssetDir) && a.endsWith('.md'))
-        .toList()
-      ..sort();
+    final paths =
+        manifest.listAssets().where((a) => a.startsWith(AiConstants.knowledgeAssetDir) && a.endsWith('.md')).toList()
+          ..sort();
     final raw = <String, String>{};
     for (final path in paths) {
       raw[path.substring(AiConstants.knowledgeAssetDir.length)] = await _bundle.loadString(path, cache: false);
@@ -143,40 +140,36 @@ class KnowledgeRepositoryImpl implements KnowledgeRepository, KnowledgeAccess {
   }
 
   Future<void> _index(Embedder embedder) => _indexing ??= () async {
-        _activeEmbedder = null;
-        _emit(_state.copyWith(status: KnowledgeIndexStatus.indexing, progress: 0, clearError: true));
-        try {
-          await _store.open(profileId: embedder.modelId, dimension: embedder.dimension);
-          await _store.clear();
-          final all = _chunks.values.toList();
-          for (var i = 0; i < all.length; i++) {
-            final c = all[i];
-            // The label (title › section) is embedded with the text: a
-            // question about "burns" should find the Burns section.
-            final v = await embedder.embedDocument('${c.label}\n\n${c.text}');
-            await _store.add(id: c.id, vector: v, content: c.text);
-            _emit(_state.copyWith(progress: (i + 1) / all.length));
-          }
-          await _prefs.setString(_indexKey, _keyFor(embedder));
-          _activeEmbedder = embedder;
-          _emit(_state.copyWith(status: KnowledgeIndexStatus.ready, progress: 1));
-        } catch (e) {
-          _emit(_state.copyWith(status: KnowledgeIndexStatus.failed, error: 'Indexing failed: $e'));
-        } finally {
-          _indexing = null;
-        }
-      }();
+    _activeEmbedder = null;
+    _emit(_state.copyWith(status: KnowledgeIndexStatus.indexing, progress: 0, clearError: true));
+    try {
+      await _store.open(profileId: embedder.modelId, dimension: embedder.dimension);
+      await _store.clear();
+      final all = _chunks.values.toList();
+      for (var i = 0; i < all.length; i++) {
+        final c = all[i];
+        // The label (title › section) is embedded with the text: a
+        // question about "burns" should find the Burns section.
+        final v = await embedder.embedDocument('${c.label}\n\n${c.text}');
+        await _store.add(id: c.id, vector: v, content: c.text);
+        _emit(_state.copyWith(progress: (i + 1) / all.length));
+      }
+      await _prefs.setString(_indexKey, _keyFor(embedder));
+      _activeEmbedder = embedder;
+      _emit(_state.copyWith(status: KnowledgeIndexStatus.ready, progress: 1));
+    } catch (e) {
+      _emit(_state.copyWith(status: KnowledgeIndexStatus.failed, error: 'Indexing failed: $e'));
+    } finally {
+      _indexing = null;
+    }
+  }();
 
   @override
   Future<List<RetrievedChunk>> retrieve(String query) async {
     final embedder = _activeEmbedder;
     if (embedder == null || !_state.canRetrieve || query.trim().isEmpty) return const [];
     final v = await embedder.embedQuery(query);
-    final hits = await _store.search(
-      v,
-      topK: AiConstants.retrievalTopK,
-      threshold: _threshold,
-    );
+    final hits = await _store.search(v, topK: AiConstants.retrievalTopK, threshold: _threshold);
     return [
       for (final h in hits)
         if (_chunks[h.id] case final c?) RetrievedChunk(c, h.similarity),
@@ -196,8 +189,7 @@ class KnowledgeRepositoryImpl implements KnowledgeRepository, KnowledgeAccess {
   }
 
   @override
-  List<KnowledgeChunk> chunksByIds(List<String> ids) =>
-      [for (final id in ids) ?_chunks[id]];
+  List<KnowledgeChunk> chunksByIds(List<String> ids) => [for (final id in ids) ?_chunks[id]];
 
   @override
   KnowledgeChunk? chunk(String id) => _chunks[id];

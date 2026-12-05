@@ -40,10 +40,10 @@ class LinkLayer {
     required String? Function(String linkId) remoteIdOf,
     this.helloRetry = const Duration(milliseconds: 1500),
     this.helloTimeout = const Duration(seconds: 12),
-  })  : _rawSend = rawSend,
-        _rawMaxPayload = rawMaxPayload,
-        _disconnectCentral = disconnectCentral,
-        _remoteIdOf = remoteIdOf {
+  }) : _rawSend = rawSend,
+       _rawMaxPayload = rawMaxPayload,
+       _disconnectCentral = disconnectCentral,
+       _remoteIdOf = remoteIdOf {
     rawEvents.listen(_onRaw);
   }
 
@@ -178,14 +178,11 @@ class LinkLayer {
           _onHello(linkId, node);
           // The peer may have missed our HELLO: confirm right away.
           if (!peerHasOurs) _sendHello(linkId, haveYours: true);
-        } else if (_active.containsKey(linkId) ||
-            _standby.containsKey(linkId)) {
+        } else if (_active.containsKey(linkId) || _standby.containsKey(linkId)) {
           // The peer is still waiting for our HELLO: answer (rate limited).
           final now = DateTime.now();
           final last = _lastHelloReply[linkId];
-          if (!peerHasOurs &&
-              (last == null ||
-                  now.difference(last) > const Duration(milliseconds: 500))) {
+          if (!peerHasOurs && (last == null || now.difference(last) > const Duration(milliseconds: 500))) {
             _lastHelloReply[linkId] = now;
             _sendHello(linkId, haveYours: true);
           }
@@ -210,14 +207,9 @@ class LinkLayer {
       if (remote != null) _remoteIdToNode[remote] = peerHex;
     }
 
-    final existing = _active.entries
-        .where((e) => e.value == peerHex)
-        .map((e) => e.key)
-        .firstOrNull;
+    final existing = _active.entries.where((e) => e.value == peerHex).map((e) => e.key).firstOrNull;
     if (existing != null) {
-      final preferred = compareBytes(_localId!, hexToBytes(peerHex)) < 0
-          ? LinkRole.central
-          : LinkRole.peripheral;
+      final preferred = compareBytes(_localId!, hexToBytes(peerHex)) < 0 ? LinkRole.central : LinkRole.peripheral;
       if (role == preferred) {
         _active.remove(existing);
         _linkEvents.add(LinkDown(existing));
@@ -252,10 +244,7 @@ class LinkLayer {
     if (peer == null) return;
     _linkEvents.add(LinkDown(linkId));
 
-    final standby = _standby.entries
-        .where((e) => e.value == peer)
-        .map((e) => e.key)
-        .firstOrNull;
+    final standby = _standby.entries.where((e) => e.value == peer).map((e) => e.key).firstOrNull;
     if (standby != null) {
       _standby.remove(standby);
       _active[standby] = peer;

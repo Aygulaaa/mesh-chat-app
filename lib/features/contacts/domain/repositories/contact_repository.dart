@@ -15,8 +15,5 @@ abstract interface class ContactRepository {
 
   /// Trust-on-first-use: remembers the key of someone who messaged us.
   /// Fails with `KeyMismatchFailure` if it contradicts a pinned key.
-  Future<Result<Contact>> rememberPeer({
-    required String id,
-    required Uint8List publicKey,
-  });
+  Future<Result<Contact>> rememberPeer({required String id, required Uint8List publicKey});
 }

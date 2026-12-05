@@ -35,14 +35,13 @@ class PromptBuilder {
     required List<PromptTurn> history,
     required int contextTokens,
     int maxAnswerTokens = AiConstants.maxAnswerTokens,
-  }) =>
-      _build(
-        question: question,
-        chunks: chunks,
-        history: history,
-        contextTokens: contextTokens,
-        maxAnswerTokens: maxAnswerTokens,
-      );
+  }) => _build(
+    question: question,
+    chunks: chunks,
+    history: history,
+    contextTokens: contextTokens,
+    maxAnswerTokens: maxAnswerTokens,
+  );
 
   /// A question from a nearby phone. No history parameter exists on
   /// purpose: remote prompts can only contain what the requester sent.
@@ -52,15 +51,14 @@ class PromptBuilder {
     required int contextTokens,
     required int maxAnswerTokens,
     String continuation = '',
-  }) =>
-      _build(
-        question: question,
-        chunks: chunks,
-        history: const [],
-        contextTokens: contextTokens,
-        maxAnswerTokens: maxAnswerTokens,
-        continuation: continuation,
-      );
+  }) => _build(
+    question: question,
+    chunks: chunks,
+    history: const [],
+    contextTokens: contextTokens,
+    maxAnswerTokens: maxAnswerTokens,
+    continuation: continuation,
+  );
 
   BuiltPrompt _build({
     required String question,
@@ -72,7 +70,8 @@ class PromptBuilder {
   }) {
     const system = AiPrompts.assistantSystem;
     final answerTokens = maxAnswerTokens.clamp(64, contextTokens ~/ 2);
-    var budget = contextTokens -
+    var budget =
+        contextTokens -
         answerTokens -
         _tokens(system) -
         _tokens(question) -
@@ -97,10 +96,7 @@ class PromptBuilder {
 
     var text = used.isEmpty
         ? AiPrompts.withoutKnowledge(question)
-        : AiPrompts.withKnowledge(
-            question,
-            [for (final c in used) (label: c.label, text: c.text)],
-          );
+        : AiPrompts.withKnowledge(question, [for (final c in used) (label: c.label, text: c.text)]);
     text = text.trimRight();
     if (continuation.isNotEmpty) {
       text = '$text\n\n${AiPrompts.continueAnswer(continuation)}';
@@ -109,7 +105,10 @@ class PromptBuilder {
     return BuiltPrompt(
       InferencePrompt(
         system: system,
-        turns: [...kept, PromptTurn(isUser: true, text: text)],
+        turns: [
+          ...kept,
+          PromptTurn(isUser: true, text: text),
+        ],
         maxOutputTokens: answerTokens,
       ),
       used,

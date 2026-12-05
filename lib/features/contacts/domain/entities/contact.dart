@@ -28,14 +28,13 @@ class Contact extends Equatable {
 
   String get fingerprint => formatFingerprint(id);
 
-  Contact copyWith({String? displayName, bool? isVerified, DateTime? lastSeen}) =>
-      Contact(
-        id: id,
-        publicKey: publicKey,
-        displayName: displayName ?? this.displayName,
-        isVerified: isVerified ?? this.isVerified,
-        lastSeen: lastSeen ?? this.lastSeen,
-      );
+  Contact copyWith({String? displayName, bool? isVerified, DateTime? lastSeen}) => Contact(
+    id: id,
+    publicKey: publicKey,
+    displayName: displayName ?? this.displayName,
+    isVerified: isVerified ?? this.isVerified,
+    lastSeen: lastSeen ?? this.lastSeen,
+  );
 
   @override
   List<Object?> get props => [id, displayName, isVerified, lastSeen];

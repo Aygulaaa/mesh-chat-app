@@ -96,10 +96,7 @@ class _AssistantPageState extends State<AssistantPage> {
       builder: (context, state) {
         final msgs = state.messages;
         return Scaffold(
-          appBar: _AssistantAppBar(
-            onClear: msgs.isEmpty ? null : _clear,
-            onSettings: widget.onOpenSettings,
-          ),
+          appBar: _AssistantAppBar(onClear: msgs.isEmpty ? null : _clear, onSettings: widget.onOpenSettings),
           body: ChatWallpaper(
             child: Column(
               children: [
@@ -107,26 +104,26 @@ class _AssistantPageState extends State<AssistantPage> {
                   child: state.loading
                       ? const SizedBox.shrink()
                       : msgs.isEmpty
-                          ? _Welcome(examples: _examples, onPick: _send)
-                          : ListView.builder(
-                              reverse: true,
-                              padding: const EdgeInsets.only(top: 12, bottom: 8),
-                              itemCount: msgs.length,
-                              itemBuilder: (_, i) {
-                                final index = msgs.length - 1 - i;
-                                final m = msgs[index];
-                                final question = index > 0 && msgs[index - 1].isUser ? msgs[index - 1].text : '';
-                                return m.isUser
-                                    ? _QuestionBubble(key: ValueKey(m.id), message: m)
-                                    : _AnswerBlock(
-                                        key: ValueKey(m.id),
-                                        message: m,
-                                        question: question,
-                                        onOpenSource: widget.onOpenSource,
-                                        onRetry: question.isEmpty || state.answering ? null : () => _send(question),
-                                      );
-                              },
-                            ),
+                      ? _Welcome(examples: _examples, onPick: _send)
+                      : ListView.builder(
+                          reverse: true,
+                          padding: const EdgeInsets.only(top: 12, bottom: 8),
+                          itemCount: msgs.length,
+                          itemBuilder: (_, i) {
+                            final index = msgs.length - 1 - i;
+                            final m = msgs[index];
+                            final question = index > 0 && msgs[index - 1].isUser ? msgs[index - 1].text : '';
+                            return m.isUser
+                                ? _QuestionBubble(key: ValueKey(m.id), message: m)
+                                : _AnswerBlock(
+                                    key: ValueKey(m.id),
+                                    message: m,
+                                    question: question,
+                                    onOpenSource: widget.onOpenSource,
+                                    onRetry: question.isEmpty || state.answering ? null : () => _send(question),
+                                  );
+                          },
+                        ),
                 ),
                 _Composer(
                   controller: _controller,
@@ -161,10 +158,10 @@ class _AssistantAppBar extends StatelessWidget implements PreferredSizeWidget {
     final (status, live) = ai.hasLocalModel
         ? ('${ai.selectedModel.displayName} · on this phone', true)
         : ai.settings.useNearbyAi
-            ? (ai.providers.isEmpty
-                ? ('Looking for phones that share AI', false)
-                : ('${ai.providers.length} nearby phone${ai.providers.length == 1 ? '' : 's'} can answer', true))
-            : ('Not set up yet', false);
+        ? (ai.providers.isEmpty
+              ? ('Looking for phones that share AI', false)
+              : ('${ai.providers.length} nearby phone${ai.providers.length == 1 ? '' : 's'} can answer', true))
+        : ('Not set up yet', false);
     return AppBar(
       toolbarHeight: 64,
       titleSpacing: 0,
@@ -241,8 +238,10 @@ class _Welcome extends StatelessWidget {
             children: [
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 14, 16, 4),
-                child: Text('TRY ASKING',
-                    style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, letterSpacing: 1.1, color: subtle)),
+                child: Text(
+                  'TRY ASKING',
+                  style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, letterSpacing: 1.1, color: subtle),
+                ),
               ),
               for (final e in examples)
                 InkWell(
@@ -251,7 +250,9 @@ class _Welcome extends StatelessWidget {
                     padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
                     child: Row(
                       children: [
-                        Expanded(child: Text(e, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500))),
+                        Expanded(
+                          child: Text(e, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500)),
+                        ),
                         Icon(Icons.north_east_rounded, size: 18, color: theme.colorScheme.primary),
                       ],
                     ),
@@ -272,11 +273,11 @@ const double _radius = 20;
 const double _tail = 6;
 
 BorderRadius _shape({required bool mine}) => BorderRadius.only(
-      topLeft: const Radius.circular(_radius),
-      topRight: const Radius.circular(_radius),
-      bottomLeft: Radius.circular(mine ? _radius : _tail),
-      bottomRight: Radius.circular(mine ? _tail : _radius),
-    );
+  topLeft: const Radius.circular(_radius),
+  topRight: const Radius.circular(_radius),
+  bottomLeft: Radius.circular(mine ? _radius : _tail),
+  bottomRight: Radius.circular(mine ? _tail : _radius),
+);
 
 class _QuestionBubble extends StatelessWidget {
   const _QuestionBubble({super.key, required this.message});
@@ -293,7 +294,9 @@ class _QuestionBubble extends StatelessWidget {
           decoration: BoxDecoration(
             gradient: palette.outgoingBubble,
             borderRadius: _shape(mine: true),
-            boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.10), blurRadius: 6, offset: const Offset(0, 2))],
+            boxShadow: [
+              BoxShadow(color: Colors.black.withValues(alpha: 0.10), blurRadius: 6, offset: const Offset(0, 2)),
+            ],
           ),
           child: Padding(
             padding: const EdgeInsets.fromLTRB(14, 9, 12, 7),
@@ -302,8 +305,10 @@ class _QuestionBubble extends StatelessWidget {
               children: [
                 Text(message.text, style: TextStyle(color: palette.onOutgoing, fontSize: 15.5, height: 1.3)),
                 const SizedBox(height: 3),
-                Text(formatClock(message.createdAt),
-                    style: TextStyle(color: palette.onOutgoing.withValues(alpha: 0.7), fontSize: 11)),
+                Text(
+                  formatClock(message.createdAt),
+                  style: TextStyle(color: palette.onOutgoing.withValues(alpha: 0.7), fontSize: 11),
+                ),
               ],
             ),
           ),
@@ -346,15 +351,14 @@ class _AnswerBlock extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (m.emergency) ...[
-            EmergencyCard(kinds: detectEmergency(question)),
-            const SizedBox(height: 6),
-          ],
+          if (m.emergency) ...[EmergencyCard(kinds: detectEmergency(question)), const SizedBox(height: 6)],
           DecoratedBox(
             decoration: BoxDecoration(
               color: palette.incomingBubble,
               borderRadius: _shape(mine: false),
-              boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 6, offset: const Offset(0, 2))],
+              boxShadow: [
+                BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 6, offset: const Offset(0, 2)),
+              ],
             ),
             child: Padding(
               padding: const EdgeInsets.fromLTRB(14, 10, 14, 8),
@@ -392,8 +396,10 @@ class _AnswerBlock extends StatelessWidget {
                   ],
                   if (m.status == AnswerStatus.failed) ...[
                     if (m.text.isNotEmpty) const SizedBox(height: 8),
-                    Text(m.error ?? 'Something went wrong.',
-                        style: TextStyle(fontSize: 13.5, color: scheme.error, fontWeight: FontWeight.w600)),
+                    Text(
+                      m.error ?? 'Something went wrong.',
+                      style: TextStyle(fontSize: 13.5, color: scheme.error, fontWeight: FontWeight.w600),
+                    ),
                     if (onRetry != null)
                       Align(
                         alignment: Alignment.centerLeft,
@@ -407,8 +413,10 @@ class _AnswerBlock extends StatelessWidget {
                   if (m.sources.isNotEmpty) Citations(sources: m.sources, onOpen: onOpenSource),
                   if (!waiting) ...[
                     const SizedBox(height: 6),
-                    Text(m.status == AnswerStatus.stopped ? 'Stopped · ${formatClock(m.createdAt)}' : meta,
-                        style: subtle.copyWith(fontSize: 11)),
+                    Text(
+                      m.status == AnswerStatus.stopped ? 'Stopped · ${formatClock(m.createdAt)}' : meta,
+                      style: subtle.copyWith(fontSize: 11),
+                    ),
                   ],
                 ],
               ),
@@ -437,7 +445,12 @@ class _Notice extends StatelessWidget {
         children: [
           Icon(icon, size: 16, color: c),
           const SizedBox(width: 6),
-          Flexible(child: Text(text, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: c))),
+          Flexible(
+            child: Text(
+              text,
+              style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: c),
+            ),
+          ),
         ],
       ),
     );
@@ -604,8 +617,10 @@ class _SendToNearbySheet extends StatelessWidget {
           children: [
             Text('Send to a nearby phone?', style: theme.textTheme.titleLarge),
             const SizedBox(height: 4),
-            Text('This phone has no model, so the question will be processed on:',
-                style: TextStyle(color: palette.subtle, fontSize: 13.5)),
+            Text(
+              'This phone has no model, so the question will be processed on:',
+              style: TextStyle(color: palette.subtle, fontSize: 13.5),
+            ),
             const SizedBox(height: 14),
             Row(
               children: [
@@ -618,8 +633,11 @@ class _SendToNearbySheet extends StatelessWidget {
                       Row(
                         children: [
                           Flexible(
-                            child: Text(p.displayName,
-                                overflow: TextOverflow.ellipsis, style: theme.textTheme.titleMedium),
+                            child: Text(
+                              p.displayName,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.titleMedium,
+                            ),
                           ),
                           if (p.isVerifiedContact) ...[
                             const SizedBox(width: 4),
@@ -647,8 +665,15 @@ class _SendToNearbySheet extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('WHAT IS SENT',
-                      style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1, color: palette.subtle)),
+                  Text(
+                    'WHAT IS SENT',
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 1,
+                      color: palette.subtle,
+                    ),
+                  ),
                   const SizedBox(height: 4),
                   Text(question, maxLines: 4, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15)),
                 ],
@@ -698,14 +723,14 @@ class _Point extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(top: 6),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Icon(icon, size: 17, color: context.palette.subtle),
-            const SizedBox(width: 10),
-            Expanded(child: Text(text, style: const TextStyle(fontSize: 13.5, height: 1.35))),
-          ],
-        ),
-      );
+    padding: const EdgeInsets.only(top: 6),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(icon, size: 17, color: context.palette.subtle),
+        const SizedBox(width: 10),
+        Expanded(child: Text(text, style: const TextStyle(fontSize: 13.5, height: 1.35))),
+      ],
+    ),
+  );
 }

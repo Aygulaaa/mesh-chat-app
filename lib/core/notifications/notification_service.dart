@@ -19,7 +19,7 @@ class NotificationLine {
 /// [takeLaunchContactId] (the tap launched the app).
 class NotificationService {
   NotificationService({FlutterLocalNotificationsPlugin? plugin})
-      : _plugin = plugin ?? FlutterLocalNotificationsPlugin();
+    : _plugin = plugin ?? FlutterLocalNotificationsPlugin();
 
   final FlutterLocalNotificationsPlugin _plugin;
   final _taps = StreamController<String>.broadcast();
@@ -55,8 +55,7 @@ class NotificationService {
         _launchContactId = launch!.notificationResponse?.payload;
       }
       await _plugin
-          .resolvePlatformSpecificImplementation<
-              AndroidFlutterLocalNotificationsPlugin>()
+          .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()
           ?.createNotificationChannel(
             const AndroidNotificationChannel(
               _channelId,
@@ -85,14 +84,12 @@ class NotificationService {
     try {
       if (Platform.isAndroid) {
         return await _plugin
-                .resolvePlatformSpecificImplementation<
-                    AndroidFlutterLocalNotificationsPlugin>()
+                .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()
                 ?.requestNotificationsPermission() ??
             false;
       }
       return await _plugin
-              .resolvePlatformSpecificImplementation<
-                  IOSFlutterLocalNotificationsPlugin>()
+              .resolvePlatformSpecificImplementation<IOSFlutterLocalNotificationsPlugin>()
               ?.requestPermissions(alert: true, badge: true, sound: true) ??
           false;
     } catch (e) {
@@ -130,9 +127,7 @@ class NotificationService {
             // Conversation style: every unread line with its time.
             styleInformation: MessagingStyleInformation(
               const Person(name: 'You'),
-              messages: [
-                for (final l in lines) Message(l.text, l.at, sender),
-              ],
+              messages: [for (final l in lines) Message(l.text, l.at, sender)],
             ),
           ),
           iOS: DarwinNotificationDetails(
@@ -156,8 +151,6 @@ class NotificationService {
 
   /// Contact ids are 16 hex chars; the first 7 give a stable positive int.
   static int _idFor(String contactId) =>
-      (contactId.length >= 7
-          ? int.tryParse(contactId.substring(0, 7), radix: 16)
-          : null) ??
+      (contactId.length >= 7 ? int.tryParse(contactId.substring(0, 7), radix: 16) : null) ??
       contactId.hashCode & 0x7FFFFFFF;
 }

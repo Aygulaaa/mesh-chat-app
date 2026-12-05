@@ -56,9 +56,9 @@ class InferenceScheduler {
     required InferenceEngine engine,
     required AiModelSpec? Function() activeModel,
     DateTime Function()? clock,
-  })  : _engine = engine,
-        _activeModel = activeModel,
-        _now = clock ?? DateTime.now;
+  }) : _engine = engine,
+       _activeModel = activeModel,
+       _now = clock ?? DateTime.now;
 
   final InferenceEngine _engine;
   final AiModelSpec? Function() _activeModel;
@@ -82,8 +82,7 @@ class InferenceScheduler {
   /// Jobs waiting (not counting the running one).
   int get pendingCount => _queue.length;
 
-  int pendingWith(JobPriority p) =>
-      _queue.values.where((j) => j.priority == p).length;
+  int pendingWith(JobPriority p) => _queue.values.where((j) => j.priority == p).length;
 
   /// 0 = running, 1 = next, … `null` = finished / unknown.
   int? positionOf(InferenceJob job) {
@@ -96,16 +95,11 @@ class InferenceScheduler {
     return null;
   }
 
-  InferenceJob submit(
-    InferencePrompt prompt, {
-    JobPriority priority = JobPriority.interactive,
-  }) {
+  InferenceJob submit(InferencePrompt prompt, {JobPriority priority = JobPriority.interactive}) {
     final job = InferenceJob._(_nextId++, priority, prompt, _now());
     _queue[(priority.index, job.id)] = job;
     final running = _running;
-    if (running != null &&
-        priority == JobPriority.interactive &&
-        running.priority == JobPriority.background) {
+    if (running != null && priority == JobPriority.interactive && running.priority == JobPriority.background) {
       unawaited(_stopRunning(running, 'Preempted by a higher-priority request'));
     }
     _notify();
@@ -203,33 +197,39 @@ class InferenceScheduler {
     DateTime? first;
     var tokens = 0;
     final done = _runningDone;
-    _runningSub = _engine.generate(job.prompt).listen(
-      (delta) {
-        if (delta.isEmpty) return;
-        first ??= _now();
-        tokens++;
-        job._emit(GenerationDelta(delta));
-      },
-      onError: (Object e) {
-        if (!identical(_running, job)) return;
-        job._emit(GenerationFailed('Generation failed: $e'));
-        _finishRunning();
-      },
-      onDone: () {
-        if (!identical(_running, job)) return;
-        final end = _now();
-        job._emit(GenerationDone(InferenceStats(
-          modelId: spec.id,
-          loadMs: load.inMilliseconds,
-          queueMs: dequeuedAt.difference(job.enqueuedAt).inMilliseconds,
-          ttftMs: (first ?? end).difference(started).inMilliseconds,
-          generationMs: end.difference(started).inMilliseconds,
-          outputTokens: tokens,
-        )));
-        _finishRunning();
-      },
-      cancelOnError: true,
-    );
+    _runningSub = _engine
+        .generate(job.prompt)
+        .listen(
+          (delta) {
+            if (delta.isEmpty) return;
+            first ??= _now();
+            tokens++;
+            job._emit(GenerationDelta(delta));
+          },
+          onError: (Object e) {
+            if (!identical(_running, job)) return;
+            job._emit(GenerationFailed('Generation failed: $e'));
+            _finishRunning();
+          },
+          onDone: () {
+            if (!identical(_running, job)) return;
+            final end = _now();
+            job._emit(
+              GenerationDone(
+                InferenceStats(
+                  modelId: spec.id,
+                  loadMs: load.inMilliseconds,
+                  queueMs: dequeuedAt.difference(job.enqueuedAt).inMilliseconds,
+                  ttftMs: (first ?? end).difference(started).inMilliseconds,
+                  generationMs: end.difference(started).inMilliseconds,
+                  outputTokens: tokens,
+                ),
+              ),
+            );
+            _finishRunning();
+          },
+          cancelOnError: true,
+        );
     await done?.future;
   }
 

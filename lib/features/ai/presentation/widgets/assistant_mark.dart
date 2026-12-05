@@ -46,14 +46,14 @@ class AssistantGlyph extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => SizedBox.square(
-        dimension: size,
-        child: CustomPaint(
-          painter: _MeshGlyph(
-            color: color ?? IconTheme.of(context).color ?? Theme.of(context).colorScheme.onSurface,
-            scale: 0.92,
-          ),
-        ),
-      );
+    dimension: size,
+    child: CustomPaint(
+      painter: _MeshGlyph(
+        color: color ?? IconTheme.of(context).color ?? Theme.of(context).colorScheme.onSurface,
+        scale: 0.92,
+      ),
+    ),
+  );
 }
 
 class _MeshGlyph extends CustomPainter {
@@ -70,10 +70,7 @@ class _MeshGlyph extends CustomPainter {
     final r = size.shortestSide * scale / 2;
     // Three outer nodes, top one slightly larger: reads as "one asks, the
     // mesh answers" at a glance, and stays legible at 18 px.
-    final nodes = [
-      for (var i = 0; i < 3; i++)
-        c + Offset.fromDirection(-math.pi / 2 + i * 2 * math.pi / 3, r * 0.86),
-    ];
+    final nodes = [for (var i = 0; i < 3; i++) c + Offset.fromDirection(-math.pi / 2 + i * 2 * math.pi / 3, r * 0.86)];
     final line = Paint()
       ..color = color.withValues(alpha: 0.85)
       ..strokeWidth = math.max(1.2, size.shortestSide * 0.055)

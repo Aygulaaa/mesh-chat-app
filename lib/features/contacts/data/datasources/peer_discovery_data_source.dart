@@ -22,9 +22,7 @@ class DiscoveredPeer {
 /// "Remote" data source of the contacts feature: turns announce packets
 /// coming from the mesh into [DiscoveredPeer]s.
 class PeerDiscoveryDataSource {
-  PeerDiscoveryDataSource({required MeshNode node, required CryptoService crypto})
-      : _node = node,
-        _crypto = crypto;
+  PeerDiscoveryDataSource({required MeshNode node, required CryptoService crypto}) : _node = node, _crypto = crypto;
 
   final MeshNode _node;
   final CryptoService _crypto;

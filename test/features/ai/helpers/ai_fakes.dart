@@ -106,12 +106,13 @@ class FakeKnowledge implements KnowledgeAccess {
   final String contentHash;
 
   @override
-  List<KnowledgeChunk> chunksByIds(List<String> ids) =>
-      [for (final c in chunks) if (ids.contains(c.id)) c];
+  List<KnowledgeChunk> chunksByIds(List<String> ids) => [
+    for (final c in chunks)
+      if (ids.contains(c.id)) c,
+  ];
 
   @override
-  Future<List<RetrievedChunk>> retrieve(String query) async =>
-      [for (final c in chunks) RetrievedChunk(c, 0.9)];
+  Future<List<RetrievedChunk>> retrieve(String query) async => [for (final c in chunks) RetrievedChunk(c, 0.9)];
 }
 
 AiModelSpec testModel() => ModelCatalog.gemma3;
@@ -125,9 +126,41 @@ class FakeEmbedder implements Embedder {
   int queries = 0;
 
   static const _stop = {
-    'the', 'and', 'for', 'you', 'your', 'with', 'how', 'should', 'use', 'not', 'are', 'can',
-    'this', 'that', 'from', 'into', 'out', 'any', 'all', 'has', 'have', 'its', 'but', 'what',
-    'when', 'then', 'them', 'they', 'there', 'their', 'who', 'was', 'were', 'will', 'about',
+    'the',
+    'and',
+    'for',
+    'you',
+    'your',
+    'with',
+    'how',
+    'should',
+    'use',
+    'not',
+    'are',
+    'can',
+    'this',
+    'that',
+    'from',
+    'into',
+    'out',
+    'any',
+    'all',
+    'has',
+    'have',
+    'its',
+    'but',
+    'what',
+    'when',
+    'then',
+    'them',
+    'they',
+    'there',
+    'their',
+    'who',
+    'was',
+    'were',
+    'will',
+    'about',
   };
 
   @override

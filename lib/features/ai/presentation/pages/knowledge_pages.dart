@@ -14,11 +14,11 @@ class KnowledgePage extends StatelessWidget {
   final KnowledgeRepository repository;
 
   static IconData _iconFor(String category) => switch (category) {
-        'first-aid' => Icons.healing_rounded,
-        'emergency' => Icons.emergency_rounded,
-        'connectivity' => Icons.cell_tower_rounded,
-        _ => Icons.description_outlined,
-      };
+    'first-aid' => Icons.healing_rounded,
+    'emergency' => Icons.emergency_rounded,
+    'connectivity' => Icons.cell_tower_rounded,
+    _ => Icons.description_outlined,
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -35,18 +35,16 @@ class KnowledgePage extends StatelessWidget {
             padding: const EdgeInsets.only(top: 4, bottom: 32),
             children: [
               SettingsGroup(
-                footer: 'Content ${k.contentHash.isEmpty ? '–' : k.contentHash}. Phones with the same '
+                footer:
+                    'Content ${k.contentHash.isEmpty ? '–' : k.contentHash}. Phones with the same '
                     'guide can ask each other using section references instead of text.',
                 children: [
                   SettingsRow(
-                    leading: IconTile(
-                      switch (k.status) {
-                        KnowledgeIndexStatus.ready => Icons.check_rounded,
-                        KnowledgeIndexStatus.failed => Icons.error_outline_rounded,
-                        _ => Icons.manage_search_rounded,
-                      },
-                      color: k.status == KnowledgeIndexStatus.ready ? palette.online : null,
-                    ),
+                    leading: IconTile(switch (k.status) {
+                      KnowledgeIndexStatus.ready => Icons.check_rounded,
+                      KnowledgeIndexStatus.failed => Icons.error_outline_rounded,
+                      _ => Icons.manage_search_rounded,
+                    }, color: k.status == KnowledgeIndexStatus.ready ? palette.online : null),
                     title: switch (k.status) {
                       KnowledgeIndexStatus.noEmbedder => 'Search is off',
                       KnowledgeIndexStatus.indexing => 'Preparing the guide',
@@ -74,7 +72,8 @@ class KnowledgePage extends StatelessWidget {
               ),
               SettingsGroup(
                 header: '${k.docs.length} documents',
-                footer: 'To add a document, put a Markdown file with a title and sources at the top into '
+                footer:
+                    'To add a document, put a Markdown file with a title and sources at the top into '
                     'assets/knowledge/ and rebuild the app.',
                 children: [
                   for (final d in k.docs)
@@ -87,9 +86,11 @@ class KnowledgePage extends StatelessWidget {
                         if (d.lastReviewed.isNotEmpty) 'reviewed ${d.lastReviewed}',
                       ].join(' · '),
                       trailing: Icon(Icons.chevron_right_rounded, color: palette.subtle),
-                      onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
-                        builder: (_) => ChunkViewerPage(title: d.title, chunks: repository.chunksOf(d.path), doc: d),
-                      )),
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => ChunkViewerPage(title: d.title, chunks: repository.chunksOf(d.path), doc: d),
+                        ),
+                      ),
                     ),
                 ],
               ),
@@ -125,7 +126,12 @@ class _ChunkViewerPageState extends State<ChunkViewerPage> {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         final ctx = _highlightKey.currentContext;
         if (ctx != null) {
-          Scrollable.ensureVisible(ctx, duration: const Duration(milliseconds: 350), alignment: 0.1, curve: Curves.easeOutCubic);
+          Scrollable.ensureVisible(
+            ctx,
+            duration: const Duration(milliseconds: 350),
+            alignment: 0.1,
+            curve: Curves.easeOutCubic,
+          );
         }
       });
     }
@@ -142,8 +148,11 @@ class _ChunkViewerPageState extends State<ChunkViewerPage> {
           ? Center(
               child: Padding(
                 padding: const EdgeInsets.all(32),
-                child: Text('This section is not in the guide on this phone.',
-                    textAlign: TextAlign.center, style: TextStyle(color: palette.subtle)),
+                child: Text(
+                  'This section is not in the guide on this phone.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: palette.subtle),
+                ),
               ),
             )
           : SingleChildScrollView(
@@ -208,8 +217,10 @@ class _Section extends StatelessWidget {
           if (highlighted)
             Padding(
               padding: const EdgeInsets.only(bottom: 6),
-              child: Text('CITED IN THE ANSWER',
-                  style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, letterSpacing: 1, color: primary)),
+              child: Text(
+                'CITED IN THE ANSWER',
+                style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, letterSpacing: 1, color: primary),
+              ),
             ),
           Text(chunk.section, style: theme.textTheme.titleMedium),
           const SizedBox(height: 6),

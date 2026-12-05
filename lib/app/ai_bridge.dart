@@ -24,66 +24,61 @@ import 'di/injection_container.dart';
 abstract final class AiBridge {
   // ------------------------------------------------------------- navigation
 
-  static Future<void> openSettings(BuildContext context) =>
-      Navigator.of(context).push(MaterialPageRoute<void>(
-        builder: (ctx) => AiSettingsPage(
-          onOpenKnowledge: () => openKnowledge(ctx),
-          onOpenDebug: () => openDebug(ctx),
-          onOpenAssistant: () => openAssistant(ctx),
-        ),
-      ));
+  static Future<void> openSettings(BuildContext context) => Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (ctx) => AiSettingsPage(
+        onOpenKnowledge: () => openKnowledge(ctx),
+        onOpenDebug: () => openDebug(ctx),
+        onOpenAssistant: () => openAssistant(ctx),
+      ),
+    ),
+  );
 
-  static Future<void> openAssistant(BuildContext context) =>
-      Navigator.of(context).push(MaterialPageRoute<void>(
-        builder: (ctx) => BlocProvider(
-          create: (_) => sl<AssistantCubit>(),
-          child: AssistantPage(
-            onOpenSource: (s) => openSource(ctx, s),
-            onOpenSettings: () => openSettings(ctx),
-          ),
-        ),
-      ));
+  static Future<void> openAssistant(BuildContext context) => Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (ctx) => BlocProvider(
+        create: (_) => sl<AssistantCubit>(),
+        child: AssistantPage(onOpenSource: (s) => openSource(ctx, s), onOpenSettings: () => openSettings(ctx)),
+      ),
+    ),
+  );
 
-  static Future<void> openKnowledge(BuildContext context) =>
-      Navigator.of(context).push(MaterialPageRoute<void>(
-        builder: (_) => KnowledgePage(repository: sl<KnowledgeRepository>()),
-      ));
+  static Future<void> openKnowledge(BuildContext context) => Navigator.of(
+    context,
+  ).push(MaterialPageRoute<void>(builder: (_) => KnowledgePage(repository: sl<KnowledgeRepository>())));
 
   static Future<void> openSource(BuildContext context, SourceRef s) {
     final kb = sl<KnowledgeRepository>();
     final chunk = kb.chunk(s.chunkId);
     // Show the whole document, the cited section highlighted.
     final chunks = chunk == null ? const <Never>[] : kb.chunksOf(chunk.docPath);
-    return Navigator.of(context).push(MaterialPageRoute<void>(
-      builder: (_) => ChunkViewerPage(
-        title: s.title,
-        chunks: chunks,
-        highlightId: s.chunkId,
+    return Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => ChunkViewerPage(title: s.title, chunks: chunks, highlightId: s.chunkId),
       ),
-    ));
+    );
   }
 
   static Future<void> openDebug(BuildContext context) {
     final ai = context.read<AiSettingsCubit>().state;
-    return Navigator.of(context).push(MaterialPageRoute<void>(
-      builder: (_) => BlocProvider(
-        create: (_) => sl<AiDebugCubit>(),
-        child: AiDebugPage(
-          providers: sl<AiRuntime>().providers,
-          hasLocalModel: ai.hasLocalModel,
+    return Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => BlocProvider(
+          create: (_) => sl<AiDebugCubit>(),
+          child: AiDebugPage(providers: sl<AiRuntime>().providers, hasLocalModel: ai.hasLocalModel),
         ),
       ),
-    ));
+    );
   }
 
   // --------------------------------------------------------------- in chats
 
   /// Text messages only; stickers and files are skipped.
   static List<TranscriptLine> transcript(List<ChatMessage> messages, String contactName) => [
-        for (final m in messages)
-          if (m.kind == MessageKind.text && m.text.trim().isNotEmpty)
-            TranscriptLine(fromMe: m.isOutgoing, author: contactName, text: m.text, at: m.timestamp),
-      ];
+    for (final m in messages)
+      if (m.kind == MessageKind.text && m.text.trim().isNotEmpty)
+        TranscriptLine(fromMe: m.isOutgoing, author: contactName, text: m.text, at: m.timestamp),
+  ];
 
   /// "What did I miss?" in the chat app bar (only with a local model).
   static Widget catchUpAction(BuildContext context, ChatAccessoryContext chat) {
@@ -108,11 +103,9 @@ abstract final class AiBridge {
   /// setting on).
   static Widget smartReplies(BuildContext context, ChatAccessoryContext chat) {
     return BlocBuilder<AiSettingsCubit, AiSettingsState>(
-      buildWhen: (a, b) =>
-          a.hasLocalModel != b.hasLocalModel || a.settings.smartReplies != b.settings.smartReplies,
-      builder: (context, ai) => ai.hasLocalModel && ai.settings.smartReplies
-          ? _SmartReplyHost(chat: chat)
-          : const SizedBox.shrink(),
+      buildWhen: (a, b) => a.hasLocalModel != b.hasLocalModel || a.settings.smartReplies != b.settings.smartReplies,
+      builder: (context, ai) =>
+          ai.hasLocalModel && ai.settings.smartReplies ? _SmartReplyHost(chat: chat) : const SizedBox.shrink(),
     );
   }
 }
@@ -160,7 +153,7 @@ class _SmartReplyHostState extends State<_SmartReplyHost> {
 
   @override
   Widget build(BuildContext context) => BlocProvider.value(
-        value: _cubit,
-        child: SmartReplyBar(onSend: widget.chat.sendText),
-      );
+    value: _cubit,
+    child: SmartReplyBar(onSend: widget.chat.sendText),
+  );
 }

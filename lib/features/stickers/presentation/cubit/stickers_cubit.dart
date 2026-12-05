@@ -32,10 +32,10 @@ class StickersCubit extends Cubit<StickersState> {
     required GetStickerPacks getPacks,
     required ImportCustomSticker importSticker,
     required DeleteCustomSticker deleteSticker,
-  })  : _getPacks = getPacks,
-        _import = importSticker,
-        _delete = deleteSticker,
-        super(const StickersState());
+  }) : _getPacks = getPacks,
+       _import = importSticker,
+       _delete = deleteSticker,
+       super(const StickersState());
 
   final GetStickerPacks _getPacks;
   final ImportCustomSticker _import;
@@ -43,10 +43,12 @@ class StickersCubit extends Cubit<StickersState> {
 
   Future<void> load() async {
     final r = await _getPacks(const NoParams());
-    emit(r.fold(
-      (f) => StickersState(loading: false, error: f.message),
-      (packs) => StickersState(packs: packs, loading: false),
-    ));
+    emit(
+      r.fold(
+        (f) => StickersState(loading: false, error: f.message),
+        (packs) => StickersState(packs: packs, loading: false),
+      ),
+    );
   }
 
   /// Returns an error message, or `null` on success.

@@ -27,9 +27,9 @@ class ModelRepositoryImpl implements ModelRepository {
     required Directory modelsDir,
     required DeviceProbe device,
     required Future<void> Function(AiModelSpec spec) onDelete,
-  })  : _dir = modelsDir,
-        _device = device,
-        _onDelete = onDelete {
+  }) : _dir = modelsDir,
+       _device = device,
+       _onDelete = onDelete {
     for (final m in ModelCatalog.all) {
       _states[m.id] = _onDisk(m) ? const ModelInstalled() : const ModelNotInstalled();
     }
@@ -81,19 +81,19 @@ class ModelRepositoryImpl implements ModelRepository {
     }
     final size = await source.length();
     if (size != spec.sizeBytes) {
-      return Result.err(ValidationFailure(
-        'This is not the ${spec.displayName} file: expected ${spec.fileName} '
-        '(${_mb(spec.sizeBytes)}), got ${p.basename(path)} (${_mb(size)}).',
-      ));
+      return Result.err(
+        ValidationFailure(
+          'This is not the ${spec.displayName} file: expected ${spec.fileName} '
+          '(${_mb(spec.sizeBytes)}), got ${p.basename(path)} (${_mb(size)}).',
+        ),
+      );
     }
     final profile = await _device.profile();
     // The picked copy already occupies the space; only the engine cache
     // needs headroom.
     final needed = (spec.sizeBytes * (AiConstants.importDiskHeadroom - 1)).round();
     if (profile.freeDiskBytes > 0 && profile.freeDiskBytes < needed) {
-      return Result.err(StorageFailure(
-        'Not enough free space: ${_mb(needed)} more needed.',
-      ));
+      return Result.err(StorageFailure('Not enough free space: ${_mb(needed)} more needed.'));
     }
 
     _cancelled.remove(spec.id);
@@ -110,7 +110,8 @@ class ModelRepositoryImpl implements ModelRepository {
     }
     _set(spec.id, const ModelVerifying());
     if (digest != spec.sha256) {
-      const msg = 'The file is damaged or a different version (checksum mismatch). '
+      const msg =
+          'The file is damaged or a different version (checksum mismatch). '
           'Download it again from the link.';
       _set(spec.id, const ModelImportFailed(msg));
       return const Result.err(ValidationFailure(msg));

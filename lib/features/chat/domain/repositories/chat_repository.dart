@@ -19,20 +19,11 @@ abstract interface class ChatRepository {
 
   /// Encrypts and sends [text]. Succeeds even if nobody is in range: the
   /// message is queued and retried automatically.
-  Future<Result<ChatMessage>> sendText({
-    required String contactId,
-    required String text,
-  });
+  Future<Result<ChatMessage>> sendText({required String contactId, required String text});
 
-  Future<Result<ChatMessage>> sendSticker({
-    required String contactId,
-    required StickerRef sticker,
-  });
+  Future<Result<ChatMessage>> sendSticker({required String contactId, required StickerRef sticker});
 
   /// Compresses (photos/videos), hashes and transfers a file in encrypted
   /// chunks.
-  Future<Result<ChatMessage>> sendAttachment({
-    required String contactId,
-    required AttachmentDraft draft,
-  });
+  Future<Result<ChatMessage>> sendAttachment({required String contactId, required AttachmentDraft draft});
 }

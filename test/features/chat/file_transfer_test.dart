@@ -16,6 +16,7 @@ import 'package:mesh_chat_app/features/chat/data/datasources/attachment_local_da
 import 'package:mesh_chat_app/features/chat/data/datasources/chat_mesh_data_source.dart';
 import 'package:mesh_chat_app/features/chat/data/models/attachment_record.dart';
 import 'package:mesh_chat_app/features/chat/data/transfer/file_transfer_manager.dart';
+import 'package:mesh_chat_app/features/chat/data/transfer/transfer_stats.dart';
 import 'package:mesh_chat_app/features/chat/domain/entities/chat_message.dart';
 import 'package:mesh_chat_app/features/contacts/domain/entities/contact.dart';
 import 'package:mesh_chat_app/features/contacts/domain/repositories/contact_repository.dart';
@@ -31,16 +32,13 @@ class MemAttachments implements AttachmentLocalDataSource {
   @override
   Future<AttachmentRecord?> get(String id) async => rows[id];
   @override
-  Future<AttachmentRecord?> byMessageId(String id) async =>
-      rows.values.where((r) => r.messageId == id).firstOrNull;
+  Future<AttachmentRecord?> byMessageId(String id) async => rows.values.where((r) => r.messageId == id).firstOrNull;
   @override
-  Future<List<AttachmentRecord>> unfinished({required bool outgoing}) async =>
-      rows.values
-          .where((r) =>
-              r.outgoing == outgoing &&
-              r.status != AttachmentStatus.complete &&
-              r.status != AttachmentStatus.failed)
-          .toList();
+  Future<List<AttachmentRecord>> unfinished({required bool outgoing}) async => rows.values
+      .where(
+        (r) => r.outgoing == outgoing && r.status != AttachmentStatus.complete && r.status != AttachmentStatus.failed,
+      )
+      .toList();
   @override
   Future<void> saveProgress(AttachmentRecord r) async => rows[r.transferId] = r;
   @override
@@ -59,17 +57,25 @@ class MemContacts implements ContactRepository {
   final Map<String, Contact> byId = {};
 
   @override
-  Future<Result<Contact>> getContact(String id) async => byId[id] == null
-      ? Result.err(NotFoundFailure(id))
-      : Result.ok(byId[id]!);
+  Future<Result<Contact>> getContact(String id) async =>
+      byId[id] == null ? Result.err(NotFoundFailure(id)) : Result.ok(byId[id]!);
 
   @override
   dynamic noSuchMethod(Invocation i) => throw UnimplementedError();
 }
 
 class Phone {
-  Phone(this.name, this.crypto, this.transport, this.node, this.chat,
-      this.transfers, this.contacts, this.store);
+  Phone(
+    this.name,
+    this.crypto,
+    this.transport,
+    this.node,
+    this.chat,
+    this.transfers,
+    this.contacts,
+    this.store,
+    this.stats,
+  );
 
   final String name;
   final CryptoService crypto;
@@ -79,16 +85,12 @@ class Phone {
   final FileTransferManager transfers;
   final MemContacts contacts;
   final MediaStore store;
+  final TransferStatsLog stats;
   final completed = <AttachmentRecord>[];
 
   String get id => bytesToHex(crypto.myNodeId);
 
-  static Future<Phone> create(
-    String name,
-    FakeRadio radio,
-    Directory root,
-    DateTime Function() clock,
-  ) async {
+  static Future<Phone> create(String name, FakeRadio radio, Directory root, DateTime Function() clock) async {
     final crypto = CryptoService()..useIdentity(await CryptoService().generateIdentityKeys());
     final transport = FakeTransport(name, radio);
     final node = MeshNode(transport: transport);
@@ -96,15 +98,16 @@ class Phone {
     final contacts = MemContacts();
     final store = MediaStore(Directory('${root.path}/$name'));
     await store.ensureDirs();
+    final stats = TransferStatsLog(File('${root.path}/$name/stats.jsonl'));
     final transfers = FileTransferManager(
       remote: chat,
       attachments: MemAttachments(),
       store: store,
       contacts: contacts,
+      stats: stats,
       clock: clock,
     );
-    final phone =
-        Phone(name, crypto, transport, node, chat, transfers, contacts, store);
+    final phone = Phone(name, crypto, transport, node, chat, transfers, contacts, store, stats);
     transfers.onIncomingComplete = (r) async => phone.completed.add(r);
 
     // Minimal version of what ChatRepositoryImpl does with the inbox.
@@ -129,21 +132,18 @@ class Phone {
     });
     await node.start(
       localNodeId: crypto.myNodeId,
-      announcePayload: AnnouncePayload(
-        publicKey: crypto.myPublicKey,
-        displayName: name,
-      ).encode(),
+      announcePayload: AnnouncePayload(publicKey: crypto.myPublicKey, displayName: name).encode(),
     );
     await transfers.init(startTimer: false);
     return phone;
   }
 
   void knows(Phone other) => contacts.byId[other.id] = Contact(
-        id: other.id,
-        publicKey: other.crypto.myPublicKey,
-        displayName: other.name,
-        isVerified: true,
-      );
+    id: other.id,
+    publicKey: other.crypto.myPublicKey,
+    displayName: other.name,
+    isVerified: true,
+  );
 
   /// Prepares an outgoing transfer of [bytes] and sends manifest + chunks.
   Future<AttachmentRecord> sendFile(Phone to, Uint8List bytes) async {
@@ -311,19 +311,41 @@ void main() {
     restarted.dispose();
   });
 
-  test('stored attachment paths are re-rooted into the current media folder',
-      () {
+  test('stored attachment paths are re-rooted into the current media folder', () {
     // iOS moves the app container on every install/update.
-    const old = '/var/mobile/Containers/Data/Application/OLD/Documents/'
+    const old =
+        '/var/mobile/Containers/Data/Application/OLD/Documents/'
         'media/ab12.jpg';
-    expect(
-      MediaStore.resolveIn('/new/Documents/media', old),
-      '/new/Documents/media/ab12.jpg',
-    );
-    expect(
-      MediaStore.resolveIn('/new/Documents/media', 'ab12.jpg'),
-      '/new/Documents/media/ab12.jpg',
-    );
+    expect(MediaStore.resolveIn('/new/Documents/media', old), '/new/Documents/media/ab12.jpg');
+    expect(MediaStore.resolveIn('/new/Documents/media', 'ab12.jpg'), '/new/Documents/media/ab12.jpg');
+  });
+
+  test('both ends record the speed of a finished transfer', () async {
+    final data = randomFile(20 * 1024);
+    final rec = await alice.sendFile(carol, data);
+    await runUntilComplete(carol);
+    expect(carol.completed, hasLength(1));
+
+    final received = (await carol.stats.recent()).single;
+    expect(received.outgoing, isFalse);
+    expect(received.bytes, data.length);
+    expect(received.chunks, rec.chunkCount);
+    expect(received.hops, 1, reason: 'one relay (bob) between alice and carol');
+    expect(received.kind, 'file');
+
+    // The ACK reaching alice closes her measurement.
+    now = now.add(const Duration(seconds: 4));
+    await alice.transfers.onDelivered(rec.messageId);
+    final sent = (await alice.stats.recent()).single;
+    expect(sent.outgoing, isTrue);
+    expect(sent.bytes, data.length);
+    expect(sent.elapsedMs, greaterThanOrEqualTo(4000));
+    expect(sent.extraChunks, 0);
+
+    // Kept on disk across restarts.
+    final reopened = TransferStatsLog(alice.stats.file);
+    expect((await reopened.recent()).single.toJson(), sent.toJson());
+    expect((await reopened.csv()).split('\n').first, TransferStat.csvHeader);
   });
 
   test('relay cannot read chunks it forwards', () async {

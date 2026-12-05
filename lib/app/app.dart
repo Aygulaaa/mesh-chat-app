@@ -39,13 +39,11 @@ class MeshChatApp extends StatelessWidget {
             duration: const Duration(milliseconds: 400),
             child: switch (state) {
               IdentityLoading() => const Scaffold(
-                  key: ValueKey('loading'),
-                  body: Center(child: CircularProgressIndicator()),
-                ),
-              IdentityMissing(:final error) =>
-                OnboardingPage(key: const ValueKey('onboarding'), error: error),
-              IdentityReady(:final identity) =>
-                HomePage(key: const ValueKey('home'), identity: identity),
+                key: ValueKey('loading'),
+                body: Center(child: CircularProgressIndicator()),
+              ),
+              IdentityMissing(:final error) => OnboardingPage(key: const ValueKey('onboarding'), error: error),
+              IdentityReady(:final identity) => HomePage(key: const ValueKey('home'), identity: identity),
             },
           ),
         ),

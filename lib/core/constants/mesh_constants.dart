@@ -13,8 +13,7 @@ abstract final class MeshConstants {
   /// Single characteristic used in both directions:
   ///  * central -> peripheral : GATT write
   ///  * peripheral -> central : GATT indication
-  static const String dataCharacteristicUuid =
-      '7b5e0002-3c1a-4d8e-9f2a-6d1b2c3e4f50';
+  static const String dataCharacteristicUuid = '7b5e0002-3c1a-4d8e-9f2a-6d1b2c3e4f50';
 
   // ---------------------------------------------------------------------------
   // Protocol
@@ -54,7 +53,11 @@ abstract final class MeshConstants {
   static const int maxAttachmentBytes = 5 * 1024 * 1024;
 
   static const Duration maxVoiceDuration = Duration(minutes: 3);
-  static const Duration maxVideoDuration = Duration(seconds: 60);
+
+  /// 30 s at the 640×480 preset is ≈ 3–4 MB, inside [maxAttachmentBytes].
+  /// 60 s often was not (the plugin keeps the source audio bitrate), and the
+  /// user only learned that after a long transcode.
+  static const Duration maxVideoDuration = Duration(seconds: 30);
 
   /// Receiver asks for missing chunks when nothing arrived for this long.
   static const Duration transferStallTimeout = Duration(seconds: 6);
@@ -102,11 +105,6 @@ abstract final class MeshConstants {
   /// Restart the BLE scan periodically (Android silently degrades
   /// very long scans).
   static const Duration scanRestartInterval = Duration(minutes: 4);
-
-  /// Pause between consecutive indications to the same central. Android and
-  /// iOS GATT servers drop indications if they are pushed faster than the
-  /// connection interval.
-  static const Duration indicationPacing = Duration(milliseconds: 40);
 
   /// Max simultaneous outgoing BLE connections (Android supports ~7 total).
   static const int maxCentralConnections = 5;

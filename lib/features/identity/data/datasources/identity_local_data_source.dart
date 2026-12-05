@@ -37,14 +37,8 @@ class IdentityLocalDataSource {
   }
 
   Future<void> write(StoredIdentity identity) async {
-    await _storage.write(
-      key: _kPrivate,
-      value: base64.encode(identity.keys.privateKey),
-    );
-    await _storage.write(
-      key: _kPublic,
-      value: base64.encode(identity.keys.publicKey),
-    );
+    await _storage.write(key: _kPrivate, value: base64.encode(identity.keys.privateKey));
+    await _storage.write(key: _kPublic, value: base64.encode(identity.keys.publicKey));
     await _storage.write(key: _kName, value: identity.displayName);
   }
 }

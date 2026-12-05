@@ -10,8 +10,7 @@ class ByteWriter {
 
   void u16(int v) => _b.add([(v >> 8) & 0xFF, v & 0xFF]);
 
-  void u32(int v) =>
-      _b.add([(v >> 24) & 0xFF, (v >> 16) & 0xFF, (v >> 8) & 0xFF, v & 0xFF]);
+  void u32(int v) => _b.add([(v >> 24) & 0xFF, (v >> 16) & 0xFF, (v >> 8) & 0xFF, v & 0xFF]);
 
   void raw(List<int> bytes) => _b.add(bytes);
 
@@ -70,10 +69,7 @@ class ByteReader {
 
   int u32() {
     _need(4);
-    final v = (_data[_pos] << 24) |
-        (_data[_pos + 1] << 16) |
-        (_data[_pos + 2] << 8) |
-        _data[_pos + 3];
+    final v = (_data[_pos] << 24) | (_data[_pos + 1] << 16) | (_data[_pos + 2] << 8) | _data[_pos + 3];
     _pos += 4;
     return v;
   }

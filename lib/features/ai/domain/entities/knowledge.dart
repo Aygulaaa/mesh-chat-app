@@ -101,14 +101,13 @@ class KnowledgeState extends Equatable {
     String? error,
     bool clearError = false,
     String? contentHash,
-  }) =>
-      KnowledgeState(
-        docs: docs ?? this.docs,
-        status: status ?? this.status,
-        progress: progress ?? this.progress,
-        error: clearError ? null : (error ?? this.error),
-        contentHash: contentHash ?? this.contentHash,
-      );
+  }) => KnowledgeState(
+    docs: docs ?? this.docs,
+    status: status ?? this.status,
+    progress: progress ?? this.progress,
+    error: clearError ? null : (error ?? this.error),
+    contentHash: contentHash ?? this.contentHash,
+  );
 
   @override
   List<Object?> get props => [docs, status, progress, error, contentHash];

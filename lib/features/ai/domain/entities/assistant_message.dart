@@ -6,11 +6,7 @@ enum AnswerStatus { streaming, done, stopped, failed }
 
 /// A knowledge-base source shown as a chip under an answer.
 class SourceRef extends Equatable {
-  const SourceRef({
-    required this.chunkId,
-    required this.title,
-    required this.section,
-  });
+  const SourceRef({required this.chunkId, required this.title, required this.section});
 
   final String chunkId;
   final String title;
@@ -78,33 +74,32 @@ class AssistantMessage extends Equatable {
     String? notice,
     String? error,
     bool clearNotice = false,
-  }) =>
-      AssistantMessage(
-        id: id,
-        role: role,
-        text: text ?? this.text,
-        createdAt: createdAt,
-        status: status ?? this.status,
-        sources: sources ?? this.sources,
-        fromKnowledgeBase: fromKnowledgeBase ?? this.fromKnowledgeBase,
-        emergency: emergency ?? this.emergency,
-        doseWarning: doseWarning ?? this.doseWarning,
-        servedBy: servedBy ?? this.servedBy,
-        notice: clearNotice ? null : (notice ?? this.notice),
-        error: error ?? this.error,
-      );
+  }) => AssistantMessage(
+    id: id,
+    role: role,
+    text: text ?? this.text,
+    createdAt: createdAt,
+    status: status ?? this.status,
+    sources: sources ?? this.sources,
+    fromKnowledgeBase: fromKnowledgeBase ?? this.fromKnowledgeBase,
+    emergency: emergency ?? this.emergency,
+    doseWarning: doseWarning ?? this.doseWarning,
+    servedBy: servedBy ?? this.servedBy,
+    notice: clearNotice ? null : (notice ?? this.notice),
+    error: error ?? this.error,
+  );
 
   @override
   List<Object?> get props => [
-        id,
-        text,
-        status,
-        sources,
-        fromKnowledgeBase,
-        emergency,
-        doseWarning,
-        servedBy,
-        notice,
-        error,
-      ];
+    id,
+    text,
+    status,
+    sources,
+    fromKnowledgeBase,
+    emergency,
+    doseWarning,
+    servedBy,
+    notice,
+    error,
+  ];
 }

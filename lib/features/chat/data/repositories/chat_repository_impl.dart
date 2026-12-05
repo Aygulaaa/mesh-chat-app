@@ -46,24 +46,23 @@ class ChatRepositoryImpl implements ChatRepository {
     required FileTransferManager transfers,
     required MediaProcessor media,
     required MediaStore store,
-  })  : _local = local,
-        _attachments = attachments,
-        _remote = remote,
-        _contacts = contacts,
-        _transfers = transfers,
-        _media = media,
-        _store = store {
+  }) : _local = local,
+       _attachments = attachments,
+       _remote = remote,
+       _contacts = contacts,
+       _transfers = transfers,
+       _media = media,
+       _store = store {
     _transfers.onIncomingComplete = _ackCompletedTransfer;
     _subs
       ..add(_remote.incoming.listen(_onIncoming))
-      ..add(_remote.neighborJoined.listen((_) {
-        _retryOutbox(force: true);
-        _transfers.onNeighborJoined();
-      }));
-    _timer = Timer.periodic(
-      MeshConstants.outboxRetryInterval,
-      (_) => _retryOutbox(),
-    );
+      ..add(
+        _remote.neighborJoined.listen((_) {
+          _retryOutbox(force: true);
+          _transfers.onNeighborJoined();
+        }),
+      );
+    _timer = Timer.periodic(MeshConstants.outboxRetryInterval, (_) => _retryOutbox());
     unawaited(_resumeReceipts());
   }
 
@@ -95,8 +94,7 @@ class ChatRepositoryImpl implements ChatRepository {
 
   /// A receipt older than this is rebuilt: relays drop packets older than
   /// [MeshConstants.packetMaxAge].
-  static final _receiptMaxAge =
-      MeshConstants.packetMaxAge - const Duration(hours: 1);
+  static final _receiptMaxAge = MeshConstants.packetMaxAge - const Duration(hours: 1);
 
   /// When we last ACKed each incoming message (insertion ordered).
   final Map<String, DateTime> _lastAckAt = {};
@@ -119,8 +117,7 @@ class ChatRepositoryImpl implements ChatRepository {
   // ===========================================================================
 
   @override
-  Stream<List<ChatMessage>> watchConversation(String contactId) =>
-      _local.watchConversation(contactId);
+  Stream<List<ChatMessage>> watchConversation(String contactId) => _local.watchConversation(contactId);
 
   @override
   Stream<List<ConversationSummary>> watchSummaries() => _local.watchSummaries();
@@ -143,52 +140,37 @@ class ChatRepositoryImpl implements ChatRepository {
   // ===========================================================================
 
   @override
-  Future<Result<ChatMessage>> sendText({
-    required String contactId,
-    required String text,
-  }) =>
-      _sendContent(
-        contactId: contactId,
-        content: TextContent(text),
-        build: (id, ts) => ChatMessage(
-          id: id,
-          contactId: contactId,
-          text: text,
-          isOutgoing: true,
-          timestamp: ts,
-          status: MessageStatus.queued,
-        ),
-      );
+  Future<Result<ChatMessage>> sendText({required String contactId, required String text}) => _sendContent(
+    contactId: contactId,
+    content: TextContent(text),
+    build: (id, ts) => ChatMessage(
+      id: id,
+      contactId: contactId,
+      text: text,
+      isOutgoing: true,
+      timestamp: ts,
+      status: MessageStatus.queued,
+    ),
+  );
 
   @override
-  Future<Result<ChatMessage>> sendSticker({
-    required String contactId,
-    required StickerRef sticker,
-  }) =>
-      _sendContent(
-        contactId: contactId,
-        content: StickerContent(
-          packId: sticker.packId,
-          stickerId: sticker.stickerId,
-          emoji: sticker.emoji,
-        ),
-        build: (id, ts) => ChatMessage(
-          id: id,
-          contactId: contactId,
-          text: '',
-          isOutgoing: true,
-          timestamp: ts,
-          status: MessageStatus.queued,
-          kind: MessageKind.sticker,
-          sticker: sticker,
-        ),
-      );
+  Future<Result<ChatMessage>> sendSticker({required String contactId, required StickerRef sticker}) => _sendContent(
+    contactId: contactId,
+    content: StickerContent(packId: sticker.packId, stickerId: sticker.stickerId, emoji: sticker.emoji),
+    build: (id, ts) => ChatMessage(
+      id: id,
+      contactId: contactId,
+      text: '',
+      isOutgoing: true,
+      timestamp: ts,
+      status: MessageStatus.queued,
+      kind: MessageKind.sticker,
+      sticker: sticker,
+    ),
+  );
 
   @override
-  Future<Result<ChatMessage>> sendAttachment({
-    required String contactId,
-    required AttachmentDraft draft,
-  }) async {
+  Future<Result<ChatMessage>> sendAttachment({required String contactId, required AttachmentDraft draft}) async {
     final contact = (await _contacts.getContact(contactId)).valueOrNull;
     if (contact == null) {
       return Result.err(NotFoundFailure('Unknown contact $contactId'));
@@ -197,8 +179,7 @@ class ChatRepositoryImpl implements ChatRepository {
     try {
       final prepared = await _media.prepare(draft, transferId);
       final sha = await _store.sha256OfFile(prepared.path);
-      final chunkCount =
-          (prepared.sizeBytes / MeshConstants.chunkSize).ceil();
+      final chunkCount = (prepared.sizeBytes / MeshConstants.chunkSize).ceil();
       final manifest = AttachmentManifest(
         kind: FileTransferManager.wireKindOf(prepared.kind),
         transferId: hexToBytes(transferId),
@@ -253,8 +234,7 @@ class ChatRepositoryImpl implements ChatRepository {
         kind: MessageKind.attachment,
         attachment: record.toEntity(),
       );
-      await _local.insertOutgoing(message, packet.encode(),
-          transferId: transferId);
+      await _local.insertOutgoing(message, packet.encode(), transferId: transferId);
       _scheduleBackoff(message.id, attempts: 0);
 
       if (await _remote.send(packet) > 0) await _local.markSent(message.id);
@@ -284,10 +264,7 @@ class ChatRepositoryImpl implements ChatRepository {
         recipientPublicKey: contact.publicKey,
         content: content,
       );
-      var message = build(
-        packet.packetIdHex,
-        DateTime.fromMillisecondsSinceEpoch(packet.timestampMs),
-      );
+      var message = build(packet.packetIdHex, DateTime.fromMillisecondsSinceEpoch(packet.timestampMs));
       await _local.insertOutgoing(message, packet.encode());
       _scheduleBackoff(message.id, attempts: 0);
       if (await _remote.send(packet) > 0) {
@@ -333,10 +310,7 @@ class ChatRepositoryImpl implements ChatRepository {
 
     // Trust on first use: remember the sender's key; refuse if it
     // contradicts a key we already pinned.
-    final pinned = await _contacts.rememberPeer(
-      id: packet.senderHex,
-      publicKey: decrypted.senderPublicKey,
-    );
+    final pinned = await _contacts.rememberPeer(id: packet.senderHex, publicKey: decrypted.senderPublicKey);
     final contact = pinned.valueOrNull;
     if (contact == null) {
       debugPrint('[chat] rejected message: ${pinned.failureOrNull}');
@@ -348,33 +322,33 @@ class ChatRepositoryImpl implements ChatRepository {
 
     switch (decrypted.content) {
       case TextContent(:final text):
-        await _storeIncoming(ChatMessage(
-          id: id,
-          contactId: contact.id,
-          text: text,
-          isOutgoing: false,
-          timestamp: ts,
-          status: MessageStatus.received,
-          isRead: false,
-        ));
+        await _storeIncoming(
+          ChatMessage(
+            id: id,
+            contactId: contact.id,
+            text: text,
+            isOutgoing: false,
+            timestamp: ts,
+            status: MessageStatus.received,
+            isRead: false,
+          ),
+        );
         await _ack(id, contact);
 
       case StickerContent(:final packId, :final stickerId, :final emoji):
-        await _storeIncoming(ChatMessage(
-          id: id,
-          contactId: contact.id,
-          text: '',
-          isOutgoing: false,
-          timestamp: ts,
-          status: MessageStatus.received,
-          kind: MessageKind.sticker,
-          sticker: StickerRef(
-            packId: packId,
-            stickerId: stickerId,
-            emoji: emoji,
+        await _storeIncoming(
+          ChatMessage(
+            id: id,
+            contactId: contact.id,
+            text: '',
+            isOutgoing: false,
+            timestamp: ts,
+            status: MessageStatus.received,
+            kind: MessageKind.sticker,
+            sticker: StickerRef(packId: packId, stickerId: stickerId, emoji: emoji),
+            isRead: false,
           ),
-          isRead: false,
-        ));
+        );
         await _ack(id, contact);
 
       case final AttachmentManifest m:
@@ -483,8 +457,7 @@ class ChatRepositoryImpl implements ChatRepository {
     if (ids == null) return;
     // Read implies delivered: stop retrying, finish file uploads whose
     // delivery ACK got lost.
-    final newlyDelivered =
-        await _local.markReadByPeer(ids, fromContactId: contact.id);
+    final newlyDelivered = await _local.markReadByPeer(ids, fromContactId: contact.id);
     for (final id in ids) {
       _backoff.remove(id);
     }
@@ -509,34 +482,30 @@ class ChatRepositoryImpl implements ChatRepository {
   /// Builds, stores and sends receipts for every read-but-unreported
   /// message from [contactId].
   Future<void> _flushReceipts(String contactId) => _receiptQueue.run(() async {
-        try {
-          final contact =
-              (await _contacts.getContact(contactId)).valueOrNull;
-          if (contact == null) return;
-          final ids = await _local.receiptCandidates(contactId);
-          for (var i = 0; i < ids.length; i += ReadReceiptPlaintext.maxIds) {
-            final batch = ids.sublist(
-              i,
-              min(i + ReadReceiptPlaintext.maxIds, ids.length),
-            );
-            final packet = await _remote.buildReadReceipt(
-              messageIdsHex: batch,
-              recipientIdHex: contact.id,
-              recipientPublicKey: contact.publicKey,
-            );
-            await _local.queueReceipt(
-              receiptId: packet.packetIdHex,
-              contactId: contact.id,
-              wire: packet.encode(),
-              messageIds: batch,
-            );
-            _scheduleBackoff(packet.packetIdHex, attempts: 0);
-            await _remote.send(packet);
-          }
-        } catch (e) {
-          debugPrint('[chat] read receipt for $contactId failed: $e');
-        }
-      });
+    try {
+      final contact = (await _contacts.getContact(contactId)).valueOrNull;
+      if (contact == null) return;
+      final ids = await _local.receiptCandidates(contactId);
+      for (var i = 0; i < ids.length; i += ReadReceiptPlaintext.maxIds) {
+        final batch = ids.sublist(i, min(i + ReadReceiptPlaintext.maxIds, ids.length));
+        final packet = await _remote.buildReadReceipt(
+          messageIdsHex: batch,
+          recipientIdHex: contact.id,
+          recipientPublicKey: contact.publicKey,
+        );
+        await _local.queueReceipt(
+          receiptId: packet.packetIdHex,
+          contactId: contact.id,
+          wire: packet.encode(),
+          messageIds: batch,
+        );
+        _scheduleBackoff(packet.packetIdHex, attempts: 0);
+        await _remote.send(packet);
+      }
+    } catch (e) {
+      debugPrint('[chat] read receipt for $contactId failed: $e');
+    }
+  });
 
   /// Receipts that could not be built before the app was closed.
   Future<void> _resumeReceipts() async {
@@ -562,11 +531,8 @@ class ChatRepositoryImpl implements ChatRepository {
       // the database on every timer tick.
       if (now.difference(_lastExpiry) > const Duration(minutes: 5)) {
         _lastExpiry = now;
-        await _local.markFailedOlderThan(
-          now.subtract(MeshConstants.packetMaxAge),
-        );
-        final stale =
-            await _local.expireReceiptsOlderThan(now.subtract(_receiptMaxAge));
+        await _local.markFailedOlderThan(now.subtract(MeshConstants.packetMaxAge));
+        final stale = await _local.expireReceiptsOlderThan(now.subtract(_receiptMaxAge));
         for (final c in stale) {
           _scheduleReceipts(c, immediately: true);
         }
@@ -604,9 +570,6 @@ class ChatRepositoryImpl implements ChatRepository {
   void _scheduleBackoff(String id, {required int attempts}) {
     final base = MeshConstants.outboxRetryInterval.inSeconds;
     final seconds = min(base * pow(2, attempts).toInt(), 300);
-    _backoff[id] = (
-      attempts: attempts,
-      nextAt: DateTime.now().add(Duration(seconds: seconds)),
-    );
+    _backoff[id] = (attempts: attempts, nextAt: DateTime.now().add(Duration(seconds: seconds)));
   }
 }

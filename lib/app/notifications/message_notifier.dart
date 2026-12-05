@@ -24,10 +24,10 @@ class MessageNotifier {
     required GetContact getContact,
     required AppVisibility visibility,
     required NotificationService notifications,
-  })  : _watchIncoming = watchIncoming,
-        _getContact = getContact,
-        _visibility = visibility,
-        _notifications = notifications;
+  }) : _watchIncoming = watchIncoming,
+       _getContact = getContact,
+       _visibility = visibility,
+       _notifications = notifications;
 
   final WatchIncomingMessages _watchIncoming;
   final GetContact _getContact;
@@ -49,8 +49,7 @@ class MessageNotifier {
   Future<void> _onIncoming(ChatMessage m) async {
     if (_visibility.isViewingChat(m.contactId)) return;
     final name = (await _getContact(m.contactId)).valueOrNull?.displayName;
-    final lines = _shown.putIfAbsent(m.contactId, () => [])
-      ..add(NotificationLine(m.preview, m.timestamp));
+    final lines = _shown.putIfAbsent(m.contactId, () => [])..add(NotificationLine(m.preview, m.timestamp));
     if (lines.length > _maxLines) lines.removeAt(0);
     await _notifications.showConversation(
       contactId: m.contactId,

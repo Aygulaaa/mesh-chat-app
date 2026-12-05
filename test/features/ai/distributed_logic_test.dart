@@ -23,23 +23,22 @@ ProviderCapability provider(
   DateTime? seenAt,
   int adSeq = 1,
   String contentHash = '',
-}) =>
-    ProviderCapability(
-      nodeId: id,
-      publicKey: Uint8List(32),
-      modelId: 'gemma-3-1b-it',
-      maxContext: 4096,
-      batteryPercent: battery,
-      isCharging: charging,
-      accepting: accepting,
-      queueLength: queue,
-      queueCapacity: capacity,
-      contentHash: contentHash,
-      canRetrieve: canRetrieve,
-      hops: hops,
-      adSeq: adSeq,
-      seenAt: seenAt ?? DateTime.now(),
-    );
+}) => ProviderCapability(
+  nodeId: id,
+  publicKey: Uint8List(32),
+  modelId: 'gemma-3-1b-it',
+  maxContext: 4096,
+  batteryPercent: battery,
+  isCharging: charging,
+  accepting: accepting,
+  queueLength: queue,
+  queueCapacity: capacity,
+  contentHash: contentHash,
+  canRetrieve: canRetrieve,
+  hops: hops,
+  adSeq: adSeq,
+  seenAt: seenAt ?? DateTime.now(),
+);
 
 /// In-memory mesh: records what the client sends, lets the test reply.
 class FakePort implements AiMeshPort {
@@ -70,27 +69,23 @@ class FakePort implements AiMeshPort {
     return routeAvailable;
   }
 
-  void reply(String from, AiEnvelope request, AiMessage m, {int? attempt}) =>
-      _messages.add(InboundAi(
-        senderId: from,
-        senderPublicKey: Uint8List(32),
-        hops: 1,
-        envelope: AiEnvelope(
-          requestId: request.requestId,
-          attempt: attempt ?? request.attempt,
-          message: m,
-        ),
-      ));
+  void reply(String from, AiEnvelope request, AiMessage m, {int? attempt}) => _messages.add(
+    InboundAi(
+      senderId: from,
+      senderPublicKey: Uint8List(32),
+      hops: 1,
+      envelope: AiEnvelope(requestId: request.requestId, attempt: attempt ?? request.attempt, message: m),
+    ),
+  );
 
-  List<AiEnvelope> to(String id) => [for (final s in sent) if (s.to == id) s.env];
+  List<AiEnvelope> to(String id) => [
+    for (final s in sent)
+      if (s.to == id) s.env,
+  ];
 }
 
-AiRequest req() => AiRequest(
-      createdAtMs: DateTime.now().millisecondsSinceEpoch,
-      maxTokens: 100,
-      hopLimit: 3,
-      prompt: 'q',
-    );
+AiRequest req() =>
+    AiRequest(createdAtMs: DateTime.now().millisecondsSinceEpoch, maxTokens: 100, hopLimit: 3, prompt: 'q');
 
 void main() {
   group('ProviderSelector', () {
@@ -121,10 +116,10 @@ void main() {
     });
 
     test('prefers a provider that can retrieve when we need it', () {
-      final best = sel.best(
-        [provider('plain', hops: 0), provider('rag', hops: 1, canRetrieve: true)],
-        needsRetrieval: true,
-      );
+      final best = sel.best([
+        provider('plain', hops: 0),
+        provider('rag', hops: 1, canRetrieve: true),
+      ], needsRetrieval: true);
       expect(best?.nodeId, 'rag');
     });
 
@@ -260,12 +255,7 @@ void main() {
       table = CapabilityTable();
       providers.forEach(table.upsert);
       metrics = [];
-      client = RemoteInferenceClient(
-        port: port,
-        providers: table,
-        timeouts: timeouts,
-        onMetric: metrics.add,
-      );
+      client = RemoteInferenceClient(port: port, providers: table, timeouts: timeouts, onMetric: metrics.add);
     }
 
     test('first-token timeout → failover to the next provider', () {
@@ -285,7 +275,11 @@ void main() {
         expect(metrics.single.note, 'first_token_timeout');
 
         port.reply('b', toB, const AiChunk(seq: 0, text: 'hi'));
-        port.reply('b', toB, const AiEnd(lastSeq: 0, outputTokens: 1, ttftMs: 1, generationMs: 1, queueMs: 0, modelId: 'm'));
+        port.reply(
+          'b',
+          toB,
+          const AiEnd(lastSeq: 0, outputTokens: 1, ttftMs: 1, generationMs: 1, queueMs: 0, modelId: 'm'),
+        );
         async.flushMicrotasks();
         final done = events.whereType<RemoteDone>().single;
         expect(done.failovers, 1);
@@ -329,7 +323,11 @@ void main() {
         final r = port.to('a').first;
         port.reply('a', r, const AiChunk(seq: 0, text: 'A'));
         port.reply('a', r, const AiChunk(seq: 2, text: 'C'));
-        port.reply('a', r, const AiEnd(lastSeq: 2, outputTokens: 3, ttftMs: 1, generationMs: 1, queueMs: 0, modelId: 'm'));
+        port.reply(
+          'a',
+          r,
+          const AiEnd(lastSeq: 2, outputTokens: 3, ttftMs: 1, generationMs: 1, queueMs: 0, modelId: 'm'),
+        );
         async.elapse(const Duration(milliseconds: 1100));
         final resume = port.to('a').last.message as AiResume;
         expect(resume.fromSeq, 1);

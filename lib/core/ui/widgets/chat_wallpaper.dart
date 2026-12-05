@@ -18,9 +18,7 @@ class ChatWallpaper extends StatelessWidget {
       child: Stack(
         children: [
           Positioned.fill(
-            child: RepaintBoundary(
-              child: CustomPaint(painter: _DoodlePainter(palette.chatPattern)),
-            ),
+            child: RepaintBoundary(child: CustomPaint(painter: _DoodlePainter(palette.chatPattern))),
           ),
           child,
         ],
@@ -46,10 +44,7 @@ class _DoodlePainter extends CustomPainter {
 
     for (var y = -cell / 2; y < size.height + cell; y += cell) {
       for (var x = -cell / 2; x < size.width + cell; x += cell) {
-        final o = Offset(
-          x + rnd.nextDouble() * 30,
-          y + rnd.nextDouble() * 30 + ((x ~/ cell).isOdd ? cell / 2 : 0),
-        );
+        final o = Offset(x + rnd.nextDouble() * 30, y + rnd.nextDouble() * 30 + ((x ~/ cell).isOdd ? cell / 2 : 0));
         switch (rnd.nextInt(4)) {
           case 0: // tiny mesh: three linked nodes
             final a = o, b = o + const Offset(22, 8), c = o + const Offset(8, 24);
@@ -72,13 +67,7 @@ class _DoodlePainter extends CustomPainter {
               ..drawLine(o - const Offset(7, 0), o + const Offset(7, 0), stroke);
           default: // signal arcs
             for (var r = 6.0; r <= 16; r += 5) {
-              canvas.drawArc(
-                Rect.fromCircle(center: o, radius: r),
-                -pi * 0.75,
-                pi / 2,
-                false,
-                stroke,
-              );
+              canvas.drawArc(Rect.fromCircle(center: o, radius: r), -pi * 0.75, pi / 2, false, stroke);
             }
             canvas.drawCircle(o, 2.4, fill);
         }

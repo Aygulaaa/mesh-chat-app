@@ -103,10 +103,7 @@ class BleCentralManager {
       onError: (Object e) => debugPrint('[central] scan error: $e'),
     );
     await _startScan();
-    _scanRestartTimer = Timer.periodic(
-      MeshConstants.scanRestartInterval,
-      (_) => _restartScan(),
-    );
+    _scanRestartTimer = Timer.periodic(MeshConstants.scanRestartInterval, (_) => _restartScan());
   }
 
   Future<void> stop() async {
@@ -134,8 +131,7 @@ class BleCentralManager {
     }
   }
 
-  bool get _slotsFull =>
-      _links.length + _connecting.length >= MeshConstants.maxCentralConnections;
+  bool get _slotsFull => _links.length + _connecting.length >= MeshConstants.maxCentralConnections;
 
   Future<void> _startScan() async {
     if (!_running || _slotsFull) return;
@@ -158,8 +154,7 @@ class BleCentralManager {
         // every advertisement) and restart the scan when a link drops.
         continuousUpdates: !background,
         continuousDivisor: 3,
-        androidScanMode:
-            background ? AndroidScanMode.lowPower : AndroidScanMode.lowLatency,
+        androidScanMode: background ? AndroidScanMode.lowPower : AndroidScanMode.lowLatency,
         // Location permission is requested anyway (Nearby needs it), and
         // some phones filter BLE results without it.
         androidUsesFineLocation: true,
@@ -268,8 +263,7 @@ class BleCentralManager {
     } catch (e) {
       debugPrint('[central] connect to $remoteId failed: $e');
       _connecting.remove(remoteId);
-      _backoffUntil[remoteId] =
-          DateTime.now().add(MeshConstants.connectBackoff);
+      _backoffUntil[remoteId] = DateTime.now().add(MeshConstants.connectBackoff);
       for (final s in link.subs) {
         await s.cancel();
       }
@@ -294,9 +288,8 @@ class BleCentralManager {
   // ---------------------------------------------------------------------------
   // Adaptive connection priority (Android only; iOS manages it itself).
 
-  ConnectionPriority get _idlePriority => _profile == PowerProfile.background
-      ? ConnectionPriority.lowPower
-      : ConnectionPriority.balanced;
+  ConnectionPriority get _idlePriority =>
+      _profile == PowerProfile.background ? ConnectionPriority.lowPower : ConnectionPriority.balanced;
 
   /// Counts bytes per link. A link moving a file is switched to high
   /// priority (short connection interval = fast) and back to its idle

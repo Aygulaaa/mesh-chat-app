@@ -37,12 +37,7 @@ class RemoteText extends RemoteEvent {
 }
 
 class RemoteDone extends RemoteEvent {
-  const RemoteDone({
-    required this.text,
-    required this.end,
-    required this.provider,
-    required this.failovers,
-  });
+  const RemoteDone({required this.text, required this.end, required this.provider, required this.failovers});
   final String text;
   final AiEnd end;
   final ProviderCapability provider;
@@ -99,11 +94,11 @@ class RemoteInferenceClient {
     this.timeouts = const RemoteTimeouts(),
     void Function(MetricEvent event)? onMetric,
     DateTime Function()? clock,
-  })  : _port = port,
-        _providers = providers,
-        _selector = selector,
-        _onMetric = onMetric,
-        _now = clock ?? DateTime.now;
+  }) : _port = port,
+       _providers = providers,
+       _selector = selector,
+       _onMetric = onMetric,
+       _now = clock ?? DateTime.now;
 
   final RemoteTimeouts timeouts;
   final AiMeshPort _port;
@@ -141,20 +136,14 @@ class RemoteInferenceClient {
   }) {
     start();
     final id = randomBytes(AiEnvelope.requestIdLength);
-    final session = _Session(
-      client: this,
-      requestId: id,
-      request: request,
-      needsRetrieval: needsRetrieval,
-    );
+    final session = _Session(client: this, requestId: id, request: request, needsRetrieval: needsRetrieval);
     _sessions[session.idHex] = session;
     onRequestId?.call(session.idHex);
     scheduleMicrotask(() => session.begin(first));
     return session.events.stream;
   }
 
-  Future<void> cancel(String requestIdHex) async =>
-      _sessions[requestIdHex]?.cancel('Stopped');
+  Future<void> cancel(String requestIdHex) async => _sessions[requestIdHex]?.cancel('Stopped');
 
   void _onMessage(InboundAi m) {
     final s = _sessions[m.envelope.requestIdHex];
@@ -163,12 +152,8 @@ class RemoteInferenceClient {
 }
 
 class _Session {
-  _Session({
-    required this.client,
-    required this.requestId,
-    required this.request,
-    required this.needsRetrieval,
-  }) : startedAt = client._now();
+  _Session({required this.client, required this.requestId, required this.request, required this.needsRetrieval})
+    : startedAt = client._now();
 
   final RemoteInferenceClient client;
   final Uint8List requestId;
@@ -235,11 +220,11 @@ class _Session {
   }
 
   Future<int> _sendToProvider(AiMessage message) => client._port.send(
-        recipientId: _provider.nodeId,
-        recipientPublicKey: _provider.publicKey,
-        envelope: AiEnvelope(requestId: requestId, attempt: _attempt, message: message),
-        ttl: client._selector.hopLimit + 1,
-      );
+    recipientId: _provider.nodeId,
+    recipientPublicKey: _provider.publicKey,
+    envelope: AiEnvelope(requestId: requestId, attempt: _attempt, message: message),
+    ttl: client._selector.hopLimit + 1,
+  );
 
   Future<void> _sendCancel() async {
     try {
@@ -258,8 +243,7 @@ class _Session {
       case AiAccepted(:final queuePosition):
         _emit(RemoteQueued(queuePosition));
         if (_firstTokenAt == null || _stream.isEmpty) {
-          _armFirstToken(client.timeouts.firstToken +
-              client.timeouts.perQueuedJob * queuePosition);
+          _armFirstToken(client.timeouts.firstToken + client.timeouts.perQueuedJob * queuePosition);
         }
       case AiChunk(:final seq, :final text):
         _onChunk(seq, text);
@@ -335,23 +319,21 @@ class _Session {
     final from = _provider;
     unawaited(_sendCancel());
     _failed.add(from.nodeId);
-    client._onMetric?.call(MetricEvent(
-      at: client._now(),
-      kind: MetricKind.failover,
-      modelId: from.modelId,
-      hops: from.hops,
-      ok: false,
-      note: _reasonCode(reason),
-    ));
+    client._onMetric?.call(
+      MetricEvent(
+        at: client._now(),
+        kind: MetricKind.failover,
+        modelId: from.modelId,
+        hops: from.hops,
+        ok: false,
+        note: _reasonCode(reason),
+      ),
+    );
     if (_attempt >= AiConstants.maxAttempts) {
       _fail('$reason. No answer after $_attempt nearby phones.');
       return;
     }
-    final next = client._selector.best(
-      client._providers.live,
-      exclude: _failed,
-      needsRetrieval: needsRetrieval,
-    );
+    final next = client._selector.best(client._providers.live, exclude: _failed, needsRetrieval: needsRetrieval);
     if (next == null) {
       _fail('$reason. No other nearby phone can answer right now.');
       return;
@@ -382,24 +364,21 @@ class _Session {
     _finished = true;
     _cancelTimers();
     final now = client._now();
-    client._onMetric?.call(MetricEvent(
-      at: now,
-      kind: MetricKind.remoteAnswer,
-      modelId: end.modelId,
-      hops: _provider.hops,
-      queueMs: end.queueMs,
-      ttftMs: (_firstTokenAt ?? now).difference(startedAt).inMilliseconds,
-      totalMs: now.difference(startedAt).inMilliseconds,
-      outputTokens: end.outputTokens,
-      failovers: _attempt - 1,
-    ));
-    events
-      ..add(RemoteDone(
-        text: text,
-        end: end,
-        provider: _provider,
+    client._onMetric?.call(
+      MetricEvent(
+        at: now,
+        kind: MetricKind.remoteAnswer,
+        modelId: end.modelId,
+        hops: _provider.hops,
+        queueMs: end.queueMs,
+        ttftMs: (_firstTokenAt ?? now).difference(startedAt).inMilliseconds,
+        totalMs: now.difference(startedAt).inMilliseconds,
+        outputTokens: end.outputTokens,
         failovers: _attempt - 1,
-      ))
+      ),
+    );
+    events
+      ..add(RemoteDone(text: text, end: end, provider: _provider, failovers: _attempt - 1))
       ..close();
     client._sessions.remove(idHex);
   }

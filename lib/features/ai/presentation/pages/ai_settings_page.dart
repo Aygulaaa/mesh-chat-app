@@ -65,7 +65,8 @@ class AiSettingsPage extends StatelessWidget {
                             ),
                             SettingsGroup(
                               header: 'Offline guide',
-                              footer: 'First aid, emergency numbers, heat and staying connected. '
+                              footer:
+                                  'First aid, emergency numbers, heat and staying connected. '
                                   'With the search model, answers cite these documents.',
                               children: [
                                 _ModelRow(
@@ -87,7 +88,8 @@ class AiSettingsPage extends StatelessWidget {
                             ),
                             SettingsGroup(
                               header: 'In chats',
-                              footer: 'Runs on this phone only. To save battery, suggestions appear '
+                              footer:
+                                  'Runs on this phone only. To save battery, suggestions appear '
                                   'when the model is already loaded or the phone is charging.',
                               children: [
                                 SettingsSwitchRow(
@@ -102,7 +104,8 @@ class AiSettingsPage extends StatelessWidget {
                             _UnsupportedNote(state: state),
                           SettingsGroup(
                             header: 'Nearby phones',
-                            footer: 'Only a question you type here is sent, encrypted, to a phone you '
+                            footer:
+                                'Only a question you type here is sent, encrypted, to a phone you '
                                 'confirm first. Chats never leave your phone.',
                             children: [
                               SettingsSwitchRow(
@@ -155,11 +158,11 @@ class AiSettingsPage extends StatelessWidget {
   }
 
   static String _knowledgeStatus(KnowledgeState k) => switch (k.status) {
-        KnowledgeIndexStatus.noEmbedder => '${k.docs.length} documents · add the search model to use them',
-        KnowledgeIndexStatus.indexing => 'Preparing… ${(k.progress * 100).round()} %',
-        KnowledgeIndexStatus.ready => '${k.docs.length} documents · ready',
-        KnowledgeIndexStatus.failed => k.error ?? 'Could not prepare the documents',
-      };
+    KnowledgeIndexStatus.noEmbedder => '${k.docs.length} documents · add the search model to use them',
+    KnowledgeIndexStatus.indexing => 'Preparing… ${(k.progress * 100).round()} %',
+    KnowledgeIndexStatus.ready => '${k.docs.length} documents · ready',
+    KnowledgeIndexStatus.failed => k.error ?? 'Could not prepare the documents',
+  };
 }
 
 class _Hero extends StatelessWidget {
@@ -239,14 +242,14 @@ class _UnsupportedNote extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => SettingsGroup(
-        children: [
-          SettingsRow(
-            leading: IconTile(Icons.phone_android_rounded, color: Theme.of(context).colorScheme.tertiary),
-            title: 'This phone can\'t run a model',
-            subtitle: describeSupport(state.support),
-          ),
-        ],
-      );
+    children: [
+      SettingsRow(
+        leading: IconTile(Icons.phone_android_rounded, color: Theme.of(context).colorScheme.tertiary),
+        title: 'This phone can\'t run a model',
+        subtitle: describeSupport(state.support),
+      ),
+    ],
+  );
 }
 
 class _ModelRow extends StatelessWidget {
@@ -277,47 +280,43 @@ class _ModelRow extends StatelessWidget {
 
     final (String subtitle, Widget? trailing, VoidCallback? onTap, Widget? below) = switch (state) {
       ModelInstalled() => (
-          _isLanguageModel ? (selected ? 'In use · $size' : 'Ready · $size') : 'Ready · $size',
-          _isLanguageModel
-              ? Icon(
-                  selected ? Icons.radio_button_checked_rounded : Icons.radio_button_unchecked_rounded,
-                  color: selected ? scheme.primary : palette.subtle,
-                )
-              : null,
-          () => _InstalledSheet.show(context, spec, selectable: _isLanguageModel && !selected),
-          null,
-        ),
+        _isLanguageModel ? (selected ? 'In use · $size' : 'Ready · $size') : 'Ready · $size',
+        _isLanguageModel
+            ? Icon(
+                selected ? Icons.radio_button_checked_rounded : Icons.radio_button_unchecked_rounded,
+                color: selected ? scheme.primary : palette.subtle,
+              )
+            : null,
+        () => _InstalledSheet.show(context, spec, selectable: _isLanguageModel && !selected),
+        null,
+      ),
       ModelImporting(:final progress) => (
-          'Checking the file… ${(progress * 100).round()} %',
-          IconButton(
-            tooltip: 'Cancel',
-            icon: const Icon(Icons.close_rounded),
-            onPressed: () => cubit.cancelImport(spec),
-          ),
-          null,
-          ClipRRect(
-            borderRadius: BorderRadius.circular(4),
-            child: LinearProgressIndicator(value: progress, minHeight: 4),
-          ),
+        'Checking the file… ${(progress * 100).round()} %',
+        IconButton(tooltip: 'Cancel', icon: const Icon(Icons.close_rounded), onPressed: () => cubit.cancelImport(spec)),
+        null,
+        ClipRRect(
+          borderRadius: BorderRadius.circular(4),
+          child: LinearProgressIndicator(value: progress, minHeight: 4),
         ),
+      ),
       ModelVerifying() => (
-          'Verifying…',
-          const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2)),
-          null,
-          null,
-        ),
+        'Verifying…',
+        const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2)),
+        null,
+        null,
+      ),
       ModelImportFailed(:final message) => (
-          message,
-          TextButton(onPressed: () => _GetModelSheet.show(context, spec), child: const Text('Retry')),
-          () => _GetModelSheet.show(context, spec),
-          null,
-        ),
+        message,
+        TextButton(onPressed: () => _GetModelSheet.show(context, spec), child: const Text('Retry')),
+        () => _GetModelSheet.show(context, spec),
+        null,
+      ),
       ModelNotInstalled() => (
-          '${spec.description.split('.').first} · $size',
-          TextButton(onPressed: () => _GetModelSheet.show(context, spec), child: const Text('Add')),
-          () => _GetModelSheet.show(context, spec),
-          null,
-        ),
+        '${spec.description.split('.').first} · $size',
+        TextButton(onPressed: () => _GetModelSheet.show(context, spec), child: const Text('Add')),
+        () => _GetModelSheet.show(context, spec),
+        null,
+      ),
     };
 
     return SettingsRow(
@@ -345,42 +344,45 @@ class _GetModelSheet extends StatelessWidget {
   final AiModelSpec spec;
 
   static Future<void> show(BuildContext context, AiModelSpec spec) => showModalBottomSheet<void>(
-        context: context,
-        isScrollControlled: true,
-        builder: (_) => BlocProvider.value(value: context.read<AiSettingsCubit>(), child: _GetModelSheet(spec)),
-      );
+    context: context,
+    isScrollControlled: true,
+    builder: (_) => BlocProvider.value(value: context.read<AiSettingsCubit>(), child: _GetModelSheet(spec)),
+  );
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final palette = context.palette;
     Widget step(int n, String title, String body, {Widget? action}) => Padding(
-          padding: const EdgeInsets.only(bottom: 16),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                width: 26,
-                height: 26,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(color: theme.colorScheme.primary.withValues(alpha: 0.12), shape: BoxShape.circle),
-                child: Text('$n', style: TextStyle(fontWeight: FontWeight.w800, color: theme.colorScheme.primary)),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(title, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
-                    const SizedBox(height: 2),
-                    Text(body, style: TextStyle(color: palette.subtle, fontSize: 13.5, height: 1.35)),
-                    ?action,
-                  ],
-                ),
-              ),
-            ],
+      padding: const EdgeInsets.only(bottom: 16),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 26,
+            height: 26,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(color: theme.colorScheme.primary.withValues(alpha: 0.12), shape: BoxShape.circle),
+            child: Text(
+              '$n',
+              style: TextStyle(fontWeight: FontWeight.w800, color: theme.colorScheme.primary),
+            ),
           ),
-        );
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+                const SizedBox(height: 2),
+                Text(body, style: TextStyle(color: palette.subtle, fontSize: 13.5, height: 1.35)),
+                ?action,
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
     return SafeArea(
       child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
@@ -389,15 +391,17 @@ class _GetModelSheet extends StatelessWidget {
           children: [
             Text('Add ${spec.displayName}', style: theme.textTheme.titleLarge),
             const SizedBox(height: 4),
-            Text('${formatBytes(spec.sizeBytes)} · download it once, while you have Wi-Fi.',
-                style: TextStyle(color: palette.subtle)),
+            Text(
+              '${formatBytes(spec.sizeBytes)} · download it once, while you have Wi-Fi.',
+              style: TextStyle(color: palette.subtle),
+            ),
             const SizedBox(height: 20),
             step(
               1,
               'Download in your browser',
               spec.gated
                   ? 'Open the link, sign in to Hugging Face and accept the Gemma licence, then download '
-                      '${spec.fileName}.'
+                        '${spec.fileName}.'
                   : 'Open the link and download ${spec.fileName}.',
               action: Padding(
                 padding: const EdgeInsets.only(top: 8),
@@ -462,8 +466,10 @@ class _InstalledSheet extends StatelessWidget {
           children: [
             Text(spec.displayName, style: theme.textTheme.titleLarge),
             const SizedBox(height: 4),
-            Text('${spec.description} Verified · ${formatBytes(spec.sizeBytes)}.',
-                style: TextStyle(color: context.palette.subtle, height: 1.35)),
+            Text(
+              '${spec.description} Verified · ${formatBytes(spec.sizeBytes)}.',
+              style: TextStyle(color: context.palette.subtle, height: 1.35),
+            ),
             const SizedBox(height: 16),
             if (selectable)
               ListTile(
@@ -508,9 +514,7 @@ class _ProviderRow extends StatelessWidget {
         ?battery,
         if (p.queueLength > 0) '${p.queueLength} waiting',
       ].join(' · '),
-      trailing: p.accepting
-          ? StatusDot('Available', color: palette.online)
-          : StatusDot('Busy', color: palette.subtle),
+      trailing: p.accepting ? StatusDot('Available', color: palette.online) : StatusDot('Busy', color: palette.subtle),
     );
   }
 }

@@ -17,11 +17,9 @@ void main() {
     });
 
     test('sticker round trip', () {
-      final c = MessageContent.decode(const StickerContent(
-        packId: 'blobs',
-        stickerId: '1f970',
-        emoji: '🥰',
-      ).encode()) as StickerContent;
+      final c =
+          MessageContent.decode(const StickerContent(packId: 'blobs', stickerId: '1f970', emoji: '🥰').encode())
+              as StickerContent;
       expect((c.packId, c.stickerId, c.emoji), ('blobs', '1f970', '🥰'));
     });
 
@@ -61,21 +59,21 @@ void main() {
 
   group('AttachmentRecord', () {
     AttachmentRecord rec(int chunks) => AttachmentRecord(
-          transferId: 't',
-          messageId: 'm',
-          contactId: 'c',
-          outgoing: false,
-          kind: AttachmentKind.file,
-          mime: 'x',
-          fileName: 'f',
-          size: chunks * 10,
-          chunkSize: 10,
-          chunkCount: chunks,
-          sha256: Uint8List(32),
-          localPath: '/tmp/x',
-          status: AttachmentStatus.receiving,
-          createdAt: DateTime.now(),
-        );
+      transferId: 't',
+      messageId: 'm',
+      contactId: 'c',
+      outgoing: false,
+      kind: AttachmentKind.file,
+      mime: 'x',
+      fileName: 'f',
+      size: chunks * 10,
+      chunkSize: 10,
+      chunkCount: chunks,
+      sha256: Uint8List(32),
+      localPath: '/tmp/x',
+      status: AttachmentStatus.receiving,
+      createdAt: DateTime.now(),
+    );
 
     test('missingRanges compresses gaps into (start, count)', () {
       final r = rec(10);
@@ -101,22 +99,18 @@ void main() {
   });
 
   test('every bundled Blobmoji SVG parses', () async {
-    final files = Directory('assets/stickers/blobs')
-        .listSync()
-        .whereType<File>()
-        .where((f) => f.path.endsWith('.svg'));
+    final files = Directory('assets/stickers/blobs').listSync().whereType<File>().where((f) => f.path.endsWith('.svg'));
     expect(files, isNotEmpty);
     for (final f in files) {
       // flutter_svg ignores CSS: styled shapes would render black.
       final text = f.readAsStringSync();
-      expect(text.contains('<style') || text.contains('class='), isFalse,
-          reason: '${f.path} uses CSS; run tool/fetch_assets.py');
-      final loader = SvgStringLoader(f.readAsStringSync());
-      await expectLater(
-        vg.loadPicture(loader, null),
-        completes,
-        reason: f.path,
+      expect(
+        text.contains('<style') || text.contains('class='),
+        isFalse,
+        reason: '${f.path} uses CSS; run tool/fetch_assets.py',
       );
+      final loader = SvgStringLoader(f.readAsStringSync());
+      await expectLater(vg.loadPicture(loader, null), completes, reason: f.path);
     }
   });
 }

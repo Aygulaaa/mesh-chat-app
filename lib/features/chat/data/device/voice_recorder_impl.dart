@@ -30,10 +30,7 @@ class VoiceRecorderImpl implements VoiceRecorder {
     if (!await rec.hasPermission()) return false;
 
     final dir = await getTemporaryDirectory();
-    final path = p.join(
-      dir.path,
-      'voice_${DateTime.now().millisecondsSinceEpoch}.m4a',
-    );
+    final path = p.join(dir.path, 'voice_${DateTime.now().millisecondsSinceEpoch}.m4a');
     _samples.clear();
     await rec.start(
       const RecordConfig(
@@ -47,9 +44,7 @@ class VoiceRecorderImpl implements VoiceRecorder {
       path: path,
     );
     _startedAt = DateTime.now();
-    _ampSub = rec
-        .onAmplitudeChanged(const Duration(milliseconds: 80))
-        .listen((a) {
+    _ampSub = rec.onAmplitudeChanged(const Duration(milliseconds: 80)).listen((a) {
       // dBFS (-160..0) → 0..1 with a usable range of about 50 dB.
       final v = ((a.current + 50) / 50).clamp(0.0, 1.0);
       _samples.add(v);
@@ -69,11 +64,7 @@ class VoiceRecorderImpl implements VoiceRecorder {
     final duration = DateTime.now().difference(_startedAt!).inMilliseconds;
     _startedAt = null;
     if (path == null) return null;
-    return RecordedVoice(
-      path: path,
-      durationMs: duration,
-      waveform: _downsample(_samples, _waveformBars),
-    );
+    return RecordedVoice(path: path, durationMs: duration, waveform: _downsample(_samples, _waveformBars));
   }
 
   @override

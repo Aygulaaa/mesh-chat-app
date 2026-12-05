@@ -13,11 +13,7 @@ class Neighbor {
 
 /// What the node should do with a packet.
 class RouteDecision {
-  const RouteDecision({
-    this.deliverLocally = false,
-    this.forward,
-    this.targetLinks = const [],
-  });
+  const RouteDecision({this.deliverLocally = false, this.forward, this.targetLinks = const []});
 
   static const drop = RouteDecision();
 
@@ -33,8 +29,8 @@ class RouteDecision {
 
 class _BufferedPacket {
   _BufferedPacket(this.packet, this.storedAt, Set<String> alreadyHave)
-      : deliveredTo = {...alreadyHave},
-        size = packet.payload.length + MeshPacket.headerLength;
+    : deliveredTo = {...alreadyHave},
+      size = packet.payload.length + MeshPacket.headerLength;
 
   final MeshPacket packet;
   final DateTime storedAt;
@@ -76,12 +72,8 @@ class _Route {
 ///    (delay-tolerant networking).
 class MeshRouter {
   MeshRouter({required this.localNodeHex, DateTime Function()? clock})
-      : _now = clock ?? DateTime.now,
-        _seen = SeenCache(
-          ttl: MeshConstants.seenCacheTtl,
-          maxEntries: MeshConstants.seenCacheMaxEntries,
-          clock: clock,
-        );
+    : _now = clock ?? DateTime.now,
+      _seen = SeenCache(ttl: MeshConstants.seenCacheTtl, maxEntries: MeshConstants.seenCacheMaxEntries, clock: clock);
 
   final String localNodeHex;
   final DateTime Function() _now;
@@ -111,11 +103,7 @@ class MeshRouter {
   }
 
   /// Packet received from neighbour [from].
-  RouteDecision onReceive(
-    MeshPacket packet, {
-    required Neighbor from,
-    required List<Neighbor> neighbors,
-  }) {
+  RouteDecision onReceive(MeshPacket packet, {required Neighbor from, required List<Neighbor> neighbors}) {
     if (!_isFresh(packet)) return RouteDecision.drop;
     if (packet.senderHex == localNodeHex) return RouteDecision.drop; // echo
 
@@ -140,22 +128,13 @@ class MeshRouter {
     if (forMe || packet.ttl <= 1) {
       return RouteDecision(deliverLocally: deliver);
     }
-    if (!MeshConstants.relayAiTraffic &&
-        (packet.type == PacketType.ai || packet.type == PacketType.aiCaps)) {
+    if (!MeshConstants.relayAiTraffic && (packet.type == PacketType.ai || packet.type == PacketType.aiCaps)) {
       return RouteDecision(deliverLocally: deliver);
     }
 
     final relayed = packet.hopped();
     final targets = _selectTargets(relayed, neighbors, excludeLink: from.linkId);
-    _store(
-      relayed,
-      alreadyHave: {
-        localNodeHex,
-        from.nodeIdHex,
-        packet.senderHex,
-        ...targets.nodes,
-      },
-    );
+    _store(relayed, alreadyHave: {localNodeHex, from.nodeIdHex, packet.senderHex, ...targets.nodes});
     return RouteDecision(
       deliverLocally: deliver,
       forward: targets.links.isEmpty ? null : relayed,
@@ -182,16 +161,14 @@ class MeshRouter {
     return [...chat, ...bulk];
   }
 
-  void onNeighborDown(String linkId) =>
-      _routes.removeWhere((_, r) => r.linkId == linkId);
+  void onNeighborDown(String linkId) => _routes.removeWhere((_, r) => r.linkId == linkId);
 
   // ---------------------------------------------------------------------------
 
   void _learnRoute(MeshPacket packet, Neighbor from) {
     final now = _now();
     final existing = _routes[packet.senderHex];
-    final stale = existing == null ||
-        now.difference(existing.at) > MeshConstants.routeTtl;
+    final stale = existing == null || now.difference(existing.at) > MeshConstants.routeTtl;
     if (stale || packet.hops <= existing.hops) {
       _routes[packet.senderHex] = _Route(from.linkId, packet.hops, now);
     }
@@ -212,11 +189,8 @@ class MeshRouter {
       // 2. Bulk and AI traffic follow a learned route if there is one.
       if (packet.type.isRouted) {
         final route = _routes[packet.recipientHex];
-        if (route != null &&
-            _now().difference(route.at) <= MeshConstants.routeTtl &&
-            route.linkId != excludeLink) {
-          final next =
-              neighbors.where((n) => n.linkId == route.linkId).firstOrNull;
+        if (route != null && _now().difference(route.at) <= MeshConstants.routeTtl && route.linkId != excludeLink) {
+          final next = neighbors.where((n) => n.linkId == route.linkId).firstOrNull;
           if (next != null) {
             return (links: [next.linkId], nodes: {next.nodeIdHex});
           }
@@ -251,8 +225,7 @@ class MeshRouter {
   bool _isFresh(MeshPacket p) {
     final ts = DateTime.fromMillisecondsSinceEpoch(p.timestampMs);
     final now = _now();
-    return ts.isAfter(now.subtract(MeshConstants.packetMaxAge)) &&
-        ts.isBefore(now.add(_clockSkew));
+    return ts.isAfter(now.subtract(MeshConstants.packetMaxAge)) && ts.isBefore(now.add(_clockSkew));
   }
 
   void _evictBuffer() {

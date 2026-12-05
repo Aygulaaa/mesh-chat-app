@@ -51,22 +51,16 @@ final _contact = Contact(
 
 final _now = DateTime(2026, 12, 2, 14, 5);
 
-ChatMessage _msg(
-  String id, {
-  bool mine = false,
-  String text = '',
-  Attachment? attachment,
-}) =>
-    ChatMessage(
-      id: id,
-      contactId: _contact.id,
-      text: text,
-      isOutgoing: mine,
-      timestamp: _now,
-      status: mine ? MessageStatus.delivered : MessageStatus.received,
-      kind: attachment == null ? MessageKind.text : MessageKind.attachment,
-      attachment: attachment,
-    );
+ChatMessage _msg(String id, {bool mine = false, String text = '', Attachment? attachment}) => ChatMessage(
+  id: id,
+  contactId: _contact.id,
+  text: text,
+  isOutgoing: mine,
+  timestamp: _now,
+  status: mine ? MessageStatus.delivered : MessageStatus.received,
+  kind: attachment == null ? MessageKind.text : MessageKind.attachment,
+  attachment: attachment,
+);
 
 Attachment _att(
   AttachmentKind kind, {
@@ -75,19 +69,18 @@ Attachment _att(
   double progress = 0.4,
   int width = 1600,
   int height = 1200,
-}) =>
-    Attachment(
-      transferId: '$kind$name',
-      kind: kind,
-      mime: 'application/octet-stream',
-      fileName: name,
-      sizeBytes: 3 * 1024 * 1024,
-      status: status,
-      progress: progress,
-      durationMs: 42000,
-      width: width,
-      height: height,
-    );
+}) => Attachment(
+  transferId: '$kind$name',
+  kind: kind,
+  mime: 'application/octet-stream',
+  fileName: name,
+  sizeBytes: 3 * 1024 * 1024,
+  status: status,
+  progress: progress,
+  durationMs: 42000,
+  width: width,
+  height: height,
+);
 
 final _messages = [
   _msg('1', text: 'Hi! Are you near the library? I can relay through you.'),
@@ -98,7 +91,11 @@ final _messages = [
   _msg('6', mine: true, attachment: _att(AttachmentKind.audio, status: AttachmentStatus.complete, progress: 1)),
   _msg('7', attachment: _att(AttachmentKind.audio)),
   _msg('8', attachment: _att(AttachmentKind.file, name: 'very_long_document_name_for_the_meeting_2026_final_v3.pdf')),
-  _msg('9', mine: true, attachment: _att(AttachmentKind.file, name: 'notes.txt', status: AttachmentStatus.complete, progress: 1)),
+  _msg(
+    '9',
+    mine: true,
+    attachment: _att(AttachmentKind.file, name: 'notes.txt', status: AttachmentStatus.complete, progress: 1),
+  ),
 ];
 
 // ------------------------------------------------------------------- setup
@@ -125,25 +122,29 @@ Future<void> _pump(
   tester.view.physicalSize = size * 2;
   tester.view.viewInsets = FakeViewPadding(bottom: keyboard * 2);
   addTearDown(tester.view.reset);
-  await tester.pumpWidget(MultiBlocProvider(
-    providers: [
-      BlocProvider<ChatCubit>.value(value: _Chat(chat)),
-      BlocProvider<MeshCubit>.value(
-        value: _Mesh(MeshViewState(
-          status: MeshStatus(state: MeshState.running, neighborIds: [_contact.id], bufferedPackets: 12),
-        )),
+  await tester.pumpWidget(
+    MultiBlocProvider(
+      providers: [
+        BlocProvider<ChatCubit>.value(value: _Chat(chat)),
+        BlocProvider<MeshCubit>.value(
+          value: _Mesh(
+            MeshViewState(
+              status: MeshStatus(state: MeshState.running, neighborIds: [_contact.id], bufferedPackets: 12),
+            ),
+          ),
+        ),
+        BlocProvider<StickersCubit>.value(value: _Stickers()),
+      ],
+      child: MaterialApp(
+        theme: AppTheme.light(),
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(textScale)),
+          child: child!,
+        ),
+        home: page,
       ),
-      BlocProvider<StickersCubit>.value(value: _Stickers()),
-    ],
-    child: MaterialApp(
-      theme: AppTheme.light(),
-      builder: (context, child) => MediaQuery(
-        data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(textScale)),
-        child: child!,
-      ),
-      home: page,
     ),
-  ));
+  );
   await tester.pump(const Duration(milliseconds: 50));
   await tester.pump(const Duration(milliseconds: 400));
 }
@@ -175,27 +176,55 @@ void main() {
       final tag = '${size.key}, text ×$scale';
 
       testWidgets('chat with every kind of message — $tag', (tester) async {
-        await _pump(tester, _chatPage(),
-            size: size.value,
-            textScale: scale,
-            chat: ChatState(contact: _contact, messages: _messages, busyLabel: 'Preparing video…'));
+        await _pump(
+          tester,
+          _chatPage(),
+          size: size.value,
+          textScale: scale,
+          chat: ChatState(
+            contact: _contact,
+            messages: _messages,
+            busyLabel: 'Preparing video…',
+            pending: [
+              for (final k in [AttachmentKind.image, AttachmentKind.video, AttachmentKind.file])
+                _msg(
+                  'p$k',
+                  mine: true,
+                  attachment: _att(
+                    k,
+                    name: 'IMG_20261204_very_long_camera_name.jpg',
+                    status: AttachmentStatus.uploading,
+                    progress: 0,
+                  ),
+                ),
+            ],
+          ),
+        );
         _noOverflow(tester);
         await _unmount(tester);
       });
 
       testWidgets('empty chat with the keyboard open — $tag', (tester) async {
-        await _pump(tester, _chatPage(),
-            size: size.value,
-            textScale: scale,
-            keyboard: size.value.height * 0.42,
-            chat: ChatState(contact: _contact));
+        await _pump(
+          tester,
+          _chatPage(),
+          size: size.value,
+          textScale: scale,
+          keyboard: size.value.height * 0.42,
+          chat: ChatState(contact: _contact),
+        );
         _noOverflow(tester);
         await _unmount(tester);
       });
 
       testWidgets('sticker panel, attach sheet and safety sheet — $tag', (tester) async {
-        await _pump(tester, _chatPage(),
-            size: size.value, textScale: scale, chat: ChatState(contact: _contact, messages: _messages));
+        await _pump(
+          tester,
+          _chatPage(),
+          size: size.value,
+          textScale: scale,
+          chat: ChatState(contact: _contact, messages: _messages),
+        );
         await _tap(tester, find.byTooltip('Stickers'));
         _noOverflow(tester);
         await _tap(tester, find.byTooltip('Keyboard'));
@@ -209,26 +238,29 @@ void main() {
       });
 
       testWidgets('recording a voice note — $tag', (tester) async {
-        await _pump(tester, _chatPage(),
-            size: size.value,
-            textScale: scale,
-            chat: ChatState(contact: _contact, recordingSince: _now, level: 0.6));
+        await _pump(
+          tester,
+          _chatPage(),
+          size: size.value,
+          textScale: scale,
+          chat: ChatState(contact: _contact, recordingSince: _now, level: 0.6),
+        );
         _noOverflow(tester);
         await _unmount(tester);
       });
 
       testWidgets('home status card, profile and onboarding — $tag', (tester) async {
-        await _pump(tester, const Scaffold(body: SafeArea(child: MeshStatusCard())),
-            size: size.value, textScale: scale);
+        await _pump(
+          tester,
+          const Scaffold(body: SafeArea(child: MeshStatusCard())),
+          size: size.value,
+          textScale: scale,
+        );
         _noOverflow(tester);
         await _pump(
           tester,
           MyQrPage(
-            identity: UserIdentity(
-              nodeId: _contact.id,
-              displayName: _contact.displayName,
-              publicKey: Uint8List(32),
-            ),
+            identity: UserIdentity(nodeId: _contact.id, displayName: _contact.displayName, publicKey: Uint8List(32)),
             cardData: 'meshchat://contact/${'A' * 120}',
           ),
           size: size.value,

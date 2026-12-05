@@ -7,11 +7,7 @@ import '../../../../core/utils/bytes.dart';
 /// The local user. Only public information: the private key never leaves
 /// the data layer.
 class UserIdentity extends Equatable {
-  const UserIdentity({
-    required this.nodeId,
-    required this.displayName,
-    required this.publicKey,
-  });
+  const UserIdentity({required this.nodeId, required this.displayName, required this.publicKey});
 
   /// Hex of `SHA-256(publicKey)[0..8]` — the address on the mesh.
   final String nodeId;

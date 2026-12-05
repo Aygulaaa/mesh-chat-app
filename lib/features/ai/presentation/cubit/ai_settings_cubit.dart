@@ -36,8 +36,7 @@ class AiSettingsState extends Equatable {
   bool get enabled => settings.enabled;
   bool get canRunLocally => support == LocalAiSupport.supported;
 
-  AiModelSpec get selectedModel =>
-      ModelCatalog.byId(settings.languageModelId) ?? ModelCatalog.gemma3;
+  AiModelSpec get selectedModel => ModelCatalog.byId(settings.languageModelId) ?? ModelCatalog.gemma3;
 
   bool installed(String id) => models[id] is ModelInstalled;
 
@@ -58,16 +57,15 @@ class AiSettingsState extends Equatable {
     List<ProviderCapability>? providers,
     String? message,
     bool clearMessage = false,
-  }) =>
-      AiSettingsState(
-        settings: settings ?? this.settings,
-        models: models ?? this.models,
-        support: support ?? this.support,
-        device: device ?? this.device,
-        knowledge: knowledge ?? this.knowledge,
-        providers: providers ?? this.providers,
-        message: clearMessage ? null : (message ?? this.message),
-      );
+  }) => AiSettingsState(
+    settings: settings ?? this.settings,
+    models: models ?? this.models,
+    support: support ?? this.support,
+    device: device ?? this.device,
+    knowledge: knowledge ?? this.knowledge,
+    providers: providers ?? this.providers,
+    message: clearMessage ? null : (message ?? this.message),
+  );
 
   @override
   List<Object?> get props => [settings, models, support, device, knowledge, providers, message];
@@ -81,10 +79,10 @@ class AiSettingsCubit extends Cubit<AiSettingsState> {
     required KnowledgeRepository knowledge,
     required NearbyAiRepository nearby,
     required ModelFilePicker picker,
-  })  : _settings = settings,
-        _models = models,
-        _picker = picker,
-        super(AiSettingsState(settings: settings.current, models: models.states)) {
+  }) : _settings = settings,
+       _models = models,
+       _picker = picker,
+       super(AiSettingsState(settings: settings.current, models: models.states)) {
     _subs
       ..add(settings.watch().listen((s) => emit(state.copyWith(settings: s))))
       ..add(models.watchStates().listen((m) => emit(state.copyWith(models: m))))
@@ -114,7 +112,9 @@ class AiSettingsCubit extends Cubit<AiSettingsState> {
     if (v && !state.canRunLocally && !s.useNearbyAi) s = s.copyWith(useNearbyAi: true);
     // First time on a weak phone: preselect the small model.
     final suggested = state.suggested;
-    if (v && suggested != null && !state.installed(s.languageModelId) &&
+    if (v &&
+        suggested != null &&
+        !state.installed(s.languageModelId) &&
         state.models.values.whereType<ModelInstalled>().isEmpty) {
       s = s.copyWith(languageModelId: suggested.id);
     }
@@ -151,9 +151,7 @@ class AiSettingsCubit extends Cubit<AiSettingsState> {
 
   Future<void> deleteModel(AiModelSpec spec) async {
     final r = await _models.deleteModel(spec);
-    emit(state.copyWith(
-      message: r.failureOrNull?.message ?? '${spec.displayName} deleted',
-    ));
+    emit(state.copyWith(message: r.failureOrNull?.message ?? '${spec.displayName} deleted'));
   }
 
   @override

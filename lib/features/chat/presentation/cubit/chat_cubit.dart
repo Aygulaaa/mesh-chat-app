@@ -22,10 +22,15 @@ class ChatState extends Equatable {
     this.recordingSince,
     this.level = 0,
     this.firstUnreadAtOpen,
+    this.pending = const [],
   });
 
   final Contact? contact;
   final List<ChatMessage> messages;
+
+  /// Outgoing attachments still being compressed. Shown as bubbles at the
+  /// bottom straight away; replaced by the real message once it is stored.
+  final List<ChatMessage> pending;
   final String? error;
 
   /// e.g. "Compressing video…" while an attachment is being prepared.
@@ -55,21 +60,20 @@ class ChatState extends Equatable {
     bool clearBusy = false,
     bool clearRecording = false,
     String? firstUnreadAtOpen,
-  }) =>
-      ChatState(
-        contact: contact ?? this.contact,
-        messages: messages ?? this.messages,
-        error: clearError ? null : (error ?? this.error),
-        busyLabel: clearBusy ? null : (busyLabel ?? this.busyLabel),
-        recordingSince:
-            clearRecording ? null : (recordingSince ?? this.recordingSince),
-        level: level ?? this.level,
-        firstUnreadAtOpen: firstUnreadAtOpen ?? this.firstUnreadAtOpen,
-      );
+    List<ChatMessage>? pending,
+  }) => ChatState(
+    contact: contact ?? this.contact,
+    messages: messages ?? this.messages,
+    error: clearError ? null : (error ?? this.error),
+    busyLabel: clearBusy ? null : (busyLabel ?? this.busyLabel),
+    recordingSince: clearRecording ? null : (recordingSince ?? this.recordingSince),
+    level: level ?? this.level,
+    firstUnreadAtOpen: firstUnreadAtOpen ?? this.firstUnreadAtOpen,
+    pending: pending ?? this.pending,
+  );
 
   @override
-  List<Object?> get props =>
-      [contact, messages, error, busyLabel, recordingSince, level, firstUnreadAtOpen];
+  List<Object?> get props => [contact, messages, error, busyLabel, recordingSince, level, firstUnreadAtOpen, pending];
 }
 
 /// One conversation. Created per chat screen with the contact id.
@@ -85,14 +89,14 @@ class ChatCubit extends Cubit<ChatState> {
     required MediaPicker picker,
     required VoiceRecorder recorder,
     required AppVisibility visibility,
-  })  : _sendText = sendText,
-        _sendSticker = sendSticker,
-        _sendAttachment = sendAttachment,
-        _markRead = markRead,
-        _picker = picker,
-        _recorder = recorder,
-        _visibility = visibility,
-        super(const ChatState()) {
+  }) : _sendText = sendText,
+       _sendSticker = sendSticker,
+       _sendAttachment = sendAttachment,
+       _markRead = markRead,
+       _picker = picker,
+       _recorder = recorder,
+       _visibility = visibility,
+       super(const ChatState()) {
     _visibility.chatOpened(contactId);
     _subs
       ..add(watchConversation(contactId).listen(_onMessages))
@@ -100,10 +104,12 @@ class ChatCubit extends Cubit<ChatState> {
       // another chat was on top) become "read" once the user is back here.
       ..add(_visibility.focusChanges.listen((_) => _markReadIfVisible()))
       // Watching contacts keeps the name and "verified" badge live.
-      ..add(watchContacts(const NoParams()).listen((all) {
-        final c = all.where((c) => c.id == contactId).firstOrNull;
-        if (c != null) emit(state.copyWith(contact: c));
-      }));
+      ..add(
+        watchContacts(const NoParams()).listen((all) {
+          final c = all.where((c) => c.id == contactId).firstOrNull;
+          if (c != null) emit(state.copyWith(contact: c));
+        }),
+      );
   }
 
   final String contactId;
@@ -121,8 +127,7 @@ class ChatCubit extends Cubit<ChatState> {
   void _onMessages(List<ChatMessage> messages) {
     if (!_unreadCaptured) {
       _unreadCaptured = true;
-      final firstUnread =
-          messages.where((m) => !m.isOutgoing && !m.isRead).firstOrNull;
+      final firstUnread = messages.where((m) => !m.isOutgoing && !m.isRead).firstOrNull;
       emit(state.copyWith(messages: messages, firstUnreadAtOpen: firstUnread?.id));
       _markReadIfVisible();
       return;
@@ -146,29 +151,24 @@ class ChatCubit extends Cubit<ChatState> {
 
   // ------------------------------------------------------------------ text
 
-  Future<bool> sendText(String text) => _run(
-        () => _sendText(SendTextParams(contactId: contactId, text: text)),
-      );
+  Future<bool> sendText(String text) => _run(() => _sendText(SendTextParams(contactId: contactId, text: text)));
 
   // -------------------------------------------------------------- stickers
 
   /// Bundled stickers travel as an id; custom ones as a small image.
   Future<void> sendSticker(Sticker sticker) async {
     if (sticker.isCustom) {
-      await _sendFile(
-        AttachmentDraft(path: sticker.source, kind: AttachmentKind.sticker),
-        label: null,
-      );
+      await _sendFile(AttachmentDraft(path: sticker.source, kind: AttachmentKind.sticker), label: null);
       return;
     }
-    await _run(() => _sendSticker(SendStickerParams(
+    await _run(
+      () => _sendSticker(
+        SendStickerParams(
           contactId: contactId,
-          sticker: StickerRef(
-            packId: sticker.packId,
-            stickerId: sticker.id,
-            emoji: sticker.emoji,
-          ),
-        )));
+          sticker: StickerRef(packId: sticker.packId, stickerId: sticker.id, emoji: sticker.emoji),
+        ),
+      ),
+    );
   }
 
   // ----------------------------------------------------------------- media
@@ -201,8 +201,7 @@ class ChatCubit extends Cubit<ChatState> {
   }
 
   /// Picks an image from the gallery without sending it (custom stickers).
-  Future<String?> pickImagePath() async =>
-      (await _safePick(() => _picker.pickImage(fromCamera: false)))?.path;
+  Future<String?> pickImagePath() async => (await _safePick(() => _picker.pickImage(fromCamera: false)))?.path;
 
   // ----------------------------------------------------------------- voice
 
@@ -241,11 +240,40 @@ class ChatCubit extends Cubit<ChatState> {
   // ---------------------------------------------------------------- helpers
 
   Future<void> _sendFile(AttachmentDraft draft, {required String? label}) async {
-    if (label != null) emit(state.copyWith(busyLabel: label));
-    await _run(() => _sendAttachment(
-          SendAttachmentParams(contactId: contactId, draft: draft),
-        ));
-    emit(state.copyWith(clearBusy: true));
+    // Slow kinds (photo, video, file) get a bubble right away; compressing
+    // a video can take many seconds.
+    final placeholder = label == null ? null : _placeholderFor(draft);
+    emit(state.copyWith(busyLabel: label, pending: placeholder == null ? null : [...state.pending, placeholder]));
+    await _run(() => _sendAttachment(SendAttachmentParams(contactId: contactId, draft: draft)));
+    emit(state.copyWith(clearBusy: true, pending: state.pending.where((m) => m.id != placeholder?.id).toList()));
+  }
+
+  int _pendingSeq = 0;
+
+  ChatMessage _placeholderFor(AttachmentDraft draft) {
+    final id = 'pending-${_pendingSeq++}';
+    final name = draft.fileName ?? draft.path.split(RegExp(r'[/\\]')).last;
+    return ChatMessage(
+      id: id,
+      contactId: contactId,
+      text: draft.caption,
+      isOutgoing: true,
+      timestamp: DateTime.now(),
+      status: MessageStatus.queued,
+      kind: MessageKind.attachment,
+      attachment: Attachment(
+        transferId: id,
+        kind: draft.kind,
+        mime: '',
+        fileName: name,
+        sizeBytes: 0,
+        status: AttachmentStatus.uploading,
+        progress: 0,
+        // The picked photo itself is the preview; other kinds show a
+        // placeholder until their poster/metadata exist.
+        localPath: draft.kind == AttachmentKind.image ? draft.path : null,
+      ),
+    );
   }
 
   Future<PickedMedia?> _safePick(Future<PickedMedia?> Function() pick) async {
@@ -259,9 +287,7 @@ class ChatCubit extends Cubit<ChatState> {
 
   Future<bool> _run(Future<Result<ChatMessage>> Function() action) async {
     final r = await action();
-    emit(r.isOk
-        ? state.copyWith(clearError: true)
-        : state.copyWith(error: r.failureOrNull!.message));
+    emit(r.isOk ? state.copyWith(clearError: true) : state.copyWith(error: r.failureOrNull!.message));
     return r.isOk;
   }
 

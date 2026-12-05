@@ -24,18 +24,10 @@ void main() {
       associatedData: aad,
     );
 
-    final forBob = await bob.decryptFrom(
-      peerPublicKey: alice.myPublicKey,
-      box: box,
-      associatedData: aad,
-    );
+    final forBob = await bob.decryptFrom(peerPublicKey: alice.myPublicKey, box: box, associatedData: aad);
     expect(utf8.decode(forBob!), 'hi bob');
 
-    final forEve = await eve.decryptFrom(
-      peerPublicKey: alice.myPublicKey,
-      box: box,
-      associatedData: aad,
-    );
+    final forEve = await eve.decryptFrom(peerPublicKey: alice.myPublicKey, box: box, associatedData: aad);
     expect(forEve, isNull);
   });
 
@@ -58,10 +50,8 @@ void main() {
   test('node id is bound to the public key', () async {
     final alice = await newUser();
     final bob = await newUser();
-    expect(alice.publicKeyMatchesNodeId(alice.myPublicKey, alice.myNodeId),
-        isTrue);
-    expect(alice.publicKeyMatchesNodeId(bob.myPublicKey, alice.myNodeId),
-        isFalse);
+    expect(alice.publicKeyMatchesNodeId(alice.myPublicKey, alice.myNodeId), isTrue);
+    expect(alice.publicKeyMatchesNodeId(bob.myPublicKey, alice.myNodeId), isFalse);
     expect(alice.myNodeId.length, 8);
   });
 
@@ -74,11 +64,7 @@ void main() {
       associatedData: aad,
     );
     final parsed = SealedBox.fromBytes(box.toBytes());
-    final clear = await bob.decryptFrom(
-      peerPublicKey: alice.myPublicKey,
-      box: parsed,
-      associatedData: aad,
-    );
+    final clear = await bob.decryptFrom(peerPublicKey: alice.myPublicKey, box: parsed, associatedData: aad);
     expect(utf8.decode(clear!), 'round trip');
   });
 }

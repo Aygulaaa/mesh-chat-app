@@ -34,11 +34,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
   static const _pink = Color(0xFFFF6FB5);
 
   static const light = AppPalette(
-    brandGradient: LinearGradient(
-      colors: [_violet, _blue],
-      begin: Alignment.topLeft,
-      end: Alignment.bottomRight,
-    ),
+    brandGradient: LinearGradient(colors: [_violet, _blue], begin: Alignment.topLeft, end: Alignment.bottomRight),
     outgoingBubble: LinearGradient(
       colors: [Color(0xFF8A6CFF), Color(0xFF4F8DFF)],
       begin: Alignment.topLeft,
@@ -59,11 +55,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
   );
 
   static const dark = AppPalette(
-    brandGradient: LinearGradient(
-      colors: [_violet, _blue],
-      begin: Alignment.topLeft,
-      end: Alignment.bottomRight,
-    ),
+    brandGradient: LinearGradient(colors: [_violet, _blue], begin: Alignment.topLeft, end: Alignment.bottomRight),
     outgoingBubble: LinearGradient(
       colors: [Color(0xFF7056F0), Color(0xFF3A74E6)],
       begin: Alignment.topLeft,
@@ -89,8 +81,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
   AppPalette copyWith() => this;
 
   @override
-  AppPalette lerp(ThemeExtension<AppPalette>? other, double t) =>
-      t < 0.5 ? this : (other as AppPalette? ?? this);
+  AppPalette lerp(ThemeExtension<AppPalette>? other, double t) => t < 0.5 ? this : (other as AppPalette? ?? this);
 }
 
 extension PaletteX on BuildContext {
@@ -105,16 +96,12 @@ abstract final class AppTheme {
 
   static ThemeData _build(Brightness b) {
     final isDark = b == Brightness.dark;
-    final scheme = ColorScheme.fromSeed(
-      seedColor: const Color(0xFF7B61FF),
-      brightness: b,
-    ).copyWith(
+    final scheme = ColorScheme.fromSeed(seedColor: const Color(0xFF7B61FF), brightness: b).copyWith(
       surface: isDark ? const Color(0xFF14151E) : const Color(0xFFF7F7FB),
       surfaceContainerLowest: isDark ? const Color(0xFF101119) : Colors.white,
       surfaceContainerLow: isDark ? const Color(0xFF1A1B26) : Colors.white,
       surfaceContainer: isDark ? const Color(0xFF1E2030) : const Color(0xFFF0F0F7),
-      surfaceContainerHighest:
-          isDark ? const Color(0xFF2A2C3D) : const Color(0xFFE8E8F2),
+      surfaceContainerHighest: isDark ? const Color(0xFF2A2C3D) : const Color(0xFFE8E8F2),
     );
 
     final base = ThemeData(
@@ -127,18 +114,12 @@ abstract final class AppTheme {
 
     return base.copyWith(
       textTheme: base.textTheme.copyWith(
-        headlineLarge: base.textTheme.headlineLarge
-            ?.copyWith(fontWeight: FontWeight.w800, letterSpacing: -0.8),
-        headlineMedium: base.textTheme.headlineMedium
-            ?.copyWith(fontWeight: FontWeight.w800, letterSpacing: -0.6),
-        headlineSmall: base.textTheme.headlineSmall
-            ?.copyWith(fontWeight: FontWeight.w700, letterSpacing: -0.4),
-        titleLarge:
-            base.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
-        titleMedium:
-            base.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
-        labelLarge:
-            base.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700),
+        headlineLarge: base.textTheme.headlineLarge?.copyWith(fontWeight: FontWeight.w800, letterSpacing: -0.8),
+        headlineMedium: base.textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w800, letterSpacing: -0.6),
+        headlineSmall: base.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700, letterSpacing: -0.4),
+        titleLarge: base.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
+        titleMedium: base.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+        labelLarge: base.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700),
       ),
       appBarTheme: AppBarTheme(
         backgroundColor: scheme.surface,
@@ -157,12 +138,8 @@ abstract final class AppTheme {
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: scheme.surfaceContainerLow,
-        contentPadding:
-            const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(18),
-          borderSide: BorderSide.none,
-        ),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(18), borderSide: BorderSide.none),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(18),
           borderSide: BorderSide(color: scheme.outlineVariant.withValues(alpha: 0.5)),
@@ -176,11 +153,7 @@ abstract final class AppTheme {
         style: FilledButton.styleFrom(
           minimumSize: const Size.fromHeight(54),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-          textStyle: const TextStyle(
-            fontFamily: fontFamily,
-            fontWeight: FontWeight.w700,
-            fontSize: 16,
-          ),
+          textStyle: const TextStyle(fontFamily: fontFamily, fontWeight: FontWeight.w700, fontSize: 16),
         ),
       ),
       snackBarTheme: SnackBarThemeData(
@@ -190,14 +163,9 @@ abstract final class AppTheme {
       bottomSheetTheme: BottomSheetThemeData(
         backgroundColor: scheme.surfaceContainerLow,
         showDragHandle: true,
-        shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-        ),
+        shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
       ),
-      dividerTheme: DividerThemeData(
-        color: scheme.outlineVariant.withValues(alpha: 0.4),
-        thickness: 0.6,
-      ),
+      dividerTheme: DividerThemeData(color: scheme.outlineVariant.withValues(alpha: 0.4), thickness: 0.6),
       pageTransitionsTheme: const PageTransitionsTheme(
         builders: {
           TargetPlatform.android: FadeForwardsPageTransitionsBuilder(),

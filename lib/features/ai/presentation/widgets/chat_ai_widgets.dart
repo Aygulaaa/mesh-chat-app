@@ -10,12 +10,7 @@ import 'ai_widgets.dart';
 /// App-bar button in a chat: "What did I miss?". A badge shows how many
 /// messages arrived while the chat was closed.
 class CatchUpButton extends StatelessWidget {
-  const CatchUpButton({
-    super.key,
-    required this.unread,
-    required this.recent,
-    required this.createCubit,
-  });
+  const CatchUpButton({super.key, required this.unread, required this.recent, required this.createCubit});
 
   final List<TranscriptLine> unread;
   final List<TranscriptLine> recent;
@@ -33,13 +28,13 @@ class CatchUpButton extends StatelessWidget {
       onPressed: recent.isEmpty
           ? null
           : () => showModalBottomSheet<void>(
-                context: context,
-                isScrollControlled: true,
-                builder: (_) => BlocProvider(
-                  create: (_) => createCubit()..summarize(unread: unread, recent: recent),
-                  child: const _CatchUpSheet(),
-                ),
+              context: context,
+              isScrollControlled: true,
+              builder: (_) => BlocProvider(
+                create: (_) => createCubit()..summarize(unread: unread, recent: recent),
+                child: const _CatchUpSheet(),
               ),
+            ),
     );
   }
 }
@@ -58,9 +53,9 @@ class _CatchUpSheet extends StatelessWidget {
           builder: (context, s) {
             final (title, meta) = switch (s) {
               CatchUpDone(:final messageCount, :final unreadOnly) => (
-                  unreadOnly ? 'While you were away' : 'Recap',
-                  unreadOnly ? '$messageCount new messages' : 'Last $messageCount messages · nothing unread',
-                ),
+                unreadOnly ? 'While you were away' : 'Recap',
+                unreadOnly ? '$messageCount new messages' : 'Last $messageCount messages · nothing unread',
+              ),
               CatchUpWorking(:final messageCount) => ('Catching up', 'Reading $messageCount messages'),
               _ => ('Catching up', ''),
             };
@@ -81,28 +76,28 @@ class _CatchUpSheet extends StatelessWidget {
                     child: switch (s) {
                       CatchUpIdle() => const SizedBox.shrink(),
                       CatchUpWorking() => Column(
-                          key: const ValueKey('working'),
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const _Skeleton(),
-                            const SizedBox(height: 8),
-                            TextButton(
-                              style: TextButton.styleFrom(padding: EdgeInsets.zero),
-                              onPressed: context.read<CatchUpCubit>().cancel,
-                              child: const Text('Cancel'),
-                            ),
-                          ],
-                        ),
+                        key: const ValueKey('working'),
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const _Skeleton(),
+                          const SizedBox(height: 8),
+                          TextButton(
+                            style: TextButton.styleFrom(padding: EdgeInsets.zero),
+                            onPressed: context.read<CatchUpCubit>().cancel,
+                            child: const Text('Cancel'),
+                          ),
+                        ],
+                      ),
                       CatchUpDone(:final summary) => SimpleMarkdown(
-                          key: const ValueKey('done'),
-                          summary,
-                          style: theme.textTheme.bodyLarge?.copyWith(height: 1.5),
-                        ),
+                        key: const ValueKey('done'),
+                        summary,
+                        style: theme.textTheme.bodyLarge?.copyWith(height: 1.5),
+                      ),
                       CatchUpFailed(:final message) => Text(
-                          key: const ValueKey('failed'),
-                          message,
-                          style: TextStyle(color: theme.colorScheme.error),
-                        ),
+                        key: const ValueKey('failed'),
+                        message,
+                        style: TextStyle(color: theme.colorScheme.error),
+                      ),
                     },
                   ),
                 ],
@@ -124,8 +119,8 @@ class _Skeleton extends StatefulWidget {
 }
 
 class _SkeletonState extends State<_Skeleton> with SingleTickerProviderStateMixin {
-  late final AnimationController _c =
-      AnimationController(vsync: this, duration: const Duration(milliseconds: 900))..repeat(reverse: true);
+  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 900))
+    ..repeat(reverse: true);
 
   @override
   void dispose() {

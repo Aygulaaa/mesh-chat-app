@@ -13,12 +13,7 @@ class PromptTurn extends Equatable {
 /// Everything the engine needs for one generation. Engine-agnostic: the
 /// data layer maps it onto flutter_edge_ai (or a fake in tests).
 class InferencePrompt extends Equatable {
-  const InferencePrompt({
-    required this.system,
-    required this.turns,
-    this.maxOutputTokens = 512,
-    this.temperature,
-  });
+  const InferencePrompt({required this.system, required this.turns, this.maxOutputTokens = 512, this.temperature});
 
   final String system;
 
@@ -28,8 +23,7 @@ class InferencePrompt extends Equatable {
   final double? temperature;
 
   /// Rough size, for budgeting (no tokenizer needed).
-  int get approxChars =>
-      system.length + turns.fold<int>(0, (n, t) => n + t.text.length);
+  int get approxChars => system.length + turns.fold<int>(0, (n, t) => n + t.text.length);
 
   @override
   List<Object?> get props => [system, turns, maxOutputTokens, temperature];
@@ -55,12 +49,10 @@ class InferenceStats extends Equatable {
   final int generationMs;
   final int outputTokens;
 
-  double get tokensPerSecond =>
-      generationMs <= 0 ? 0 : outputTokens * 1000 / generationMs;
+  double get tokensPerSecond => generationMs <= 0 ? 0 : outputTokens * 1000 / generationMs;
 
   @override
-  List<Object?> get props =>
-      [modelId, loadMs, queueMs, ttftMs, generationMs, outputTokens];
+  List<Object?> get props => [modelId, loadMs, queueMs, ttftMs, generationMs, outputTokens];
 }
 
 /// Events of one generation job.

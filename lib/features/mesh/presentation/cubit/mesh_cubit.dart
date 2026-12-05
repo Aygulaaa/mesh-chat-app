@@ -17,16 +17,11 @@ class MeshViewState extends Equatable {
 }
 
 class MeshCubit extends Cubit<MeshViewState> {
-  MeshCubit({
-    required StartMesh startMesh,
-    required StopMesh stopMesh,
-    required WatchMeshStatus watchStatus,
-  })  : _startMesh = startMesh,
-        _stopMesh = stopMesh,
-        super(const MeshViewState(status: MeshStatus.initial)) {
-    _sub = watchStatus(const NoParams()).listen(
-      (s) => emit(MeshViewState(status: s, error: state.error)),
-    );
+  MeshCubit({required StartMesh startMesh, required StopMesh stopMesh, required WatchMeshStatus watchStatus})
+    : _startMesh = startMesh,
+      _stopMesh = stopMesh,
+      super(const MeshViewState(status: MeshStatus.initial)) {
+    _sub = watchStatus(const NoParams()).listen((s) => emit(MeshViewState(status: s, error: state.error)));
   }
 
   final StartMesh _startMesh;

@@ -13,7 +13,9 @@ import '../features/ai/presentation/widgets/assistant_mark.dart';
 import '../features/chat/domain/entities/chat_message.dart';
 import '../features/chat/presentation/cubit/chat_cubit.dart';
 import '../features/chat/presentation/cubit/chat_list_cubit.dart';
+import '../features/chat/data/transfer/transfer_stats.dart';
 import '../features/chat/presentation/pages/chat_page.dart';
+import '../features/chat/presentation/pages/transfer_stats_page.dart';
 import '../features/chat/presentation/widgets/message_bubble.dart';
 import '../features/contacts/domain/entities/contact.dart';
 import '../features/contacts/domain/usecases/contact_usecases.dart';
@@ -76,67 +78,70 @@ class _HomePageState extends State<HomePage> {
     if (!mounted) return;
     final data = card.valueOrNull;
     if (data == null) return;
-    await Navigator.of(context).push(MaterialPageRoute<void>(
-      builder: (ctx) => MyQrPage(
-        identity: widget.identity,
-        cardData: data,
-        extraTiles: [
-          ListTile(
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-            tileColor: Theme.of(ctx).colorScheme.surfaceContainerLow,
-            leading: const AssistantMark(size: 34, flat: true),
-            title: const Text('Assistant'),
-            subtitle: const Text('Offline answers, first-aid guide, nearby phones'),
-            trailing: const Icon(Icons.chevron_right_rounded),
-            onTap: () => AiBridge.openSettings(ctx),
-          ),
-        ],
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (ctx) => MyQrPage(
+          identity: widget.identity,
+          cardData: data,
+          extraTiles: [
+            ListTile(
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+              tileColor: Theme.of(ctx).colorScheme.surfaceContainerLow,
+              leading: const AssistantMark(size: 34, flat: true),
+              title: const Text('Assistant'),
+              subtitle: const Text('Offline answers, first-aid guide, nearby phones'),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: () => AiBridge.openSettings(ctx),
+            ),
+          ],
+        ),
       ),
-    ));
+    );
   }
 
   Future<void> _openScanner() async {
     final contacts = context.read<ContactsCubit>();
     final messenger = ScaffoldMessenger.of(context);
-    final ok = await Navigator.of(context).push<bool>(MaterialPageRoute(
-      builder: (_) => ScanQrPage(
-        onScanned: (raw) async {
-          final r = await contacts.addFromQr(raw);
-          return r.failureOrNull?.message;
-        },
+    final ok = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => ScanQrPage(
+          onScanned: (raw) async {
+            final r = await contacts.addFromQr(raw);
+            return r.failureOrNull?.message;
+          },
+        ),
       ),
-    ));
+    );
     if (ok == true) {
-      messenger.showSnackBar(
-        const SnackBar(content: Text('Contact verified ✓')),
-      );
+      messenger.showSnackBar(const SnackBar(content: Text('Contact verified ✓')));
     }
   }
 
   void _openChat(Contact contact) {
-    Navigator.of(context).push(MaterialPageRoute<void>(
-      builder: (_) => BlocProvider(
-        create: (_) => sl<ChatCubit>(param1: contact.id),
-        child: ChatPage(
-          onVerify: _openScanner,
-          // Render nothing unless AI is on and a local model is installed.
-          appBarAction: AiBridge.catchUpAction,
-          composerAccessory: AiBridge.smartReplies,
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => BlocProvider(
+          create: (_) => sl<ChatCubit>(param1: contact.id),
+          child: ChatPage(
+            onVerify: _openScanner,
+            // Render nothing unless AI is on and a local model is installed.
+            appBarAction: AiBridge.catchUpAction,
+            composerAccessory: AiBridge.smartReplies,
+          ),
         ),
       ),
-    ));
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    final neighbors = context.select<MeshCubit, Set<String>>(
-      (m) => m.state.status.neighborIds.toSet(),
-    );
+    final neighbors = context.select<MeshCubit, Set<String>>((m) => m.state.status.neighborIds.toSet());
     final summaries = context.watch<ChatListCubit>().state;
     final contactsState = context.watch<ContactsCubit>().state;
 
     // Conversations first (newest on top), then everyone else.
-    final contacts = [...contactsState.contacts]..sort((a, b) {
+    final contacts = [...contactsState.contacts]
+      ..sort((a, b) {
         final ta = summaries[a.id]?.lastMessage.timestamp ?? a.lastSeen;
         final tb = summaries[b.id]?.lastMessage.timestamp ?? b.lastSeen;
         if (ta == null && tb == null) return a.displayName.compareTo(b.displayName);
@@ -176,25 +181,23 @@ class _HomePageState extends State<HomePage> {
                   onTap: _openMyQr,
                   child: Tooltip(
                     message: 'My QR code',
-                    child: GradientAvatar(
-                      name: widget.identity.displayName,
-                      seed: widget.identity.nodeId,
-                      size: 38,
-                    ),
+                    child: GradientAvatar(name: widget.identity.displayName, seed: widget.identity.nodeId, size: 38),
                   ),
                 ),
               ),
             ],
           ),
-          const SliverToBoxAdapter(child: MeshStatusCard()),
+          SliverToBoxAdapter(
+            child: MeshStatusCard(
+              onTap: () => Navigator.of(context).push(TransferStatsPage.route(sl<TransferStatsLog>())),
+            ),
+          ),
           if (nearby.isNotEmpty)
             SliverToBoxAdapter(
               child: _NearbyStrip(contacts: nearby, onTap: _openChat),
             ),
           if (contactsState.loading)
-            const SliverFillRemaining(
-              child: Center(child: CircularProgressIndicator()),
-            )
+            const SliverFillRemaining(child: Center(child: CircularProgressIndicator()))
           else if (contacts.isEmpty)
             const SliverFillRemaining(hasScrollBody: false, child: _EmptyHome())
           else
@@ -260,10 +263,7 @@ class _NearbyStrip extends StatelessWidget {
                     children: [
                       Container(
                         padding: const EdgeInsets.all(2.5),
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          gradient: context.palette.brandGradient,
-                        ),
+                        decoration: BoxDecoration(shape: BoxShape.circle, gradient: context.palette.brandGradient),
                         child: Container(
                           padding: const EdgeInsets.all(2),
                           decoration: BoxDecoration(
@@ -312,8 +312,7 @@ class _ConversationTile extends StatelessWidget {
     final last = summary?.lastMessage;
     final unread = summary?.unreadCount ?? 0;
 
-    final preview = last?.preview ??
-        (isNeighbor ? 'Nearby — say hi 👋' : 'Tap to start an encrypted chat');
+    final preview = last?.preview ?? (isNeighbor ? 'Nearby — say hi 👋' : 'Tap to start an encrypted chat');
 
     return InkWell(
       onTap: onTap,
@@ -321,12 +320,7 @@ class _ConversationTile extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
         child: Row(
           children: [
-            GradientAvatar(
-              name: contact.displayName,
-              seed: contact.id,
-              size: 54,
-              online: isNeighbor,
-            ),
+            GradientAvatar(name: contact.displayName, seed: contact.id, size: 54, online: isNeighbor),
             const SizedBox(width: 14),
             Expanded(
               child: Column(
@@ -361,11 +355,7 @@ class _ConversationTile extends StatelessWidget {
                   Row(
                     children: [
                       if (last != null && last.isOutgoing) ...[
-                        StatusTicks(
-                          status: last.status,
-                          color: palette.subtle,
-                          readColor: palette.online,
-                        ),
+                        StatusTicks(status: last.status, color: palette.subtle, readColor: palette.online),
                         const SizedBox(width: 4),
                       ],
                       Expanded(
@@ -392,11 +382,7 @@ class _ConversationTile extends StatelessWidget {
                           child: Text(
                             unread > 99 ? '99+' : '$unread',
                             textAlign: TextAlign.center,
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w800,
-                            ),
+                            style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w800),
                           ),
                         ),
                     ],
@@ -425,15 +411,9 @@ class _EmptyHome extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Transform.rotate(
-                angle: -0.2,
-                child: Image.asset('assets/stickers/animals/panda.png', width: 72),
-              ),
+              Transform.rotate(angle: -0.2, child: Image.asset('assets/stickers/animals/panda.png', width: 72)),
               Image.asset('assets/stickers/animals/rabbit_face.png', width: 92),
-              Transform.rotate(
-                angle: 0.2,
-                child: Image.asset('assets/stickers/animals/cat_face.png', width: 72),
-              ),
+              Transform.rotate(angle: 0.2, child: Image.asset('assets/stickers/animals/cat_face.png', width: 72)),
             ],
           ),
           const SizedBox(height: 20),
