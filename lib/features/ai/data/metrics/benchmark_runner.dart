@@ -4,6 +4,7 @@ import '../../../../core/constants/ai_constants.dart';
 import '../../../../core/mesh/protocol/ai_payloads.dart';
 import '../../domain/entities/ai_model_spec.dart';
 import '../../domain/entities/inference.dart';
+import '../../domain/entities/knowledge.dart';
 import '../../domain/entities/metric_event.dart';
 import '../../domain/entities/provider.dart';
 import '../../domain/repositories/ai_repositories.dart';
@@ -65,6 +66,33 @@ class BenchmarkRunner {
   bool _stop = false;
 
   void stop() => _stop = true;
+
+  /// Id of the model on this phone, `null` if none is installed.
+  String? get localModelId => _localModel()?.id;
+
+  /// The on-device model's full reply, for the accuracy test. Records no
+  /// metric: the benchmark measures speed, the accuracy test correctness.
+  Future<String> answerLocally(String question, {required bool useKnowledge}) async {
+    final spec = _localModel();
+    if (spec == null) throw StateError('No local model');
+    final chunks = useKnowledge
+        ? [for (final r in await _kb.retrieve(question)) r.chunk]
+        : const <KnowledgeChunk>[];
+    final built = _prompts.local(
+      question: question,
+      chunks: chunks,
+      history: const [],
+      contextTokens: spec.contextTokens,
+    );
+    final out = StringBuffer();
+    String? failure;
+    await for (final e in _scheduler.submit(built.prompt).events) {
+      if (e is GenerationDelta) out.write(e.text);
+      if (e is GenerationFailed) failure = e.reason;
+    }
+    if (failure != null) throw Exception(failure);
+    return out.toString();
+  }
 
   /// [provider] `null` = run on this phone. Returns the run id.
   Stream<BenchmarkProgress> run({
