@@ -208,9 +208,12 @@ Types 7 and 8 are specified in [`docs/ai/DISTRIBUTED_INFERENCE.md`](docs/ai/DIST
 
 ```bash
 flutter pub get
-flutter test     # 118 tests: crypto, protocol, multi-hop, file transfer over a lossy radio, AI (codecs, RAG, failover, privacy)
+flutter test     # 244 tests: crypto, protocol, multi-hop, file transfer over a lossy radio, radios (MultiTransport),
+                 # transfer stats, AI (codecs, RAG, failover, privacy, accuracy scoring), UI at 4 sizes × 2 text scales
 flutter run      # on REAL phones — BLE doesn't work in emulators/simulators
 ```
+
+CI (`.github/workflows/ci.yml`) runs `dart format` (check), `flutter analyze`, `flutter test` and an Android debug build on every push to `main` and on pull requests.
 
 To see multi-hop: use 3 phones, with A and C too far apart to connect directly and B in the middle.
 
