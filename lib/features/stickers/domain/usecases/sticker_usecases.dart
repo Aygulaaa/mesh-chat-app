@@ -16,8 +16,7 @@ class ImportCustomSticker implements UseCase<Sticker, String> {
   final StickerRepository _repo;
 
   @override
-  Future<Result<Sticker>> call(String imagePath) =>
-      _repo.importCustomSticker(imagePath);
+  Future<Result<Sticker>> call(String imagePath) => _repo.importCustomSticker(imagePath);
 }
 
 class DeleteCustomSticker implements UseCase<void, Sticker> {
@@ -25,6 +24,5 @@ class DeleteCustomSticker implements UseCase<void, Sticker> {
   final StickerRepository _repo;
 
   @override
-  Future<Result<void>> call(Sticker sticker) =>
-      _repo.deleteCustomSticker(sticker);
+  Future<Result<void>> call(Sticker sticker) => _repo.deleteCustomSticker(sticker);
 }

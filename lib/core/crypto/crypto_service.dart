@@ -18,11 +18,7 @@ class IdentityKeys {
 
 /// Result of an AEAD encryption: `nonce || ciphertext || mac` on the wire.
 class SealedBox {
-  const SealedBox({
-    required this.nonce,
-    required this.cipherText,
-    required this.mac,
-  });
+  const SealedBox({required this.nonce, required this.cipherText, required this.mac});
 
   static const int nonceLength = 12;
   static const int macLength = 16;
@@ -45,8 +41,7 @@ class SealedBox {
     }
     return SealedBox(
       nonce: Uint8List.sublistView(bytes, 0, nonceLength),
-      cipherText:
-          Uint8List.sublistView(bytes, nonceLength, bytes.length - macLength),
+      cipherText: Uint8List.sublistView(bytes, nonceLength, bytes.length - macLength),
       mac: Uint8List.sublistView(bytes, bytes.length - macLength),
     );
   }
@@ -87,10 +82,7 @@ class CryptoService {
     final kp = await _x25519.newKeyPair();
     final data = await kp.extract();
     final pub = await kp.extractPublicKey();
-    return IdentityKeys(
-      privateKey: Uint8List.fromList(data.bytes),
-      publicKey: Uint8List.fromList(pub.bytes),
-    );
+    return IdentityKeys(privateKey: Uint8List.fromList(data.bytes), publicKey: Uint8List.fromList(pub.bytes));
   }
 
   /// Must be called once the identity is loaded from secure storage.
@@ -122,8 +114,7 @@ class CryptoService {
 
   /// True if [publicKey] really belongs to [nodeId].
   bool publicKeyMatchesNodeId(List<int> publicKey, List<int> nodeId) =>
-      publicKey.length == 32 &&
-      bytesEqual(nodeIdFromPublicKey(publicKey), nodeId);
+      publicKey.length == 32 && bytesEqual(nodeIdFromPublicKey(publicKey), nodeId);
 
   /// Seals [plainText] for the owner of [peerPublicKey].
   Future<SealedBox> encryptFor({
@@ -132,12 +123,7 @@ class CryptoService {
     required Uint8List associatedData,
   }) async {
     final key = await _pairKey(peerPublicKey);
-    final box = await _aead.encrypt(
-      plainText,
-      secretKey: key,
-      nonce: _aead.newNonce(),
-      aad: associatedData,
-    );
+    final box = await _aead.encrypt(plainText, secretKey: key, nonce: _aead.newNonce(), aad: associatedData);
     return SealedBox(
       nonce: Uint8List.fromList(box.nonce),
       cipherText: Uint8List.fromList(box.cipherText),
@@ -186,15 +172,9 @@ class CryptoService {
     // exact same key regardless of who computes it.
     final mine = myNodeId;
     final theirs = nodeIdFromPublicKey(peerPublicKey);
-    final ordered = compareBytes(mine, theirs) <= 0
-        ? [...mine, ...theirs]
-        : [...theirs, ...mine];
+    final ordered = compareBytes(mine, theirs) <= 0 ? [...mine, ...theirs] : [...theirs, ...mine];
 
-    final key = await _hkdf.deriveKey(
-      secretKey: shared,
-      nonce: ordered,
-      info: _hkdfInfo,
-    );
+    final key = await _hkdf.deriveKey(secretKey: shared, nonce: ordered, info: _hkdfInfo);
     _pairKeyCache[cacheKey] = key;
     return key;
   }

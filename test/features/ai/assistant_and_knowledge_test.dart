@@ -99,7 +99,10 @@ void main() {
       await kb.initialize();
       final first = embedder.documents;
       final again = KnowledgeRepositoryImpl(
-        bundle: rootBundle, store: store, embedder: () async => embedder, prefs: prefs,
+        bundle: rootBundle,
+        store: store,
+        embedder: () async => embedder,
+        prefs: prefs,
         similarityThreshold: _fakeThreshold,
       );
       await again.initialize();
@@ -108,9 +111,7 @@ void main() {
     });
 
     test('without an embedder: documents listed, retrieval off', () async {
-      final noEmb = KnowledgeRepositoryImpl(
-        bundle: rootBundle, store: store, embedder: () async => null, prefs: prefs,
-      );
+      final noEmb = KnowledgeRepositoryImpl(bundle: rootBundle, store: store, embedder: () async => null, prefs: prefs);
       await noEmb.initialize();
       expect(noEmb.current.status, KnowledgeIndexStatus.noEmbedder);
       expect(noEmb.current.docs, hasLength(9));
@@ -132,19 +133,22 @@ void main() {
     AiModelSpec? model;
 
     AssistantRepositoryImpl repo() => AssistantRepositoryImpl(
-          local: local,
-          scheduler: scheduler,
-          engine: engine,
-          knowledge: kb,
-          settings: settings,
-          remote: RemoteInferenceClient(port: port, providers: table),
-          metrics: MetricsSink(metrics),
-          device: FakeDeviceProbe(),
-          localModel: () => model,
-        );
+      local: local,
+      scheduler: scheduler,
+      engine: engine,
+      knowledge: kb,
+      settings: settings,
+      remote: RemoteInferenceClient(port: port, providers: table),
+      metrics: MetricsSink(metrics),
+      device: FakeDeviceProbe(),
+      localModel: () => model,
+    );
 
     setUp(() async {
-      engine = FakeInferenceEngine(tokens: ['Cool', ' it', ' under', ' water.'], tokenDelay: const Duration(milliseconds: 2));
+      engine = FakeInferenceEngine(
+        tokens: ['Cool', ' it', ' under', ' water.'],
+        tokenDelay: const Duration(milliseconds: 2),
+      );
       model = testModel();
       scheduler = InferenceScheduler(engine: engine, activeModel: () => model);
       local = FakeAssistantLocal();
@@ -217,7 +221,10 @@ void main() {
       final r = repo();
       // An earlier conversation exists on this phone…
       local.rows['old'] = AssistantMessage(
-        id: 'old', role: AssistantRole.user, text: 'my secret earlier question', createdAt: DateTime(2026),
+        id: 'old',
+        role: AssistantRole.user,
+        text: 'my secret earlier question',
+        createdAt: DateTime(2026),
       );
       // …and the provider bundles the same knowledge base.
       table.upsert(provider('bbbbbbbbbbbbbbbb', contentHash: kb.contentHash));
@@ -229,8 +236,7 @@ void main() {
       expect(req.prompt, 'How do I treat a burn?');
       expect(req.ragMode, AiRagMode.refs, reason: 'same KB → ids, not text');
       expect(req.chunkIds, isNotEmpty);
-      expect(String.fromCharCodes(part.bytes).contains('secret'), isFalse,
-          reason: 'history never leaves the phone');
+      expect(String.fromCharCodes(part.bytes).contains('secret'), isFalse, reason: 'history never leaves the phone');
       await r.stop();
     });
   });

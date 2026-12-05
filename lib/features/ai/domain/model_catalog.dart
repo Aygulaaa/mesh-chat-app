@@ -120,11 +120,9 @@ AiModelSpec? suggestedModel(DeviceProfile p) {
 }
 
 String describeSupport(LocalAiSupport s) => switch (s) {
-      LocalAiSupport.supported => 'This phone can run the AI model.',
-      LocalAiSupport.androidTooOld =>
-        'On-device AI needs Android 11 or newer. You can still use AI from a nearby phone.',
-      LocalAiSupport.not64BitArm =>
-        'On-device AI needs a 64-bit ARM processor. You can still use AI from a nearby phone.',
-      LocalAiSupport.tooLittleRam =>
-        'This phone has too little memory for an AI model. Use AI from a nearby phone instead.',
-    };
+  LocalAiSupport.supported => 'This phone can run the AI model.',
+  LocalAiSupport.androidTooOld => 'On-device AI needs Android 11 or newer. You can still use AI from a nearby phone.',
+  LocalAiSupport.not64BitArm => 'On-device AI needs a 64-bit ARM processor. You can still use AI from a nearby phone.',
+  LocalAiSupport.tooLittleRam =>
+    'This phone has too little memory for an AI model. Use AI from a nearby phone instead.',
+};

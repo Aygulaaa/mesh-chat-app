@@ -16,11 +16,7 @@ abstract interface class MediaPicker {
 }
 
 class RecordedVoice {
-  const RecordedVoice({
-    required this.path,
-    required this.durationMs,
-    required this.waveform,
-  });
+  const RecordedVoice({required this.path, required this.durationMs, required this.waveform});
   final String path;
   final int durationMs;
 

@@ -4,7 +4,10 @@ import 'package:mesh_chat_app/features/ai/domain/entities/inference.dart';
 
 import 'helpers/ai_fakes.dart';
 
-const _prompt = InferencePrompt(system: 's', turns: [PromptTurn(isUser: true, text: 'q')]);
+const _prompt = InferencePrompt(
+  system: 's',
+  turns: [PromptTurn(isUser: true, text: 'q')],
+);
 
 void main() {
   late FakeInferenceEngine engine;

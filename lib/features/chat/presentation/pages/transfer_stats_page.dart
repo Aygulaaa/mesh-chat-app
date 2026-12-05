@@ -14,8 +14,7 @@ class TransferStatsPage extends StatefulWidget {
 
   final TransferStatsLog log;
 
-  static Route<void> route(TransferStatsLog log) =>
-      MaterialPageRoute(builder: (_) => TransferStatsPage(log: log));
+  static Route<void> route(TransferStatsLog log) => MaterialPageRoute(builder: (_) => TransferStatsPage(log: log));
 
   @override
   State<TransferStatsPage> createState() => _TransferStatsPageState();
@@ -84,34 +83,34 @@ class _TransferStatsPageState extends State<TransferStatsPage> {
       body: stats == null
           ? const Center(child: CircularProgressIndicator())
           : stats.isEmpty
-              ? Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(32),
-                    child: Text(
-                      'No transfers measured yet. Send or receive a photo, voice note or file '
-                      'and its speed appears here.',
-                      textAlign: TextAlign.center,
-                      style: theme.textTheme.bodyMedium,
-                    ),
-                  ),
-                )
-              : ListView(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-                  children: [
-                    Text('Median by path', style: theme.textTheme.titleSmall),
-                    const SizedBox(height: 8),
-                    for (final row in summarize(stats)) _SummaryRow(row),
-                    const SizedBox(height: 20),
-                    Text('Recent transfers', style: theme.textTheme.titleSmall),
-                    for (final s in stats) _StatTile(s),
-                    const SizedBox(height: 12),
-                    Text(
-                      'Received: first chunk to verified file. Sent: first chunk to the '
-                      "recipient's confirmation. Only sizes and timings are stored.",
-                      style: theme.textTheme.bodySmall,
-                    ),
-                  ],
+          ? Center(
+              child: Padding(
+                padding: const EdgeInsets.all(32),
+                child: Text(
+                  'No transfers measured yet. Send or receive a photo, voice note or file '
+                  'and its speed appears here.',
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.bodyMedium,
                 ),
+              ),
+            )
+          : ListView(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+              children: [
+                Text('Median by path', style: theme.textTheme.titleSmall),
+                const SizedBox(height: 8),
+                for (final row in summarize(stats)) _SummaryRow(row),
+                const SizedBox(height: 20),
+                Text('Recent transfers', style: theme.textTheme.titleSmall),
+                for (final s in stats) _StatTile(s),
+                const SizedBox(height: 12),
+                Text(
+                  'Received: first chunk to verified file. Sent: first chunk to the '
+                  "recipient's confirmation. Only sizes and timings are stored.",
+                  style: theme.textTheme.bodySmall,
+                ),
+              ],
+            ),
     );
   }
 }
@@ -128,14 +127,12 @@ List<SummaryRow> summarize(List<TransferStat> stats) {
     final label = s.outgoing
         ? 'Sent'
         : s.hops == 0
-            ? 'Received, direct'
-            : 'Received, ${s.hops} relay${s.hops == 1 ? '' : 's'}';
+        ? 'Received, direct'
+        : 'Received, ${s.hops} relay${s.hops == 1 ? '' : 's'}';
     groups.putIfAbsent(label, () => []).add(s.kbPerSecond);
   }
-  final rows = [
-    for (final e in groups.entries)
-      (label: e.key, count: e.value.length, medianKbps: _median(e.value)),
-  ]..sort((a, b) => a.label.compareTo(b.label));
+  final rows = [for (final e in groups.entries) (label: e.key, count: e.value.length, medianKbps: _median(e.value))]
+    ..sort((a, b) => a.label.compareTo(b.label));
   return rows;
 }
 
@@ -156,13 +153,7 @@ class _SummaryRow extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(
         children: [
-          Expanded(
-            child: Text(
-              '${row.label} (${row.count})',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
+          Expanded(child: Text('${row.label} (${row.count})', maxLines: 1, overflow: TextOverflow.ellipsis)),
           const SizedBox(width: 12),
           Text(
             '${row.medianKbps.toStringAsFixed(1)} KB/s',
@@ -183,10 +174,11 @@ class _StatTile extends StatelessWidget {
     final path = s.outgoing
         ? 'sent'
         : s.hops == 0
-            ? 'direct'
-            : '${s.hops} relay${s.hops == 1 ? '' : 's'}';
+        ? 'direct'
+        : '${s.hops} relay${s.hops == 1 ? '' : 's'}';
     final t = s.finishedAt;
-    final time = '${t.month}/${t.day} ${t.hour.toString().padLeft(2, '0')}:'
+    final time =
+        '${t.month}/${t.day} ${t.hour.toString().padLeft(2, '0')}:'
         '${t.minute.toString().padLeft(2, '0')}';
     return ListTile(
       contentPadding: EdgeInsets.zero,

@@ -24,6 +24,5 @@ class AddContactFromQr implements UseCase<Contact, String> {
   final ContactRepository _repo;
 
   @override
-  Future<Result<Contact>> call(String rawCard) =>
-      _repo.addFromContactCard(rawCard);
+  Future<Result<Contact>> call(String rawCard) => _repo.addFromContactCard(rawCard);
 }

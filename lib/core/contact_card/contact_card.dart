@@ -11,11 +11,7 @@ import 'package:equatable/equatable.dart';
 /// That is what upgrades a contact from "discovered" (trust on first use)
 /// to "verified": no relay in the mesh could have tampered with it.
 class ContactCard extends Equatable {
-  const ContactCard({
-    required this.nodeIdHex,
-    required this.publicKey,
-    required this.displayName,
-  });
+  const ContactCard({required this.nodeIdHex, required this.publicKey, required this.displayName});
 
   static const _scheme = 'meshchat';
   static const _host = 'contact';
@@ -26,15 +22,10 @@ class ContactCard extends Equatable {
   final String displayName;
 
   String encode() => Uri(
-        scheme: _scheme,
-        host: _host,
-        queryParameters: {
-          'v': _version,
-          'id': nodeIdHex,
-          'pk': base64Url.encode(publicKey),
-          'n': displayName,
-        },
-      ).toString();
+    scheme: _scheme,
+    host: _host,
+    queryParameters: {'v': _version, 'id': nodeIdHex, 'pk': base64Url.encode(publicKey), 'n': displayName},
+  ).toString();
 
   /// Returns `null` if [raw] is not a valid contact card.
   static ContactCard? tryParse(String raw) {

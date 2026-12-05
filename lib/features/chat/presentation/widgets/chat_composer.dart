@@ -71,9 +71,7 @@ class _ChatComposerState extends State<ChatComposer> {
       padding: const EdgeInsets.fromLTRB(8, 8, 8, 8),
       decoration: BoxDecoration(
         color: scheme.surfaceContainerLow.withValues(alpha: 0.96),
-        border: Border(
-          top: BorderSide(color: scheme.outlineVariant.withValues(alpha: 0.3)),
-        ),
+        border: Border(top: BorderSide(color: scheme.outlineVariant.withValues(alpha: 0.3))),
       ),
       child: SafeArea(
         top: false,
@@ -111,13 +109,9 @@ class _ChatComposerState extends State<ChatComposer> {
                               icon: AnimatedSwitcher(
                                 duration: const Duration(milliseconds: 180),
                                 child: Icon(
-                                  widget.stickersOpen
-                                      ? Icons.keyboard_rounded
-                                      : Icons.emoji_emotions_rounded,
+                                  widget.stickersOpen ? Icons.keyboard_rounded : Icons.emoji_emotions_rounded,
                                   key: ValueKey(widget.stickersOpen),
-                                  color: widget.stickersOpen
-                                      ? scheme.primary
-                                      : context.palette.subtle,
+                                  color: widget.stickersOpen ? scheme.primary : context.palette.subtle,
                                 ),
                               ),
                             ),
@@ -146,8 +140,7 @@ class _ChatComposerState extends State<ChatComposer> {
                               onPressed: widget.onAttach,
                               icon: Transform.rotate(
                                 angle: pi / 4,
-                                child: Icon(Icons.attach_file_rounded,
-                                    color: context.palette.subtle),
+                                child: Icon(Icons.attach_file_rounded, color: context.palette.subtle),
                               ),
                             ),
                           ],
@@ -157,14 +150,9 @@ class _ChatComposerState extends State<ChatComposer> {
                     const SizedBox(width: 8),
                     AnimatedSwitcher(
                       duration: const Duration(milliseconds: 180),
-                      transitionBuilder: (c, a) =>
-                          ScaleTransition(scale: a, child: c),
+                      transitionBuilder: (c, a) => ScaleTransition(scale: a, child: c),
                       child: _hasText
-                          ? GradientIconButton(
-                              key: const ValueKey('send'),
-                              icon: Icons.send_rounded,
-                              onPressed: _send,
-                            )
+                          ? GradientIconButton(key: const ValueKey('send'), icon: Icons.send_rounded, onPressed: _send)
                           : GradientIconButton(
                               key: const ValueKey('mic'),
                               icon: Icons.mic_rounded,
@@ -197,13 +185,10 @@ class _RecordingBar extends StatefulWidget {
   State<_RecordingBar> createState() => _RecordingBarState();
 }
 
-class _RecordingBarState extends State<_RecordingBar>
-    with SingleTickerProviderStateMixin {
+class _RecordingBarState extends State<_RecordingBar> with SingleTickerProviderStateMixin {
   late final Timer _clock;
-  late final AnimationController _pulse = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 900),
-  )..repeat(reverse: true);
+  late final AnimationController _pulse = AnimationController(vsync: this, duration: const Duration(milliseconds: 900))
+    ..repeat(reverse: true);
   final List<double> _history = List.filled(28, 0.0, growable: true);
 
   @override
@@ -242,10 +227,7 @@ class _RecordingBarState extends State<_RecordingBar>
           child: Container(
             height: 48,
             padding: const EdgeInsets.symmetric(horizontal: 14),
-            decoration: BoxDecoration(
-              color: scheme.surfaceContainer,
-              borderRadius: BorderRadius.circular(26),
-            ),
+            decoration: BoxDecoration(color: scheme.surfaceContainer, borderRadius: BorderRadius.circular(26)),
             child: Row(
               children: [
                 FadeTransition(
@@ -253,19 +235,13 @@ class _RecordingBarState extends State<_RecordingBar>
                   child: Container(
                     width: 10,
                     height: 10,
-                    decoration: BoxDecoration(
-                      color: palette.danger,
-                      shape: BoxShape.circle,
-                    ),
+                    decoration: BoxDecoration(color: palette.danger, shape: BoxShape.circle),
                   ),
                 ),
                 const SizedBox(width: 10),
                 Text(
                   formatDuration(elapsed),
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w700,
-                    fontFeatures: [FontFeature.tabularFigures()],
-                  ),
+                  style: const TextStyle(fontWeight: FontWeight.w700, fontFeatures: [FontFeature.tabularFigures()]),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -335,18 +311,10 @@ Future<void> showAttachSheet(
                   width: 60,
                   height: 60,
                   decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: colors,
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                    ),
+                    gradient: LinearGradient(colors: colors, begin: Alignment.topLeft, end: Alignment.bottomRight),
                     borderRadius: BorderRadius.circular(20),
                     boxShadow: [
-                      BoxShadow(
-                        color: colors.last.withValues(alpha: 0.35),
-                        blurRadius: 12,
-                        offset: const Offset(0, 6),
-                      ),
+                      BoxShadow(color: colors.last.withValues(alpha: 0.35), blurRadius: 12, offset: const Offset(0, 6)),
                     ],
                   ),
                   child: Icon(icon, color: Colors.white, size: 28),
@@ -366,16 +334,11 @@ Future<void> showAttachSheet(
       }
 
       final options = [
-        option(Icons.photo_library_rounded, 'Photo',
-            const [Color(0xFF7B61FF), Color(0xFF3D8BFF)], onGallery),
-        option(Icons.photo_camera_rounded, 'Camera',
-            const [Color(0xFFFF8A65), Color(0xFFFF5E9C)], onCamera),
-        option(Icons.video_library_rounded, 'Video',
-            const [Color(0xFFEF5350), Color(0xFFFF8A65)], onVideo),
-        option(Icons.videocam_rounded, 'Record video',
-            const [Color(0xFFB06AB3), Color(0xFF4568DC)], onRecordVideo),
-        option(Icons.insert_drive_file_rounded, 'File',
-            const [Color(0xFF00C6A7), Color(0xFF1E9AFE)], onFile),
+        option(Icons.photo_library_rounded, 'Photo', const [Color(0xFF7B61FF), Color(0xFF3D8BFF)], onGallery),
+        option(Icons.photo_camera_rounded, 'Camera', const [Color(0xFFFF8A65), Color(0xFFFF5E9C)], onCamera),
+        option(Icons.video_library_rounded, 'Video', const [Color(0xFFEF5350), Color(0xFFFF8A65)], onVideo),
+        option(Icons.videocam_rounded, 'Record video', const [Color(0xFFB06AB3), Color(0xFF4568DC)], onRecordVideo),
+        option(Icons.insert_drive_file_rounded, 'File', const [Color(0xFF00C6A7), Color(0xFF1E9AFE)], onFile),
       ];
 
       return SingleChildScrollView(
@@ -394,9 +357,7 @@ Future<void> showAttachSheet(
                     final tile = c.maxWidth / columns;
                     return Wrap(
                       alignment: WrapAlignment.center,
-                      children: [
-                        for (final o in options) SizedBox(width: tile, child: o),
-                      ],
+                      children: [for (final o in options) SizedBox(width: tile, child: o)],
                     );
                   },
                 ),
@@ -406,10 +367,7 @@ Future<void> showAttachSheet(
                   'videos are compressed automatically · max '
                   '${MeshConstants.maxAttachmentBytes ~/ 1024 ~/ 1024} MB.',
                   textAlign: TextAlign.center,
-                  style: Theme.of(ctx)
-                      .textTheme
-                      .bodySmall
-                      ?.copyWith(color: context.palette.subtle),
+                  style: Theme.of(ctx).textTheme.bodySmall?.copyWith(color: context.palette.subtle),
                 ),
               ],
             ),

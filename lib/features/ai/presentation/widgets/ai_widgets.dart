@@ -25,7 +25,12 @@ class SimpleMarkdown extends StatelessWidget {
     var last = 0;
     for (final m in _bold.allMatches(line)) {
       if (m.start > last) spans.add(TextSpan(text: line.substring(last, m.start)));
-      spans.add(TextSpan(text: m.group(1), style: base.copyWith(fontWeight: FontWeight.w700)));
+      spans.add(
+        TextSpan(
+          text: m.group(1),
+          style: base.copyWith(fontWeight: FontWeight.w700),
+        ),
+      );
       last = m.end;
     }
     if (last < line.length) spans.add(TextSpan(text: line.substring(last)));
@@ -88,10 +93,7 @@ class EmergencyCard extends StatelessWidget {
             style: TextStyle(color: danger, fontWeight: FontWeight.w800, fontSize: 15.5, letterSpacing: -0.2),
           ),
           const SizedBox(height: 2),
-          Text(
-            'Tap a number to open the phone app.',
-            style: TextStyle(fontSize: 12.5, color: context.palette.subtle),
-          ),
+          Text('Tap a number to open the phone app.', style: TextStyle(fontSize: 12.5, color: context.palette.subtle)),
           const SizedBox(height: 10),
           LayoutBuilder(
             builder: (context, c) {
@@ -187,25 +189,27 @@ class _NumberTile extends StatelessWidget {
                       ),
                     ),
                     Text.rich(
-                      TextSpan(children: [
-                        TextSpan(
-                          text: mobile,
-                          style: TextStyle(
-                            fontSize: 20,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: 0.5,
-                            color: emphasized ? Colors.white : scheme.onSurface,
+                      TextSpan(
+                        children: [
+                          TextSpan(
+                            text: mobile,
+                            style: TextStyle(
+                              fontSize: 20,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: 0.5,
+                              color: emphasized ? Colors.white : scheme.onSurface,
+                            ),
                           ),
-                        ),
-                        TextSpan(
-                          text: '  $landline',
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: emphasized ? Colors.white.withValues(alpha: 0.75) : context.palette.subtle,
+                          TextSpan(
+                            text: '  $landline',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: emphasized ? Colors.white.withValues(alpha: 0.75) : context.palette.subtle,
+                            ),
                           ),
-                        ),
-                      ]),
+                        ],
+                      ),
                     ),
                   ],
                 ),
@@ -248,17 +252,27 @@ class Citations extends StatelessWidget {
                       color: scheme.primary.withValues(alpha: 0.12),
                       borderRadius: BorderRadius.circular(6),
                     ),
-                    child: Text('${i + 1}',
-                        style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: scheme.primary)),
+                    child: Text(
+                      '${i + 1}',
+                      style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: scheme.primary),
+                    ),
                   ),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text.rich(
-                      TextSpan(children: [
-                        TextSpan(text: sources[i].title, style: const TextStyle(fontWeight: FontWeight.w700)),
-                        if (sources[i].section.isNotEmpty && sources[i].section != sources[i].title)
-                          TextSpan(text: ' · ${sources[i].section}', style: TextStyle(color: subtle)),
-                      ]),
+                      TextSpan(
+                        children: [
+                          TextSpan(
+                            text: sources[i].title,
+                            style: const TextStyle(fontWeight: FontWeight.w700),
+                          ),
+                          if (sources[i].section.isNotEmpty && sources[i].section != sources[i].title)
+                            TextSpan(
+                              text: ' · ${sources[i].section}',
+                              style: TextStyle(color: subtle),
+                            ),
+                        ],
+                      ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(fontSize: 13),
@@ -284,8 +298,8 @@ class TypingDots extends StatefulWidget {
 }
 
 class _TypingDotsState extends State<TypingDots> with SingleTickerProviderStateMixin {
-  late final AnimationController _c =
-      AnimationController(vsync: this, duration: const Duration(milliseconds: 1100))..repeat();
+  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 1100))
+    ..repeat();
 
   @override
   void dispose() {
@@ -331,14 +345,16 @@ class InfoRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 3),
-        child: Row(
-          children: [
-            Expanded(child: Text(label, style: TextStyle(color: context.palette.subtle))),
-            Text(value, style: const TextStyle(fontWeight: FontWeight.w700)),
-          ],
+    padding: const EdgeInsets.symmetric(vertical: 3),
+    child: Row(
+      children: [
+        Expanded(
+          child: Text(label, style: TextStyle(color: context.palette.subtle)),
         ),
-      );
+        Text(value, style: const TextStyle(fontWeight: FontWeight.w700)),
+      ],
+    ),
+  );
 }
 
 /// Copies [text] and confirms with a snackbar.
@@ -355,10 +371,10 @@ class SectionTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.fromLTRB(22, 20, 22, 8),
-        child: Text(
-          text.toUpperCase(),
-          style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, letterSpacing: 1.1, color: context.palette.subtle),
-        ),
-      );
+    padding: const EdgeInsets.fromLTRB(22, 20, 22, 8),
+    child: Text(
+      text.toUpperCase(),
+      style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, letterSpacing: 1.1, color: context.palette.subtle),
+    ),
+  );
 }

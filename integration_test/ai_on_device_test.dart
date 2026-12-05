@@ -103,8 +103,10 @@ void main() {
 
     // 6. Unrelated question: what the threshold sees.
     final off = await kb.probe('Who won the football world cup in 2018?');
-    print('unrelated best score: ${off.isEmpty ? '-' : off.first.similarity.toStringAsFixed(3)} '
-        '(threshold ${AiConstants.similarityThreshold})');
+    print(
+      'unrelated best score: ${off.isEmpty ? '-' : off.first.similarity.toStringAsFixed(3)} '
+      '(threshold ${AiConstants.similarityThreshold})',
+    );
 
     await embedder.close();
   }, timeout: const Timeout(Duration(minutes: 10)));

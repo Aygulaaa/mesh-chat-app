@@ -27,29 +27,18 @@ class Phone {
     crypto.useIdentity(await crypto.generateIdentityKeys());
     final transport = FakeTransport(name, radio);
     final node = MeshNode(transport: transport);
-    final phone = Phone._(
-      name,
-      crypto,
-      transport,
-      node,
-      ChatMeshDataSource(node: node, crypto: crypto),
-    );
+    final phone = Phone._(name, crypto, transport, node, ChatMeshDataSource(node: node, crypto: crypto));
     node.inbox.listen(phone.inbox.add);
     await node.start(
       localNodeId: crypto.myNodeId,
-      announcePayload: AnnouncePayload(
-        publicKey: crypto.myPublicKey,
-        displayName: name,
-      ).encode(),
+      announcePayload: AnnouncePayload(publicKey: crypto.myPublicKey, displayName: name).encode(),
     );
     return phone;
   }
 
-  List<MeshPacket> get messages =>
-      inbox.where((p) => p.type == PacketType.message).toList();
+  List<MeshPacket> get messages => inbox.where((p) => p.type == PacketType.message).toList();
 
-  List<MeshPacket> get receipts =>
-      inbox.where((p) => p.type == PacketType.read).toList();
+  List<MeshPacket> get receipts => inbox.where((p) => p.type == PacketType.read).toList();
 }
 
 void main() {
@@ -120,10 +109,7 @@ void main() {
 
     final acks = alice.inbox.where((p) => p.type == PacketType.ack).toList();
     expect(acks, hasLength(1));
-    expect(
-      await alice.chat.openAck(acks.single, carol.crypto.myPublicKey),
-      msg.packetIdHex,
-    );
+    expect(await alice.chat.openAck(acks.single, carol.crypto.myPublicKey), msg.packetIdHex);
   });
 
   test('flooding in a loop delivers once and terminates', () async {
@@ -143,8 +129,7 @@ void main() {
     expect(carol.messages, hasLength(1));
   });
 
-  test('store-carry-forward: Bob carries the message to Carol later',
-      () async {
+  test('store-carry-forward: Bob carries the message to Carol later', () async {
     // Step 1: alice ── bob     carol is far away.
     radio.link(alice.transport, bob.transport);
     await settle();
@@ -180,8 +165,7 @@ void main() {
     expect(announces, containsAll(['alice', 'bob']));
   });
 
-  test('retransmission of a delivered message is passed up for re-ACK',
-      () async {
+  test('retransmission of a delivered message is passed up for re-ACK', () async {
     radio.link(alice.transport, bob.transport);
     await settle();
     final msg = await alice.chat.buildMessage(
@@ -205,11 +189,7 @@ void main() {
     final msg = await alice.chat.buildMessage(
       recipientIdHex: carol.id,
       recipientPublicKey: carol.crypto.myPublicKey,
-      content: const StickerContent(
-        packId: 'animals',
-        stickerId: 'panda',
-        emoji: '🐼',
-      ),
+      content: const StickerContent(packId: 'animals', stickerId: 'panda', emoji: '🐼'),
     );
     expect(msg.payload.length, lessThan(120)); // whole encrypted payload
     await alice.node.send(msg);
@@ -221,8 +201,7 @@ void main() {
   });
 
   group('read receipts', () {
-    test('hop back to the sender and name exactly the read messages',
-        () async {
+    test('hop back to the sender and name exactly the read messages', () async {
       radio.link(alice.transport, bob.transport);
       radio.link(bob.transport, carol.transport);
       await settle();
@@ -238,8 +217,7 @@ void main() {
       await settle();
 
       expect(alice.receipts, hasLength(1));
-      final opened = await alice.chat
-          .openReadReceipt(alice.receipts.single, carol.crypto.myPublicKey);
+      final opened = await alice.chat.openReadReceipt(alice.receipts.single, carol.crypto.myPublicKey);
       expect(opened, ids);
       // Bob relayed it but it was not addressed to him.
       expect(bob.receipts, isEmpty);
@@ -257,11 +235,7 @@ void main() {
       );
       await bob.node.send(fake);
       await settle();
-      expect(
-        await alice.chat
-            .openReadReceipt(alice.receipts.single, carol.crypto.myPublicKey),
-        isNull,
-      );
+      expect(await alice.chat.openReadReceipt(alice.receipts.single, carol.crypto.myPublicKey), isNull);
     });
 
     test('retransmission is passed up for re-ACK', () async {
@@ -282,10 +256,7 @@ void main() {
 
     test('a full batch of ids fits in one mesh packet', () async {
       final receipt = await alice.chat.buildReadReceipt(
-        messageIdsHex: [
-          for (var i = 0; i < ReadReceiptPlaintext.maxIds; i++)
-            bytesToHex(randomBytes(16)),
-        ],
+        messageIdsHex: [for (var i = 0; i < ReadReceiptPlaintext.maxIds; i++) bytesToHex(randomBytes(16))],
         recipientIdHex: bob.id,
         recipientPublicKey: bob.crypto.myPublicKey,
       );

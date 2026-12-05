@@ -10,9 +10,9 @@ class EvalCase {
     required this.question,
     required List<List<String>> facts,
     this.language = 'en',
-  })  : facts = facts,
-        choices = const [],
-        answer = null;
+  }) : facts = facts,
+       choices = const [],
+       answer = null;
 
   const EvalCase.choice({
     required this.id,
@@ -21,9 +21,9 @@ class EvalCase {
     required List<String> choices,
     required String answer,
     this.language = 'en',
-  })  : choices = choices,
-        answer = answer,
-        facts = const [];
+  }) : choices = choices,
+       answer = answer,
+       facts = const [];
 
   final String id;
 
@@ -50,9 +50,7 @@ class EvalCase {
   String get prompt {
     if (!isChoice) return question;
     const letters = ['A', 'B', 'C', 'D'];
-    final lines = [
-      for (var i = 0; i < choices.length; i++) '${letters[i]}) ${choices[i]}',
-    ];
+    final lines = [for (var i = 0; i < choices.length; i++) '${letters[i]}) ${choices[i]}'];
     final instruction = language == 'ru'
         ? 'Ответьте только буквой правильного варианта (A, B, C или D).'
         : 'Answer with the letter of the correct option only (A, B, C or D).';
@@ -196,7 +194,15 @@ String evalCsv(List<EvalResult> results) {
   return [
     'id,category,language,score,ms,question,answer,error',
     for (final r in results)
-      [r.c.id, r.c.category, r.c.language, r.score.toStringAsFixed(2), r.ms, q(r.c.question), q(r.answer), q(r.error ?? '')]
-          .join(','),
+      [
+        r.c.id,
+        r.c.category,
+        r.c.language,
+        r.score.toStringAsFixed(2),
+        r.ms,
+        q(r.c.question),
+        q(r.answer),
+        q(r.error ?? ''),
+      ].join(','),
   ].join('\n');
 }

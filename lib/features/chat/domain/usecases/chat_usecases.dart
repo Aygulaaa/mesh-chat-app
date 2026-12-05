@@ -10,18 +10,15 @@ class WatchConversation implements StreamUseCase<List<ChatMessage>, String> {
   final ChatRepository _repo;
 
   @override
-  Stream<List<ChatMessage>> call(String contactId) =>
-      _repo.watchConversation(contactId);
+  Stream<List<ChatMessage>> call(String contactId) => _repo.watchConversation(contactId);
 }
 
-class WatchConversationSummaries
-    implements StreamUseCase<List<ConversationSummary>, NoParams> {
+class WatchConversationSummaries implements StreamUseCase<List<ConversationSummary>, NoParams> {
   const WatchConversationSummaries(this._repo);
   final ChatRepository _repo;
 
   @override
-  Stream<List<ConversationSummary>> call(NoParams params) =>
-      _repo.watchSummaries();
+  Stream<List<ConversationSummary>> call(NoParams params) => _repo.watchSummaries();
 }
 
 class WatchIncomingMessages implements StreamUseCase<ChatMessage, NoParams> {
@@ -37,8 +34,7 @@ class MarkConversationRead implements UseCase<void, String> {
   final ChatRepository _repo;
 
   @override
-  Future<Result<void>> call(String contactId) =>
-      _repo.markConversationRead(contactId);
+  Future<Result<void>> call(String contactId) => _repo.markConversationRead(contactId);
 }
 
 class SendTextParams {
@@ -58,9 +54,9 @@ class SendTextMessage implements UseCase<ChatMessage, SendTextParams> {
       return const Result.err(ValidationFailure('Message is empty'));
     }
     if (text.length > MeshConstants.maxMessageChars) {
-      return const Result.err(ValidationFailure(
-        'Message is too long (max ${MeshConstants.maxMessageChars} characters)',
-      ));
+      return const Result.err(
+        ValidationFailure('Message is too long (max ${MeshConstants.maxMessageChars} characters)'),
+      );
     }
     return _repo.sendText(contactId: params.contactId, text: text);
   }
@@ -93,8 +89,7 @@ class SendAttachment implements UseCase<ChatMessage, SendAttachmentParams> {
 
   @override
   Future<Result<ChatMessage>> call(SendAttachmentParams p) async {
-    if (p.draft.kind == AttachmentKind.audio &&
-        p.draft.durationMs < 500) {
+    if (p.draft.kind == AttachmentKind.audio && p.draft.durationMs < 500) {
       return const Result.err(ValidationFailure('Voice message too short'));
     }
     return _repo.sendAttachment(contactId: p.contactId, draft: p.draft);

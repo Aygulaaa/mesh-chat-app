@@ -9,8 +9,7 @@ import 'package:mesh_chat_app/core/utils/bytes.dart';
 /// (`radio.link(a, b)`) and check that packets hop across it.
 class FakeRadio {
   /// Default BLE MTU payload (20 bytes) so fragmentation is exercised.
-  FakeRadio({this.mtu = 20, this.dropRate = 0, int seed = 1})
-      : random = Random(seed);
+  FakeRadio({this.mtu = 20, this.dropRate = 0, int seed = 1}) : random = Random(seed);
   final int mtu;
 
   /// Fraction of frames silently lost, to simulate a bad radio.
@@ -84,9 +83,7 @@ class FakeTransport implements MeshTransport {
     }
     final (other, remoteLink) = peer;
     // Deliver asynchronously, like a real radio.
-    scheduleMicrotask(
-      () => other._frames.add(LinkFrame(remoteLink, Uint8List.fromList(frame))),
-    );
+    scheduleMicrotask(() => other._frames.add(LinkFrame(remoteLink, Uint8List.fromList(frame))));
   }
 }
 

@@ -10,40 +10,41 @@ const _csvHeader =
 String metricsToCsv(List<MetricEvent> events) {
   final b = StringBuffer()..writeln(_csvHeader);
   for (final e in events) {
-    b.writeln([
-      e.at.toIso8601String(),
-      e.kind.name,
-      _csv(e.modelId),
-      e.hops,
-      e.loadMs,
-      e.queueMs,
-      e.ttftMs,
-      e.totalMs,
-      e.outputTokens,
-      e.tokensPerSecond.toStringAsFixed(2),
-      e.failovers,
-      e.batteryPercent ?? '',
-      e.charging ? 1 : 0,
-      e.ok ? 1 : 0,
-      _csv(e.benchmarkRun ?? ''),
-      _csv(e.note),
-    ].join(','));
+    b.writeln(
+      [
+        e.at.toIso8601String(),
+        e.kind.name,
+        _csv(e.modelId),
+        e.hops,
+        e.loadMs,
+        e.queueMs,
+        e.ttftMs,
+        e.totalMs,
+        e.outputTokens,
+        e.tokensPerSecond.toStringAsFixed(2),
+        e.failovers,
+        e.batteryPercent ?? '',
+        e.charging ? 1 : 0,
+        e.ok ? 1 : 0,
+        _csv(e.benchmarkRun ?? ''),
+        _csv(e.note),
+      ].join(','),
+    );
   }
   return b.toString();
 }
 
-String _csv(String v) =>
-    v.contains(RegExp('[,"\n]')) ? '"${v.replaceAll('"', '""')}"' : v;
+String _csv(String v) => v.contains(RegExp('[,"\n]')) ? '"${v.replaceAll('"', '""')}"' : v;
 
 /// Battery percentage points used per 10 answered requests, measured only
 /// over stretches where the phone was not charging. `null` without enough
 /// data (fewer than 10 consecutive non-charging answers).
 double? batteryDropPer10(List<MetricEvent> events) {
   final answers = events
-      .where((e) =>
-          e.ok &&
-          e.batteryPercent != null &&
-          (e.kind == MetricKind.localAnswer || e.kind == MetricKind.providerJob))
+      .where(
+        (e) =>
+            e.ok && e.batteryPercent != null && (e.kind == MetricKind.localAnswer || e.kind == MetricKind.providerJob),
+      )
       .toList();
   var windows = 0;
   var totalDrop = 0.0;
@@ -85,16 +86,17 @@ class BenchmarkRow {
 
 /// Groups answers by (local / remote, hops).
 List<BenchmarkRow> benchmarkRows(List<MetricEvent> events, {String? run}) {
-  final answers = events.where((e) =>
-      (e.kind == MetricKind.localAnswer || e.kind == MetricKind.remoteAnswer) &&
-      (run == null || e.benchmarkRun == run));
+  final answers = events.where(
+    (e) =>
+        (e.kind == MetricKind.localAnswer || e.kind == MetricKind.remoteAnswer) &&
+        (run == null || e.benchmarkRun == run),
+  );
   final groups = <(String, int), List<MetricEvent>>{};
   for (final e in answers) {
     final key = e.kind == MetricKind.localAnswer ? ('local', 0) : ('mesh', e.hops + 1);
     groups.putIfAbsent(key, () => []).add(e);
   }
-  final keys = groups.keys.toList()
-    ..sort((a, b) => a.$1 != b.$1 ? (a.$1 == 'local' ? -1 : 1) : a.$2.compareTo(b.$2));
+  final keys = groups.keys.toList()..sort((a, b) => a.$1 != b.$1 ? (a.$1 == 'local' ? -1 : 1) : a.$2.compareTo(b.$2));
   return [
     for (final k in keys)
       () {
@@ -130,13 +132,15 @@ String benchmarkMarkdown(List<BenchmarkRow> rows, {String? model, double? batter
     ..writeln('| Path | Hops | Runs (ok) | Median TTFT | Median total | Tokens/s | Failovers |')
     ..writeln('|---|---|---|---|---|---|---|');
   for (final r in rows) {
-    b.writeln('| ${r.mode == 'local' ? 'On this phone' : 'Via mesh'} '
-        '| ${r.mode == 'local' ? '–' : r.hops} '
-        '| ${r.runs} (${r.ok}) '
-        '| ${(r.medianTtftMs / 1000).toStringAsFixed(2)} s '
-        '| ${(r.medianTotalMs / 1000).toStringAsFixed(2)} s '
-        '| ${r.meanTokensPerSecond.toStringAsFixed(1)} '
-        '| ${r.failovers} |');
+    b.writeln(
+      '| ${r.mode == 'local' ? 'On this phone' : 'Via mesh'} '
+      '| ${r.mode == 'local' ? '–' : r.hops} '
+      '| ${r.runs} (${r.ok}) '
+      '| ${(r.medianTtftMs / 1000).toStringAsFixed(2)} s '
+      '| ${(r.medianTotalMs / 1000).toStringAsFixed(2)} s '
+      '| ${r.meanTokensPerSecond.toStringAsFixed(1)} '
+      '| ${r.failovers} |',
+    );
   }
   if (batteryPer10 != null) {
     b.writeln('\nBattery: ${batteryPer10.toStringAsFixed(1)} % per 10 answers (not charging).');

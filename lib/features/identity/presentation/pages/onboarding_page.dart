@@ -15,13 +15,10 @@ class OnboardingPage extends StatefulWidget {
   State<OnboardingPage> createState() => _OnboardingPageState();
 }
 
-class _OnboardingPageState extends State<OnboardingPage>
-    with SingleTickerProviderStateMixin {
+class _OnboardingPageState extends State<OnboardingPage> with SingleTickerProviderStateMixin {
   final _controller = TextEditingController();
-  late final AnimationController _float = AnimationController(
-    vsync: this,
-    duration: const Duration(seconds: 4),
-  )..repeat();
+  late final AnimationController _float = AnimationController(vsync: this, duration: const Duration(seconds: 4))
+    ..repeat();
 
   static const _floaters = [
     ('assets/stickers/mood/smiling_face_with_hearts.png', -0.32, 0.10, 78.0),
@@ -48,9 +45,7 @@ class _OnboardingPageState extends State<OnboardingPage>
       body: Stack(
         children: [
           Positioned.fill(
-            child: DecoratedBox(
-              decoration: BoxDecoration(gradient: context.palette.chatBackground),
-            ),
+            child: DecoratedBox(decoration: BoxDecoration(gradient: context.palette.chatBackground)),
           ),
           // Floating 3D stickers.
           SizedBox(
@@ -61,15 +56,9 @@ class _OnboardingPageState extends State<OnboardingPage>
                 children: [
                   for (var i = 0; i < _floaters.length; i++)
                     Align(
-                      alignment: Alignment(
-                        _floaters[i].$2 * 2.4,
-                        -0.6 + _floaters[i].$3 * 3,
-                      ),
+                      alignment: Alignment(_floaters[i].$2 * 2.4, -0.6 + _floaters[i].$3 * 3),
                       child: Transform.translate(
-                        offset: Offset(
-                          0,
-                          sin((_float.value * 2 * pi) + i * 1.3) * 8,
-                        ),
+                        offset: Offset(0, sin((_float.value * 2 * pi) + i * 1.3) * 8),
                         child: Transform.rotate(
                           angle: sin((_float.value * 2 * pi) + i) * 0.08,
                           child: Image.asset(_floaters[i].$1, width: _floaters[i].$4),
@@ -105,23 +94,15 @@ class _OnboardingPageState extends State<OnboardingPage>
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         ShaderMask(
-                          shaderCallback: (r) =>
-                              context.palette.brandGradient.createShader(r),
-                          child: Text(
-                            'Mesh Chat',
-                            style: theme.textTheme.headlineLarge
-                                ?.copyWith(color: Colors.white),
-                          ),
+                          shaderCallback: (r) => context.palette.brandGradient.createShader(r),
+                          child: Text('Mesh Chat', style: theme.textTheme.headlineLarge?.copyWith(color: Colors.white)),
                         ),
                         const SizedBox(height: 8),
                         Text(
                           'Chat with people around you — no internet, no SIM, '
                           'no servers. Messages hop from phone to phone over '
                           'Bluetooth and only your friend can read them.',
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            color: context.palette.subtle,
-                            height: 1.4,
-                          ),
+                          style: theme.textTheme.bodyMedium?.copyWith(color: context.palette.subtle, height: 1.4),
                         ),
                         const SizedBox(height: 16),
                         const Wrap(
@@ -147,18 +128,13 @@ class _OnboardingPageState extends State<OnboardingPage>
                           ),
                         ),
                         const SizedBox(height: 8),
-                        GradientButton(
-                          label: 'Create my keys & start',
-                          icon: Icons.key_rounded,
-                          onPressed: _submit,
-                        ),
+                        GradientButton(label: 'Create my keys & start', icon: Icons.key_rounded, onPressed: _submit),
                         const SizedBox(height: 10),
                         Text(
                           'Your encryption keys are generated on this phone and '
                           'never leave it.',
                           textAlign: TextAlign.center,
-                          style: theme.textTheme.bodySmall
-                              ?.copyWith(color: context.palette.subtle),
+                          style: theme.textTheme.bodySmall?.copyWith(color: context.palette.subtle),
                         ),
                       ],
                     ),
@@ -183,10 +159,7 @@ class _Feature extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(
-        color: scheme.primary.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(12),
-      ),
+      decoration: BoxDecoration(color: scheme.primary.withValues(alpha: 0.08), borderRadius: BorderRadius.circular(12)),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [

@@ -88,9 +88,7 @@ class AiCapsPayload {
   Uint8List encode() {
     final w = ByteWriter()
       ..u8(version)
-      ..u8((isCharging ? _flagCharging : 0) |
-          (accepting ? _flagAccepting : 0) |
-          (canRetrieve ? _flagKb : 0))
+      ..u8((isCharging ? _flagCharging : 0) | (accepting ? _flagAccepting : 0) | (canRetrieve ? _flagKb : 0))
       ..raw(publicKey)
       ..str8(modelId)
       ..u16(maxContext.clamp(0, 0xFFFF))
@@ -187,14 +185,9 @@ enum AiErrorCode {
 
   /// Worth trying another provider (as opposed to a bad request).
   bool get retryElsewhere => switch (this) {
-        busy ||
-        rateLimited ||
-        sharingDisabled ||
-        modelUnavailable ||
-        internal =>
-          true,
-        tooLarge || expired || hopLimit || cancelled || badRequest => false,
-      };
+    busy || rateLimited || sharingDisabled || modelUnavailable || internal => true,
+    tooLarge || expired || hopLimit || cancelled || badRequest => false,
+  };
 
   static AiErrorCode fromCode(int c) {
     for (final e in values) {
@@ -210,11 +203,7 @@ enum AiErrorCode {
 /// `attempt` grows by one every time the requester fails over to another
 /// provider, so a late packet from an abandoned provider can be told apart.
 class AiEnvelope {
-  const AiEnvelope({
-    required this.requestId,
-    required this.attempt,
-    required this.message,
-  });
+  const AiEnvelope({required this.requestId, required this.attempt, required this.message});
 
   static const int version = 1;
   static const int requestIdLength = 16;
@@ -250,8 +239,7 @@ class AiEnvelope {
         AiKind.accepted => AiAccepted(queuePosition: r.u8()),
         AiKind.chunk => AiChunk(seq: r.u32(), text: r.str16()),
         AiKind.end => AiEnd._read(r),
-        AiKind.error =>
-          AiErrorMsg(code: AiErrorCode.fromCode(r.u8()), message: r.str8()),
+        AiKind.error => AiErrorMsg(code: AiErrorCode.fromCode(r.u8()), message: r.str8()),
         AiKind.cancel => const AiCancel(),
         AiKind.resume => AiResume(fromSeq: r.u32()),
       };
@@ -272,11 +260,7 @@ sealed class AiMessage {
 /// One piece of a serialized [AiRequest]. Requests are split so each piece
 /// fits one mesh packet (3.8 KB).
 class AiRequestPart extends AiMessage {
-  const AiRequestPart({
-    required this.index,
-    required this.count,
-    required this.bytes,
-  });
+  const AiRequestPart({required this.index, required this.count, required this.bytes});
 
   /// Max bytes of request data per packet (leaves room for the 44-byte
   /// header, the sender key, nonce, MAC and envelope header).
@@ -316,11 +300,7 @@ class AiRequestPart extends AiMessage {
         AiRequestPart(
           index: i,
           count: count,
-          bytes: Uint8List.sublistView(
-            data,
-            i * maxPartBytes,
-            ((i + 1) * maxPartBytes).clamp(0, data.length),
-          ),
+          bytes: Uint8List.sublistView(data, i * maxPartBytes, ((i + 1) * maxPartBytes).clamp(0, data.length)),
         ),
     ];
   }
@@ -356,11 +336,7 @@ class AiChunk extends AiMessage {
 
 /// A knowledge-base source the answer was based on.
 class AiSourceRef {
-  const AiSourceRef({
-    required this.chunkId,
-    required this.title,
-    required this.section,
-  });
+  const AiSourceRef({required this.chunkId, required this.title, required this.section});
 
   /// 8-byte stable chunk id (hex, 16 chars).
   final String chunkId;
@@ -431,12 +407,7 @@ class AiEnd extends AiMessage {
       modelId: model,
       fromKnowledgeBase: kb,
       sources: [
-        for (var i = 0; i < n; i++)
-          AiSourceRef(
-            chunkId: bytesToHex(r.raw(8)),
-            title: r.str8(),
-            section: r.str8(),
-          ),
+        for (var i = 0; i < n; i++) AiSourceRef(chunkId: bytesToHex(r.raw(8)), title: r.str8(), section: r.str8()),
       ],
     );
   }
@@ -512,12 +483,7 @@ enum AiRagMode {
 
 /// Knowledge-base text sent inline.
 class AiInlineChunk {
-  const AiInlineChunk({
-    required this.chunkId,
-    required this.title,
-    required this.section,
-    required this.text,
-  });
+  const AiInlineChunk({required this.chunkId, required this.title, required this.section, required this.text});
   final String chunkId;
   final String title;
   final String section;
@@ -567,16 +533,16 @@ class AiRequest {
   final String continuation;
 
   AiRequest withContinuation(String text) => AiRequest(
-        createdAtMs: createdAtMs,
-        maxTokens: maxTokens,
-        hopLimit: hopLimit,
-        prompt: prompt,
-        ragMode: ragMode,
-        kbHash: _kbHash,
-        chunkIds: chunkIds,
-        inlineChunks: inlineChunks,
-        continuation: text,
-      );
+    createdAtMs: createdAtMs,
+    maxTokens: maxTokens,
+    hopLimit: hopLimit,
+    prompt: prompt,
+    ragMode: ragMode,
+    kbHash: _kbHash,
+    chunkIds: chunkIds,
+    inlineChunks: inlineChunks,
+    continuation: text,
+  );
 
   Uint8List encode() {
     final w = ByteWriter()
@@ -632,12 +598,7 @@ class AiRequest {
           final n = r.u8();
           inline = [
             for (var i = 0; i < n; i++)
-              AiInlineChunk(
-                chunkId: bytesToHex(r.raw(8)),
-                title: r.str8(),
-                section: r.str8(),
-                text: r.str16(),
-              ),
+              AiInlineChunk(chunkId: bytesToHex(r.raw(8)), title: r.str8(), section: r.str8(), text: r.str16()),
           ];
         case AiRagMode.none || AiRagMode.providerRetrieves:
           break;

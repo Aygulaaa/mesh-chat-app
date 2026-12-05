@@ -31,8 +31,8 @@ class NativeP2pTransport implements MeshTransport, PowerAwareTransport {
   NativeP2pTransport({
     MethodChannel method = const MethodChannel('meshchat/p2p'),
     EventChannel events = const EventChannel('meshchat/p2p/events'),
-  })  : _method = method,
-        _events = events;
+  }) : _method = method,
+       _events = events;
 
   final MethodChannel _method;
   final EventChannel _events;
@@ -70,13 +70,10 @@ class NativeP2pTransport implements MeshTransport, PowerAwareTransport {
     _setState(TransportState.starting);
     try {
       _sub ??= _events.receiveBroadcastStream().listen(
-            _onEvent,
-            onError: (Object e) => debugPrint('[p2p] event error: $e'),
-          );
-      final ok = await _method.invokeMethod<bool>(
-        'start',
-        {'node': bytesToHex(localNodeId)},
+        _onEvent,
+        onError: (Object e) => debugPrint('[p2p] event error: $e'),
       );
+      final ok = await _method.invokeMethod<bool>('start', {'node': bytesToHex(localNodeId)});
       _setState(ok == true ? TransportState.running : TransportState.unsupported);
     } on MissingPluginException {
       _setState(TransportState.unsupported); // desktop, tests
@@ -129,8 +126,7 @@ class NativeP2pTransport implements MeshTransport, PowerAwareTransport {
     }
   }
 
-  static bool _isNodeId(String s) =>
-      s.length == 16 && RegExp(r'^[0-9a-f]+$').hasMatch(s);
+  static bool _isNodeId(String s) => s.length == 16 && RegExp(r'^[0-9a-f]+$').hasMatch(s);
 
   @override
   int maxFrameSize(String linkId) => _maxFrame;
@@ -140,9 +136,6 @@ class NativeP2pTransport implements MeshTransport, PowerAwareTransport {
 
   @override
   Future<void> send(String linkId, Uint8List frame) async {
-    await _method.invokeMethod<bool>('send', {
-      'peer': linkId.substring(2),
-      'bytes': frame,
-    });
+    await _method.invokeMethod<bool>('send', {'peer': linkId.substring(2), 'bytes': frame});
   }
 }

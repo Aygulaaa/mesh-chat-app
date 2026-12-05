@@ -57,23 +57,32 @@ class AiDebugState extends Equatable {
     bool clearAllowlist = false,
     String? message,
     bool clearMessage = false,
-  }) =>
-      AiDebugState(
-        events: events ?? this.events,
-        rows: rows ?? this.rows,
-        batteryPer10: batteryPer10 ?? this.batteryPer10,
-        running: clearRunning ? null : (running ?? this.running),
-        lastRunTable: lastRunTable ?? this.lastRunTable,
-        lastEvalCsv: lastEvalCsv ?? this.lastEvalCsv,
-        probe: probe ?? this.probe,
-        linkedPeers: linkedPeers ?? this.linkedPeers,
-        allowlist: clearAllowlist ? null : (allowlist ?? this.allowlist),
-        message: clearMessage ? null : (message ?? this.message),
-      );
+  }) => AiDebugState(
+    events: events ?? this.events,
+    rows: rows ?? this.rows,
+    batteryPer10: batteryPer10 ?? this.batteryPer10,
+    running: clearRunning ? null : (running ?? this.running),
+    lastRunTable: lastRunTable ?? this.lastRunTable,
+    lastEvalCsv: lastEvalCsv ?? this.lastEvalCsv,
+    probe: probe ?? this.probe,
+    linkedPeers: linkedPeers ?? this.linkedPeers,
+    allowlist: clearAllowlist ? null : (allowlist ?? this.allowlist),
+    message: clearMessage ? null : (message ?? this.message),
+  );
 
   @override
-  List<Object?> get props =>
-      [events, rows, batteryPer10, running?.done, lastRunTable, lastEvalCsv, probe, linkedPeers, allowlist, message];
+  List<Object?> get props => [
+    events,
+    rows,
+    batteryPer10,
+    running?.done,
+    lastRunTable,
+    lastEvalCsv,
+    probe,
+    linkedPeers,
+    allowlist,
+    message,
+  ];
 }
 
 /// Metrics, CSV export, benchmark mode, retrieval calibration and the
@@ -84,11 +93,11 @@ class AiDebugCubit extends Cubit<AiDebugState> {
     required BenchmarkRunner benchmark,
     required KnowledgeRepositoryImpl knowledge,
     required MeshNode node,
-  })  : _metrics = metrics,
-        _bench = benchmark,
-        _kb = knowledge,
-        _node = node,
-        super(const AiDebugState()) {
+  }) : _metrics = metrics,
+       _bench = benchmark,
+       _kb = knowledge,
+       _node = node,
+       super(const AiDebugState()) {
     unawaited(refresh());
   }
 
@@ -100,17 +109,19 @@ class AiDebugCubit extends Cubit<AiDebugState> {
   Future<void> refresh() async {
     final events = await _metrics.all();
     if (isClosed) return;
-    emit(AiDebugState(
-      events: events,
-      rows: benchmarkRows(events),
-      batteryPer10: batteryDropPer10(events),
-      running: state.running,
-      lastRunTable: state.lastRunTable,
-      lastEvalCsv: state.lastEvalCsv,
-      probe: state.probe,
-      linkedPeers: _node.isRunning ? _node.debugAllLinkedPeers : const [],
-      allowlist: _node.debugNeighborAllowlist,
-    ));
+    emit(
+      AiDebugState(
+        events: events,
+        rows: benchmarkRows(events),
+        batteryPer10: batteryDropPer10(events),
+        running: state.running,
+        lastRunTable: state.lastRunTable,
+        lastEvalCsv: state.lastEvalCsv,
+        probe: state.probe,
+        linkedPeers: _node.isRunning ? _node.debugAllLinkedPeers : const [],
+        allowlist: _node.debugNeighborAllowlist,
+      ),
+    );
   }
 
   Future<void> exportCsv() async {
@@ -144,14 +155,20 @@ class AiDebugCubit extends Cubit<AiDebugState> {
     }
     final events = await _metrics.all();
     final rows = benchmarkRows(events, run: runId);
-    final model = events.lastWhere((e) => e.benchmarkRun == runId,
-        orElse: () => MetricEvent(at: DateTime.now(), kind: MetricKind.localAnswer, modelId: '?')).modelId;
+    final model = events
+        .lastWhere(
+          (e) => e.benchmarkRun == runId,
+          orElse: () => MetricEvent(at: DateTime.now(), kind: MetricKind.localAnswer, modelId: '?'),
+        )
+        .modelId;
     if (isClosed) return;
-    emit(state.copyWith(
-      clearRunning: true,
-      lastRunTable: benchmarkMarkdown(rows, model: model),
-      message: lastError == null ? 'Benchmark finished' : 'Finished with errors: $lastError',
-    ));
+    emit(
+      state.copyWith(
+        clearRunning: true,
+        lastRunTable: benchmarkMarkdown(rows, model: model),
+        message: lastError == null ? 'Benchmark finished' : 'Finished with errors: $lastError',
+      ),
+    );
     await refresh();
   }
 
@@ -175,12 +192,14 @@ class AiDebugCubit extends Cubit<AiDebugState> {
     _eval = null;
     if (isClosed) return;
     final ok = results.where((r) => r.correct).length;
-    emit(state.copyWith(
-      clearRunning: true,
-      lastRunTable: evalMarkdown(results, model: _bench.localModelId),
-      lastEvalCsv: evalCsv(results),
-      message: 'Accuracy: $ok of ${results.length} correct',
-    ));
+    emit(
+      state.copyWith(
+        clearRunning: true,
+        lastRunTable: evalMarkdown(results, model: _bench.localModelId),
+        lastEvalCsv: evalCsv(results),
+        message: 'Accuracy: $ok of ${results.length} correct',
+      ),
+    );
   }
 
   Future<void> copyTable() async {

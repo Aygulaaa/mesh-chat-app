@@ -13,8 +13,7 @@ abstract final class MeshConstants {
   /// Single characteristic used in both directions:
   ///  * central -> peripheral : GATT write
   ///  * peripheral -> central : GATT indication
-  static const String dataCharacteristicUuid =
-      '7b5e0002-3c1a-4d8e-9f2a-6d1b2c3e4f50';
+  static const String dataCharacteristicUuid = '7b5e0002-3c1a-4d8e-9f2a-6d1b2c3e4f50';
 
   // ---------------------------------------------------------------------------
   // Protocol
@@ -54,6 +53,7 @@ abstract final class MeshConstants {
   static const int maxAttachmentBytes = 5 * 1024 * 1024;
 
   static const Duration maxVoiceDuration = Duration(minutes: 3);
+
   /// 30 s at the 640×480 preset is ≈ 3–4 MB, inside [maxAttachmentBytes].
   /// 60 s often was not (the plugin keeps the source audio bitrate), and the
   /// user only learned that after a long transcode.

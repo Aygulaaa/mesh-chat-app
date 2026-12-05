@@ -5,16 +5,16 @@ import 'package:mesh_chat_app/features/chat/data/transfer/transfer_stats.dart';
 import 'package:mesh_chat_app/features/chat/presentation/pages/transfer_stats_page.dart';
 
 TransferStat _stat({bool out = false, int hops = 0, int bytes = 102400, int ms = 10000}) => TransferStat(
-      outgoing: out,
-      kind: 'image',
-      bytes: bytes,
-      chunks: 50,
-      elapsedMs: ms,
-      hops: out ? -1 : hops,
-      requests: 0,
-      extraChunks: 0,
-      finishedAt: DateTime(2026, 12, 4, 12),
-    );
+  outgoing: out,
+  kind: 'image',
+  bytes: bytes,
+  chunks: 50,
+  elapsedMs: ms,
+  hops: out ? -1 : hops,
+  requests: 0,
+  extraChunks: 0,
+  finishedAt: DateTime(2026, 12, 4, 12),
+);
 
 void main() {
   test('KB/s is payload bytes over elapsed time', () {

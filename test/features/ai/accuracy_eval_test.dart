@@ -38,10 +38,15 @@ void main() {
   });
 
   test('free text scores the share of required facts', () {
-    const c = EvalCase.facts(id: 'f', category: 'knowledge', question: 'q', facts: [
-      ['back blow'],
-      ['abdominal thrust', 'heimlich'],
-    ]);
+    const c = EvalCase.facts(
+      id: 'f',
+      category: 'knowledge',
+      question: 'q',
+      facts: [
+        ['back blow'],
+        ['abdominal thrust', 'heimlich'],
+      ],
+    );
     expect(EvalScorer.score(c, 'Give 5 back blows, then the Heimlich manoeuvre.'), 1);
     expect(EvalScorer.score(c, 'Give back blows.'), 0.5);
     expect(EvalScorer.score(c, 'Call a doctor.'), 0);
@@ -81,17 +86,24 @@ void main() {
 
   test('runner asks each question once, with the guide only for knowledge', () async {
     final asked = <(String, bool)>[];
-    final eval = AccuracyEval(answer: (p, {required useKnowledge}) async {
-      asked.add((p, useKnowledge));
-      if (p.contains('7 × 8')) return 'B';
-      if (p.contains('boom')) throw StateError('model crashed');
-      return 'no idea';
-    });
+    final eval = AccuracyEval(
+      answer: (p, {required useKnowledge}) async {
+        asked.add((p, useKnowledge));
+        if (p.contains('7 × 8')) return 'B';
+        if (p.contains('boom')) throw StateError('model crashed');
+        return 'no idea';
+      },
+    );
     const cases = [
       _q,
-      EvalCase.facts(id: 'k', category: 'knowledge', question: 'burn?', facts: [
-        [r'\b20\b'],
-      ]),
+      EvalCase.facts(
+        id: 'k',
+        category: 'knowledge',
+        question: 'burn?',
+        facts: [
+          [r'\b20\b'],
+        ],
+      ),
       EvalCase.choice(id: 'x', category: 'logic', question: 'boom', choices: ['1', '2', '3', '4'], answer: 'A'),
     ];
     final last = await eval.run(cases).last;

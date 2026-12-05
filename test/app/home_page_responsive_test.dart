@@ -71,12 +71,12 @@ class _MemLog extends TransferStatsLog {
 final _now = DateTime(2026, 12, 4, 14, 5);
 
 Contact _contact(int i, String name) => Contact(
-      id: '00112233445566${i.toString().padLeft(2, '0')}',
-      publicKey: Uint8List(32),
-      displayName: name,
-      isVerified: i.isEven,
-      lastSeen: _now.subtract(Duration(hours: i)),
-    );
+  id: '00112233445566${i.toString().padLeft(2, '0')}',
+  publicKey: Uint8List(32),
+  displayName: name,
+  isVerified: i.isEven,
+  lastSeen: _now.subtract(Duration(hours: i)),
+);
 
 final _contacts = [
   _contact(1, 'Alexandra Konstantinopolskaya-Vereshchagina'),
@@ -88,25 +88,25 @@ final _contacts = [
 ];
 
 ChatMessage _last(Contact c, String text, {AttachmentKind? kind}) => ChatMessage(
-      id: 'm${c.id}',
-      contactId: c.id,
-      text: text,
-      isOutgoing: c.id.endsWith('2'),
-      timestamp: _now,
-      status: MessageStatus.delivered,
-      kind: kind == null ? MessageKind.text : MessageKind.attachment,
-      attachment: kind == null
-          ? null
-          : Attachment(
-              transferId: 't${c.id}',
-              kind: kind,
-              mime: '',
-              fileName: 'a_very_long_file_name_from_the_meeting_final_v3.pdf',
-              sizeBytes: 1000,
-              status: AttachmentStatus.complete,
-              progress: 1,
-            ),
-    );
+  id: 'm${c.id}',
+  contactId: c.id,
+  text: text,
+  isOutgoing: c.id.endsWith('2'),
+  timestamp: _now,
+  status: MessageStatus.delivered,
+  kind: kind == null ? MessageKind.text : MessageKind.attachment,
+  attachment: kind == null
+      ? null
+      : Attachment(
+          transferId: 't${c.id}',
+          kind: kind,
+          mime: '',
+          fileName: 'a_very_long_file_name_from_the_meeting_final_v3.pdf',
+          sizeBytes: 1000,
+          status: AttachmentStatus.complete,
+          progress: 1,
+        ),
+);
 
 final _summaries = {
   _contacts[0].id: ConversationSummary(
@@ -133,35 +133,44 @@ const _sizes = {
   'tablet 800×1280': Size(800, 1280),
 };
 
-Future<void> _pump(WidgetTester tester, Widget page, Size size, double scale,
-    {ContactsState contacts = const ContactsState(contacts: [], loading: false)}) async {
+Future<void> _pump(
+  WidgetTester tester,
+  Widget page,
+  Size size,
+  double scale, {
+  ContactsState contacts = const ContactsState(contacts: [], loading: false),
+}) async {
   tester.view.devicePixelRatio = 2;
   tester.view.physicalSize = size * 2;
   addTearDown(tester.view.reset);
-  await tester.pumpWidget(MultiBlocProvider(
-    providers: [
-      BlocProvider<MeshCubit>.value(
-        value: _Mesh(MeshViewState(
-          status: MeshStatus(
-            state: MeshState.running,
-            neighborIds: [for (final c in _contacts.take(5)) c.id],
-            bufferedPackets: 1234,
+  await tester.pumpWidget(
+    MultiBlocProvider(
+      providers: [
+        BlocProvider<MeshCubit>.value(
+          value: _Mesh(
+            MeshViewState(
+              status: MeshStatus(
+                state: MeshState.running,
+                neighborIds: [for (final c in _contacts.take(5)) c.id],
+                bufferedPackets: 1234,
+              ),
+            ),
           ),
-        )),
+        ),
+        BlocProvider<ChatListCubit>.value(value: _ChatList(_summaries)),
+        BlocProvider<ContactsCubit>.value(value: _Contacts(contacts)),
+        BlocProvider<AiSettingsCubit>.value(value: _Ai()),
+      ],
+      child: MaterialApp(
+        theme: AppTheme.light(),
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(scale)),
+          child: child!,
+        ),
+        home: page,
       ),
-      BlocProvider<ChatListCubit>.value(value: _ChatList(_summaries)),
-      BlocProvider<ContactsCubit>.value(value: _Contacts(contacts)),
-      BlocProvider<AiSettingsCubit>.value(value: _Ai()),
-    ],
-    child: MaterialApp(
-      theme: AppTheme.light(),
-      builder: (context, child) => MediaQuery(
-        data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(scale)),
-        child: child!,
-      ),
-      home: page,
     ),
-  ));
+  );
   await tester.pump(const Duration(milliseconds: 50));
   await tester.pump(const Duration(milliseconds: 400));
 }
@@ -182,8 +191,13 @@ void main() {
       final tag = '${size.key}, text ×$scale';
 
       testWidgets('home with conversations and nearby phones — $tag', (tester) async {
-        await _pump(tester, HomePage(identity: _identity), size.value, scale,
-            contacts: ContactsState(contacts: _contacts, loading: false));
+        await _pump(
+          tester,
+          HomePage(identity: _identity),
+          size.value,
+          scale,
+          contacts: ContactsState(contacts: _contacts, loading: false),
+        );
         _noOverflow(tester);
         expect(find.text('Bob'), findsWidgets);
         await tester.pumpWidget(const SizedBox());

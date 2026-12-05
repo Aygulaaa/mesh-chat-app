@@ -8,11 +8,9 @@ import '../../domain/repositories/identity_repository.dart';
 import '../datasources/identity_local_data_source.dart';
 
 class IdentityRepositoryImpl implements IdentityRepository {
-  IdentityRepositoryImpl({
-    required IdentityLocalDataSource local,
-    required CryptoService crypto,
-  })  : _local = local,
-        _crypto = crypto;
+  IdentityRepositoryImpl({required IdentityLocalDataSource local, required CryptoService crypto})
+    : _local = local,
+      _crypto = crypto;
 
   final IdentityLocalDataSource _local;
   final CryptoService _crypto;
@@ -46,11 +44,7 @@ class IdentityRepositoryImpl implements IdentityRepository {
   Future<Result<String>> getContactCard() async {
     final id = _cached;
     if (id == null) return const Result.err(NotFoundFailure('No identity'));
-    return Result.ok(ContactCard(
-      nodeIdHex: id.nodeId,
-      publicKey: id.publicKey,
-      displayName: id.displayName,
-    ).encode());
+    return Result.ok(ContactCard(nodeIdHex: id.nodeId, publicKey: id.publicKey, displayName: id.displayName).encode());
   }
 
   UserIdentity _activate(StoredIdentity stored) {

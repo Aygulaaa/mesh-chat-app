@@ -10,8 +10,8 @@ import '../../domain/services/ai_services.dart';
 /// battery_plus.
 class DeviceProbeImpl implements DeviceProbe {
   DeviceProbeImpl({DeviceInfoPlugin? info, Battery? battery})
-      : _info = info ?? DeviceInfoPlugin(),
-        _battery = battery ?? Battery();
+    : _info = info ?? DeviceInfoPlugin(),
+      _battery = battery ?? Battery();
 
   final DeviceInfoPlugin _info;
   final Battery _battery;
@@ -39,13 +39,7 @@ class DeviceProbeImpl implements DeviceProbe {
       );
     }
     // Desktop / tests: no gating.
-    return const DeviceProfile(
-      ramMb: 0,
-      freeDiskBytes: 1 << 40,
-      androidSdk: 99,
-      isArm64: true,
-      isIos: false,
-    );
+    return const DeviceProfile(ramMb: 0, freeDiskBytes: 1 << 40, androidSdk: 99, isArm64: true, isIos: false);
   }
 
   @override

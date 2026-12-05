@@ -19,11 +19,7 @@ class PermissionService {
 
     final sdk = (await DeviceInfoPlugin().androidInfo).version.sdkInt;
     final permissions = sdk >= 31
-        ? [
-            Permission.bluetoothScan,
-            Permission.bluetoothConnect,
-            Permission.bluetoothAdvertise,
-          ]
+        ? [Permission.bluetoothScan, Permission.bluetoothConnect, Permission.bluetoothAdvertise]
         : [Permission.locationWhenInUse];
 
     final optional = sdk >= 33 ? [Permission.nearbyWifiDevices] : <Permission>[];

@@ -19,11 +19,11 @@ class MeshRepositoryImpl implements MeshRepository {
     required IdentityRepository identity,
     required CryptoService crypto,
     required BackgroundService background,
-  })  : _node = node,
-        _background = background,
-        _permissions = permissions,
-        _identity = identity,
-        _crypto = crypto {
+  }) : _node = node,
+       _background = background,
+       _permissions = permissions,
+       _identity = identity,
+       _crypto = crypto {
     _node.status.listen((s) => _emit(_map(s)));
   }
 
@@ -54,9 +54,7 @@ class MeshRepositoryImpl implements MeshRepository {
     if (!granted) {
       _permissionDenied = true;
       _emit(const MeshStatus(state: MeshState.permissionDenied));
-      return const Result.err(
-        PermissionFailure('Bluetooth permission is required for the mesh'),
-      );
+      return const Result.err(PermissionFailure('Bluetooth permission is required for the mesh'));
     }
     _permissionDenied = false;
 
@@ -68,10 +66,7 @@ class MeshRepositoryImpl implements MeshRepository {
       _emit(const MeshStatus(state: MeshState.starting));
       await _node.start(
         localNodeId: _crypto.myNodeId,
-        announcePayload: AnnouncePayload(
-          publicKey: me.publicKey,
-          displayName: me.displayName,
-        ).encode(),
+        announcePayload: AnnouncePayload(publicKey: me.publicKey, displayName: me.displayName).encode(),
       );
       // Android: stay alive in the background to relay and to notify about
       // new messages. Started from here because the mesh is started while

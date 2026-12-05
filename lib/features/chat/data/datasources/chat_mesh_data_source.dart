@@ -11,11 +11,7 @@ import '../../../../core/utils/bytes.dart';
 
 /// A message that was decrypted successfully.
 class DecryptedMessage {
-  const DecryptedMessage({
-    required this.packet,
-    required this.senderPublicKey,
-    required this.content,
-  });
+  const DecryptedMessage({required this.packet, required this.senderPublicKey, required this.content});
 
   final MeshPacket packet;
   final Uint8List senderPublicKey;
@@ -41,9 +37,7 @@ class ChunkRequest {
 /// encrypted and packed into mesh packets; the repository never touches
 /// bytes or crypto directly.
 class ChatMeshDataSource {
-  ChatMeshDataSource({required MeshNode node, required CryptoService crypto})
-      : _node = node,
-        _crypto = crypto;
+  ChatMeshDataSource({required MeshNode node, required CryptoService crypto}) : _node = node, _crypto = crypto;
 
   final MeshNode _node;
   final CryptoService _crypto;
@@ -78,11 +72,7 @@ class ChatMeshDataSource {
       plainText: content.encode(),
       associatedData: template.associatedData,
     );
-    return _withPayload(
-      template,
-      EncryptedMessagePayload(senderPublicKey: _crypto.myPublicKey, box: box)
-          .encode(),
-    );
+    return _withPayload(template, EncryptedMessagePayload(senderPublicKey: _crypto.myPublicKey, box: box).encode());
   }
 
   /// Verifies and decrypts an incoming message packet. `null` = reject.
@@ -90,8 +80,7 @@ class ChatMeshDataSource {
     final payload = EncryptedMessagePayload.decode(packet.payload);
     if (payload == null) return null;
     // The embedded key must hash to the sender id in the header.
-    if (!_crypto.publicKeyMatchesNodeId(
-        payload.senderPublicKey, packet.senderId)) {
+    if (!_crypto.publicKeyMatchesNodeId(payload.senderPublicKey, packet.senderId)) {
       return null;
     }
     final clear = await _crypto.decryptFrom(
@@ -102,11 +91,7 @@ class ChatMeshDataSource {
     if (clear == null) return null;
     final content = MessageContent.decode(clear);
     if (content == null) return null;
-    return DecryptedMessage(
-      packet: packet,
-      senderPublicKey: payload.senderPublicKey,
-      content: content,
-    );
+    return DecryptedMessage(packet: packet, senderPublicKey: payload.senderPublicKey, content: content);
   }
 
   // -------------------------------------------------------------------- acks
@@ -151,9 +136,7 @@ class ChatMeshDataSource {
     final template = _template(PacketType.read, hexToBytes(recipientIdHex));
     final box = await _crypto.encryptFor(
       peerPublicKey: recipientPublicKey,
-      plainText: ReadReceiptPlaintext.encode(
-        messageIdsHex.map(hexToBytes).toList(),
-      ),
+      plainText: ReadReceiptPlaintext.encode(messageIdsHex.map(hexToBytes).toList()),
       associatedData: template.associatedData,
     );
     return _withPayload(template, box.toBytes());
@@ -161,10 +144,7 @@ class ChatMeshDataSource {
 
   /// Returns the ids (hex) of the messages the sender has read, or `null`
   /// if the receipt is forged or malformed.
-  Future<List<String>?> openReadReceipt(
-    MeshPacket packet,
-    Uint8List senderPublicKey,
-  ) async {
+  Future<List<String>?> openReadReceipt(MeshPacket packet, Uint8List senderPublicKey) async {
     try {
       final clear = await _crypto.decryptFrom(
         peerPublicKey: senderPublicKey,
@@ -198,30 +178,18 @@ class ChatMeshDataSource {
     final box = await _crypto.encryptFor(
       peerPublicKey: recipientPublicKey,
       plainText: data,
-      associatedData: Uint8List.fromList([
-        ...template.associatedData,
-        ...ChunkPayload.aadSuffix(transferId, index),
-      ]),
+      associatedData: Uint8List.fromList([...template.associatedData, ...ChunkPayload.aadSuffix(transferId, index)]),
     );
-    return _withPayload(
-      template,
-      ChunkPayload(transferId: transferId, index: index, box: box).encode(),
-    );
+    return _withPayload(template, ChunkPayload(transferId: transferId, index: index, box: box).encode());
   }
 
-  Future<DecryptedChunk?> openChunk(
-    MeshPacket packet,
-    Uint8List senderPublicKey,
-  ) async {
+  Future<DecryptedChunk?> openChunk(MeshPacket packet, Uint8List senderPublicKey) async {
     final c = ChunkPayload.decode(packet.payload);
     if (c == null) return null;
     final clear = await _crypto.decryptFrom(
       peerPublicKey: senderPublicKey,
       box: c.box,
-      associatedData: Uint8List.fromList([
-        ...packet.associatedData,
-        ...ChunkPayload.aadSuffix(c.transferId, c.index),
-      ]),
+      associatedData: Uint8List.fromList([...packet.associatedData, ...ChunkPayload.aadSuffix(c.transferId, c.index)]),
     );
     if (clear == null) return null;
     return DecryptedChunk(bytesToHex(c.transferId), c.index, clear);
@@ -242,8 +210,7 @@ class ChatMeshDataSource {
         ..u16(start)
         ..u16(count);
     }
-    final template =
-        _template(PacketType.chunkRequest, hexToBytes(recipientIdHex));
+    final template = _template(PacketType.chunkRequest, hexToBytes(recipientIdHex));
     final box = await _crypto.encryptFor(
       peerPublicKey: recipientPublicKey,
       plainText: w.toBytes(),
@@ -252,10 +219,7 @@ class ChatMeshDataSource {
     return _withPayload(template, box.toBytes());
   }
 
-  Future<ChunkRequest?> openChunkRequest(
-    MeshPacket packet,
-    Uint8List senderPublicKey,
-  ) async {
+  Future<ChunkRequest?> openChunkRequest(MeshPacket packet, Uint8List senderPublicKey) async {
     try {
       final clear = await _crypto.decryptFrom(
         peerPublicKey: senderPublicKey,
@@ -286,14 +250,14 @@ class ChatMeshDataSource {
       _node.createPacket(type: type, recipientId: recipient, payload: Uint8List(0));
 
   MeshPacket _withPayload(MeshPacket t, Uint8List payload) => MeshPacket(
-        version: t.version,
-        type: t.type,
-        ttl: t.ttl,
-        hops: t.hops,
-        packetId: t.packetId,
-        senderId: t.senderId,
-        recipientId: t.recipientId,
-        timestampMs: t.timestampMs,
-        payload: payload,
-      );
+    version: t.version,
+    type: t.type,
+    ttl: t.ttl,
+    hops: t.hops,
+    packetId: t.packetId,
+    senderId: t.senderId,
+    recipientId: t.recipientId,
+    timestampMs: t.timestampMs,
+    payload: payload,
+  );
 }

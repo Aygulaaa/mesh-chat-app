@@ -6,10 +6,8 @@ import 'package:flutter_test/flutter_test.dart';
 /// They fail the build if someone wires chat data into the mesh path or
 /// starts logging AI content.
 void main() {
-  Iterable<File> dartFiles(String dir) => Directory(dir)
-      .listSync(recursive: true)
-      .whereType<File>()
-      .where((f) => f.path.endsWith('.dart'));
+  Iterable<File> dartFiles(String dir) =>
+      Directory(dir).listSync(recursive: true).whereType<File>().where((f) => f.path.endsWith('.dart'));
 
   test('the AI mesh code cannot reach chat data', () {
     for (final f in dartFiles('lib/features/ai/data/mesh')) {
@@ -30,18 +28,21 @@ void main() {
   test('prompts and answers are never printed', () {
     for (final f in dartFiles('lib/features/ai')) {
       final src = f.readAsStringSync();
-      expect(RegExp(r'\b(print|debugPrint)\(').hasMatch(src), isFalse,
-          reason: '${f.path} logs; AI content must not reach logs');
+      expect(
+        RegExp(r'\b(print|debugPrint)\(').hasMatch(src),
+        isFalse,
+        reason: '${f.path} logs; AI content must not reach logs',
+      );
     }
   });
 
   test('the release app has no INTERNET permission', () {
     final manifest = File('android/app/src/main/AndroidManifest.xml').readAsStringSync();
-    final declares = RegExp(r'<uses-permission[^>]*android\.permission\.INTERNET"(?![^>]*tools:node="remove")')
-        .hasMatch(manifest);
+    final declares = RegExp(
+      r'<uses-permission[^>]*android\.permission\.INTERNET"(?![^>]*tools:node="remove")',
+    ).hasMatch(manifest);
     expect(declares, isFalse);
-    expect(manifest, contains('tools:node="remove"'),
-        reason: 'plugins must not be able to merge INTERNET back in');
+    expect(manifest, contains('tools:node="remove"'), reason: 'plugins must not be able to merge INTERNET back in');
   });
 
   test('no network code in the app', () {

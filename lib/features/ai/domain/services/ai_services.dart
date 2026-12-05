@@ -49,16 +49,8 @@ abstract interface class VectorStore {
   /// (embedder id) with [dimension] floats per vector.
   Future<void> open({required String profileId, required int dimension});
   Future<void> clear();
-  Future<void> add({
-    required String id,
-    required List<double> vector,
-    required String content,
-  });
-  Future<List<VectorHit>> search(
-    List<double> vector, {
-    required int topK,
-    required double threshold,
-  });
+  Future<void> add({required String id, required List<double> vector, required String content});
+  Future<List<VectorHit>> search(List<double> vector, {required int topK, required double threshold});
   Future<int> count();
   Future<void> close();
 }

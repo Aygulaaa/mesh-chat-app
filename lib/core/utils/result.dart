@@ -11,20 +11,19 @@ sealed class Result<T> {
   bool get isOk => this is Ok<T>;
 
   T? get valueOrNull => switch (this) {
-        Ok(:final value) => value,
-        Err() => null,
-      };
+    Ok(:final value) => value,
+    Err() => null,
+  };
 
   Failure? get failureOrNull => switch (this) {
-        Ok() => null,
-        Err(:final failure) => failure,
-      };
+    Ok() => null,
+    Err(:final failure) => failure,
+  };
 
-  R fold<R>(R Function(Failure f) onErr, R Function(T v) onOk) =>
-      switch (this) {
-        Ok(:final value) => onOk(value),
-        Err(:final failure) => onErr(failure),
-      };
+  R fold<R>(R Function(Failure f) onErr, R Function(T v) onOk) => switch (this) {
+    Ok(:final value) => onOk(value),
+    Err(:final failure) => onErr(failure),
+  };
 }
 
 final class Ok<T> extends Result<T> {

@@ -8,13 +8,13 @@ import 'package:mesh_chat_app/features/ai/domain/safety/safety.dart';
 import 'package:mesh_chat_app/features/ai/domain/services/ai_services.dart';
 
 KnowledgeChunk chunk(String id, String text) => KnowledgeChunk(
-      id: id,
-      docPath: 'd.md',
-      title: 'First aid basics',
-      headingPath: const ['First aid basics', 'Burns'],
-      text: text,
-      language: 'en',
-    );
+  id: id,
+  docPath: 'd.md',
+  title: 'First aid basics',
+  headingPath: const ['First aid basics', 'Burns'],
+  text: text,
+  language: 'en',
+);
 
 void main() {
   group('emergency detector', () {
@@ -102,8 +102,11 @@ void main() {
       expect(total + built.prompt.maxOutputTokens, lessThanOrEqualTo(2048));
       expect(built.usedChunks.length, lessThan(3));
       if (built.prompt.turns.length > 1) {
-        expect(built.prompt.turns[built.prompt.turns.length - 2].text, startsWith('turn 5'),
-            reason: 'newest history kept first');
+        expect(
+          built.prompt.turns[built.prompt.turns.length - 2].text,
+          startsWith('turn 5'),
+          reason: 'newest history kept first',
+        );
       }
     });
 

@@ -51,16 +51,13 @@ class CatchUpCubit extends Cubit<CatchUpState> {
 
   /// [unread] = messages that were unread when the chat was opened;
   /// [recent] = fallback when there are none.
-  Future<void> summarize({
-    required List<TranscriptLine> unread,
-    required List<TranscriptLine> recent,
-  }) async {
+  Future<void> summarize({required List<TranscriptLine> unread, required List<TranscriptLine> recent}) async {
     final unreadOnly = unread.isNotEmpty;
     final lines = unreadOnly
         ? unread
         : (recent.length > AiConstants.recapMessages
-            ? recent.sublist(recent.length - AiConstants.recapMessages)
-            : recent);
+              ? recent.sublist(recent.length - AiConstants.recapMessages)
+              : recent);
     if (lines.isEmpty) {
       emit(const CatchUpFailed('There is nothing to summarize yet.'));
       return;
@@ -104,8 +101,8 @@ class SmartRepliesState extends Equatable {
 /// person. Debounced, cached per message, cancelled when it goes stale.
 class SmartRepliesCubit extends Cubit<SmartRepliesState> {
   SmartRepliesCubit(this._service, {Future<bool> Function()? allowed})
-      : _allowed = allowed ?? (() async => true),
-        super(const SmartRepliesState());
+    : _allowed = allowed ?? (() async => true),
+      super(const SmartRepliesState());
 
   final ChatAssistService _service;
 

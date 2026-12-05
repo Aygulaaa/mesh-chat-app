@@ -31,31 +31,27 @@ class IdentityReady extends IdentityState {
 }
 
 class IdentityCubit extends Cubit<IdentityState> {
-  IdentityCubit({
-    required GetIdentity getIdentity,
-    required CreateIdentity createIdentity,
-  })  : _getIdentity = getIdentity,
-        _createIdentity = createIdentity,
-        super(const IdentityLoading());
+  IdentityCubit({required GetIdentity getIdentity, required CreateIdentity createIdentity})
+    : _getIdentity = getIdentity,
+      _createIdentity = createIdentity,
+      super(const IdentityLoading());
 
   final GetIdentity _getIdentity;
   final CreateIdentity _createIdentity;
 
   Future<void> load() async {
     final result = await _getIdentity(const NoParams());
-    emit(result.fold(
-      (f) => IdentityMissing(error: f.message),
-      (identity) =>
-          identity == null ? const IdentityMissing() : IdentityReady(identity),
-    ));
+    emit(
+      result.fold(
+        (f) => IdentityMissing(error: f.message),
+        (identity) => identity == null ? const IdentityMissing() : IdentityReady(identity),
+      ),
+    );
   }
 
   Future<void> create(String name) async {
     emit(const IdentityLoading());
     final result = await _createIdentity(name);
-    emit(result.fold(
-      (f) => IdentityMissing(error: f.message),
-      IdentityReady.new,
-    ));
+    emit(result.fold((f) => IdentityMissing(error: f.message), IdentityReady.new));
   }
 }

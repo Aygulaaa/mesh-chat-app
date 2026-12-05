@@ -4,11 +4,7 @@ import 'dart:collection';
 /// is handled (and relayed) only once per node — otherwise floods would loop
 /// forever. Bounded by both age and size.
 class SeenCache {
-  SeenCache({
-    required this.ttl,
-    required this.maxEntries,
-    DateTime Function()? clock,
-  }) : _now = clock ?? DateTime.now;
+  SeenCache({required this.ttl, required this.maxEntries, DateTime Function()? clock}) : _now = clock ?? DateTime.now;
 
   final Duration ttl;
   final int maxEntries;
@@ -34,9 +30,7 @@ class SeenCache {
 
   void _evict() {
     final limit = _now().subtract(ttl);
-    while (_entries.isNotEmpty &&
-        (_entries.length > maxEntries ||
-            _entries.values.first.isBefore(limit))) {
+    while (_entries.isNotEmpty && (_entries.length > maxEntries || _entries.values.first.isBefore(limit))) {
       _entries.remove(_entries.keys.first);
     }
   }

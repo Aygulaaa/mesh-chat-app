@@ -18,8 +18,7 @@ import '../models/attachment_record.dart';
 import 'transfer_stats.dart';
 
 class _Incoming {
-  _Incoming(this.rec, this.senderPublicKey, DateTime now)
-      : nextRequestAt = now.add(MeshConstants.transferStallTimeout);
+  _Incoming(this.rec, this.senderPublicKey, DateTime now) : nextRequestAt = now.add(MeshConstants.transferStallTimeout);
 
   final AttachmentRecord rec;
   final Uint8List senderPublicKey;
@@ -68,12 +67,12 @@ class FileTransferManager {
     required ContactRepository contacts,
     TransferStatsLog? stats,
     DateTime Function()? clock,
-  })  : _remote = remote,
-        _attachments = attachments,
-        _store = store,
-        _contacts = contacts,
-        _stats = stats,
-        _now = clock ?? DateTime.now;
+  }) : _remote = remote,
+       _attachments = attachments,
+       _store = store,
+       _contacts = contacts,
+       _stats = stats,
+       _now = clock ?? DateTime.now;
 
   final ChatMeshDataSource _remote;
   final AttachmentLocalDataSource _attachments;
@@ -137,7 +136,6 @@ class FileTransferManager {
     _tick = Timer.periodic(const Duration(seconds: 2), (_) => tick());
   }
 
-
   // ===========================================================================
   // Outgoing
   // ===========================================================================
@@ -158,17 +156,19 @@ class FileTransferManager {
     await _attachments.markCompleteByMessage(messageId);
     final m = _sendStats.remove(rec.transferId);
     if (m != null) {
-      await _record(TransferStat(
-        outgoing: true,
-        kind: rec.kind.name,
-        bytes: rec.size,
-        chunks: rec.chunkCount,
-        elapsedMs: _now().difference(m.startedAt).inMilliseconds,
-        hops: -1,
-        requests: m.requests,
-        extraChunks: (m.chunksSent - rec.chunkCount).clamp(0, 1 << 30),
-        finishedAt: _now(),
-      ));
+      await _record(
+        TransferStat(
+          outgoing: true,
+          kind: rec.kind.name,
+          bytes: rec.size,
+          chunks: rec.chunkCount,
+          elapsedMs: _now().difference(m.startedAt).inMilliseconds,
+          hops: -1,
+          requests: m.requests,
+          extraChunks: (m.chunksSent - rec.chunkCount).clamp(0, 1 << 30),
+          finishedAt: _now(),
+        ),
+      );
     }
   }
 
@@ -179,8 +179,7 @@ class FileTransferManager {
     if (key == null) return;
     final req = await _remote.openChunkRequest(packet, key);
     if (req == null) return;
-    final rec = _outgoing[req.transferIdHex] ??
-        await _attachments.get(req.transferIdHex);
+    final rec = _outgoing[req.transferIdHex] ?? await _attachments.get(req.transferIdHex);
     // Only the intended recipient may ask for chunks of this file.
     if (rec == null || !rec.outgoing || rec.contactId != packet.senderHex) {
       return;
@@ -227,8 +226,7 @@ class FileTransferManager {
         final key = await _publicKeyOf(rec.contactId);
         if (key == null) continue;
         try {
-          final data =
-              await _store.readChunk(rec.localPath, index, rec.chunkSize);
+          final data = await _store.readChunk(rec.localPath, index, rec.chunkSize);
           final packet = await _remote.buildChunk(
             recipientIdHex: rec.contactId,
             recipientPublicKey: key,
@@ -279,8 +277,7 @@ class FileTransferManager {
     if (existing != null) {
       if (existing.status == AttachmentStatus.complete) return true;
       if (existing.outgoing || existing.contactId != senderIdHex) return false;
-      _incoming[id] = _Incoming(existing, senderPublicKey, _now())
-        ..nextRequestAt = _now();
+      _incoming[id] = _Incoming(existing, senderPublicKey, _now())..nextRequestAt = _now();
       _wake();
       return false;
     }
@@ -360,9 +357,7 @@ class FileTransferManager {
       return;
     }
 
-    final expected = chunk.index < rec.chunkCount - 1
-        ? rec.chunkSize
-        : rec.size - rec.chunkSize * (rec.chunkCount - 1);
+    final expected = chunk.index < rec.chunkCount - 1 ? rec.chunkSize : rec.size - rec.chunkSize * (rec.chunkCount - 1);
     if (chunk.data.length != expected) return;
 
     await _store.writeChunk(rec.localPath, chunk.index, rec.chunkSize, chunk.data);
@@ -398,25 +393,29 @@ class FileTransferManager {
     await _attachments.saveProgress(rec);
     final started = inc.firstChunkAt;
     if (started != null) {
-      await _record(TransferStat(
-        outgoing: false,
-        kind: rec.kind.name,
-        bytes: rec.size,
-        chunks: rec.chunkCount,
-        elapsedMs: _now().difference(started).inMilliseconds,
-        hops: inc.maxHops,
-        requests: inc.requests,
-        extraChunks: inc.duplicates,
-        finishedAt: _now(),
-      ));
+      await _record(
+        TransferStat(
+          outgoing: false,
+          kind: rec.kind.name,
+          bytes: rec.size,
+          chunks: rec.chunkCount,
+          elapsedMs: _now().difference(started).inMilliseconds,
+          hops: inc.maxHops,
+          requests: inc.requests,
+          extraChunks: inc.duplicates,
+          finishedAt: _now(),
+        ),
+      );
     }
     await onIncomingComplete?.call(rec);
   }
 
   Future<void> _record(TransferStat s) async {
-    debugPrint('[transfer] ${s.outgoing ? 'sent' : 'received'} ${s.kind} '
-        '${s.bytes} B in ${s.elapsedMs} ms = ${s.kbPerSecond.toStringAsFixed(1)} KB/s, '
-        'hops ${s.hops}, requests ${s.requests}, extra chunks ${s.extraChunks}');
+    debugPrint(
+      '[transfer] ${s.outgoing ? 'sent' : 'received'} ${s.kind} '
+      '${s.bytes} B in ${s.elapsedMs} ms = ${s.kbPerSecond.toStringAsFixed(1)} KB/s, '
+      'hops ${s.hops}, requests ${s.requests}, extra chunks ${s.extraChunks}',
+    );
     try {
       await _stats?.add(s);
     } catch (e) {
@@ -426,9 +425,7 @@ class FileTransferManager {
 
   void _stashEarly(String id, MeshPacket packet) {
     final now = _now();
-    _early.removeWhere(
-      (_, v) => now.difference(v.at) > const Duration(minutes: 2),
-    );
+    _early.removeWhere((_, v) => now.difference(v.at) > const Duration(minutes: 2));
     if (_early.length > 16 && !_early.containsKey(id)) return;
     final entry = _early.putIfAbsent(id, () => (at: now, packets: []));
     if (entry.packets.length < 64) entry.packets.add(packet);
@@ -460,8 +457,7 @@ class FileTransferManager {
       }
       if (now.isBefore(inc.nextRequestAt)) continue;
 
-      final ranges =
-          rec.missingRanges(maxChunks: MeshConstants.maxChunksPerRequest);
+      final ranges = rec.missingRanges(maxChunks: MeshConstants.maxChunksPerRequest);
       if (ranges.isEmpty) continue;
       try {
         final req = await _remote.buildChunkRequest(
@@ -477,12 +473,7 @@ class FileTransferManager {
       }
       inc
         ..nextRequestAt = now.add(inc.backoff)
-        ..backoff = Duration(
-          seconds: min(
-            inc.backoff.inSeconds * 2,
-            MeshConstants.transferMaxBackoff.inSeconds,
-          ),
-        );
+        ..backoff = Duration(seconds: min(inc.backoff.inSeconds * 2, MeshConstants.transferMaxBackoff.inSeconds));
     }
   }
 
@@ -538,18 +529,18 @@ class FileTransferManager {
   }
 
   static AttachmentKind kindOf(AttachmentWireKind k) => switch (k) {
-        AttachmentWireKind.image => AttachmentKind.image,
-        AttachmentWireKind.video => AttachmentKind.video,
-        AttachmentWireKind.audio => AttachmentKind.audio,
-        AttachmentWireKind.file => AttachmentKind.file,
-        AttachmentWireKind.sticker => AttachmentKind.sticker,
-      };
+    AttachmentWireKind.image => AttachmentKind.image,
+    AttachmentWireKind.video => AttachmentKind.video,
+    AttachmentWireKind.audio => AttachmentKind.audio,
+    AttachmentWireKind.file => AttachmentKind.file,
+    AttachmentWireKind.sticker => AttachmentKind.sticker,
+  };
 
   static AttachmentWireKind wireKindOf(AttachmentKind k) => switch (k) {
-        AttachmentKind.image => AttachmentWireKind.image,
-        AttachmentKind.video => AttachmentWireKind.video,
-        AttachmentKind.audio => AttachmentWireKind.audio,
-        AttachmentKind.file => AttachmentWireKind.file,
-        AttachmentKind.sticker => AttachmentWireKind.sticker,
-      };
+    AttachmentKind.image => AttachmentWireKind.image,
+    AttachmentKind.video => AttachmentWireKind.video,
+    AttachmentKind.audio => AttachmentWireKind.audio,
+    AttachmentKind.file => AttachmentWireKind.file,
+    AttachmentKind.sticker => AttachmentWireKind.sticker,
+  };
 }

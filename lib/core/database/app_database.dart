@@ -74,23 +74,17 @@ class AppDatabase {
       'CREATE INDEX idx_messages_contact ON $messagesTable '
       '(contact_id, timestamp)',
     );
-    await db.execute(
-      'CREATE INDEX idx_messages_status ON $messagesTable (outgoing, status)',
-    );
+    await db.execute('CREATE INDEX idx_messages_status ON $messagesTable (outgoing, status)');
   }
 
   /// v2: stickers, attachments, read receipts (local).
   static Future<void> _migrateToV2(Database db) async {
-    await db.execute(
-      'ALTER TABLE $messagesTable ADD COLUMN kind INTEGER NOT NULL DEFAULT 0',
-    );
+    await db.execute('ALTER TABLE $messagesTable ADD COLUMN kind INTEGER NOT NULL DEFAULT 0');
     await db.execute('ALTER TABLE $messagesTable ADD COLUMN sticker_pack TEXT');
     await db.execute('ALTER TABLE $messagesTable ADD COLUMN sticker_id TEXT');
     await db.execute('ALTER TABLE $messagesTable ADD COLUMN sticker_emoji TEXT');
     await db.execute('ALTER TABLE $messagesTable ADD COLUMN transfer_id TEXT');
-    await db.execute(
-      'ALTER TABLE $messagesTable ADD COLUMN is_read INTEGER NOT NULL DEFAULT 1',
-    );
+    await db.execute('ALTER TABLE $messagesTable ADD COLUMN is_read INTEGER NOT NULL DEFAULT 1');
     await db.execute('''
       CREATE TABLE $attachmentsTable (
         transfer_id    TEXT PRIMARY KEY,
@@ -116,9 +110,7 @@ class AppDatabase {
         created_at     INTEGER NOT NULL
       )
     ''');
-    await db.execute(
-      'CREATE INDEX idx_attachments_status ON $attachmentsTable (status)',
-    );
+    await db.execute('CREATE INDEX idx_attachments_status ON $attachmentsTable (status)');
     await db.execute(
       'CREATE INDEX idx_messages_unread ON $messagesTable '
       '(contact_id, outgoing, is_read)',

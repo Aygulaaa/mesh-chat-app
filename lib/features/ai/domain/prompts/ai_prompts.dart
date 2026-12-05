@@ -61,8 +61,7 @@ You summarize chat messages for the person who missed them.
 - Do not add anything that is not in the messages.
 ''';
 
-  static String summarizeChunk(String transcript) =>
-      'Summarize these chat messages:\n\n$transcript';
+  static String summarizeChunk(String transcript) => 'Summarize these chat messages:\n\n$transcript';
 
   static String combineSummaries(List<String> partials) =>
       'These are summaries of consecutive parts of one conversation. '
@@ -80,6 +79,5 @@ You suggest short replies for a chat app.
 - Each reply at most 6 words.
 ''';
 
-  static String smartReplies(String transcript) =>
-      'Conversation:\n$transcript\n\nThree short replies for Me:';
+  static String smartReplies(String transcript) => 'Conversation:\n$transcript\n\nThree short replies for Me:';
 }

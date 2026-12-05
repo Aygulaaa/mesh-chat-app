@@ -32,16 +32,13 @@ class MemAttachments implements AttachmentLocalDataSource {
   @override
   Future<AttachmentRecord?> get(String id) async => rows[id];
   @override
-  Future<AttachmentRecord?> byMessageId(String id) async =>
-      rows.values.where((r) => r.messageId == id).firstOrNull;
+  Future<AttachmentRecord?> byMessageId(String id) async => rows.values.where((r) => r.messageId == id).firstOrNull;
   @override
-  Future<List<AttachmentRecord>> unfinished({required bool outgoing}) async =>
-      rows.values
-          .where((r) =>
-              r.outgoing == outgoing &&
-              r.status != AttachmentStatus.complete &&
-              r.status != AttachmentStatus.failed)
-          .toList();
+  Future<List<AttachmentRecord>> unfinished({required bool outgoing}) async => rows.values
+      .where(
+        (r) => r.outgoing == outgoing && r.status != AttachmentStatus.complete && r.status != AttachmentStatus.failed,
+      )
+      .toList();
   @override
   Future<void> saveProgress(AttachmentRecord r) async => rows[r.transferId] = r;
   @override
@@ -60,17 +57,25 @@ class MemContacts implements ContactRepository {
   final Map<String, Contact> byId = {};
 
   @override
-  Future<Result<Contact>> getContact(String id) async => byId[id] == null
-      ? Result.err(NotFoundFailure(id))
-      : Result.ok(byId[id]!);
+  Future<Result<Contact>> getContact(String id) async =>
+      byId[id] == null ? Result.err(NotFoundFailure(id)) : Result.ok(byId[id]!);
 
   @override
   dynamic noSuchMethod(Invocation i) => throw UnimplementedError();
 }
 
 class Phone {
-  Phone(this.name, this.crypto, this.transport, this.node, this.chat,
-      this.transfers, this.contacts, this.store, this.stats);
+  Phone(
+    this.name,
+    this.crypto,
+    this.transport,
+    this.node,
+    this.chat,
+    this.transfers,
+    this.contacts,
+    this.store,
+    this.stats,
+  );
 
   final String name;
   final CryptoService crypto;
@@ -85,12 +90,7 @@ class Phone {
 
   String get id => bytesToHex(crypto.myNodeId);
 
-  static Future<Phone> create(
-    String name,
-    FakeRadio radio,
-    Directory root,
-    DateTime Function() clock,
-  ) async {
+  static Future<Phone> create(String name, FakeRadio radio, Directory root, DateTime Function() clock) async {
     final crypto = CryptoService()..useIdentity(await CryptoService().generateIdentityKeys());
     final transport = FakeTransport(name, radio);
     final node = MeshNode(transport: transport);
@@ -107,8 +107,7 @@ class Phone {
       stats: stats,
       clock: clock,
     );
-    final phone = Phone(
-        name, crypto, transport, node, chat, transfers, contacts, store, stats);
+    final phone = Phone(name, crypto, transport, node, chat, transfers, contacts, store, stats);
     transfers.onIncomingComplete = (r) async => phone.completed.add(r);
 
     // Minimal version of what ChatRepositoryImpl does with the inbox.
@@ -133,21 +132,18 @@ class Phone {
     });
     await node.start(
       localNodeId: crypto.myNodeId,
-      announcePayload: AnnouncePayload(
-        publicKey: crypto.myPublicKey,
-        displayName: name,
-      ).encode(),
+      announcePayload: AnnouncePayload(publicKey: crypto.myPublicKey, displayName: name).encode(),
     );
     await transfers.init(startTimer: false);
     return phone;
   }
 
   void knows(Phone other) => contacts.byId[other.id] = Contact(
-        id: other.id,
-        publicKey: other.crypto.myPublicKey,
-        displayName: other.name,
-        isVerified: true,
-      );
+    id: other.id,
+    publicKey: other.crypto.myPublicKey,
+    displayName: other.name,
+    isVerified: true,
+  );
 
   /// Prepares an outgoing transfer of [bytes] and sends manifest + chunks.
   Future<AttachmentRecord> sendFile(Phone to, Uint8List bytes) async {
@@ -315,19 +311,13 @@ void main() {
     restarted.dispose();
   });
 
-  test('stored attachment paths are re-rooted into the current media folder',
-      () {
+  test('stored attachment paths are re-rooted into the current media folder', () {
     // iOS moves the app container on every install/update.
-    const old = '/var/mobile/Containers/Data/Application/OLD/Documents/'
+    const old =
+        '/var/mobile/Containers/Data/Application/OLD/Documents/'
         'media/ab12.jpg';
-    expect(
-      MediaStore.resolveIn('/new/Documents/media', old),
-      '/new/Documents/media/ab12.jpg',
-    );
-    expect(
-      MediaStore.resolveIn('/new/Documents/media', 'ab12.jpg'),
-      '/new/Documents/media/ab12.jpg',
-    );
+    expect(MediaStore.resolveIn('/new/Documents/media', old), '/new/Documents/media/ab12.jpg');
+    expect(MediaStore.resolveIn('/new/Documents/media', 'ab12.jpg'), '/new/Documents/media/ab12.jpg');
   });
 
   test('both ends record the speed of a finished transfer', () async {

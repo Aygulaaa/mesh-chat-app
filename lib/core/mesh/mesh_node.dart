@@ -12,11 +12,7 @@ import 'transport/mesh_transport.dart';
 
 /// Snapshot of the local node, for the UI.
 class MeshNodeStatus {
-  const MeshNodeStatus({
-    required this.transportState,
-    required this.neighbors,
-    required this.bufferedPackets,
-  });
+  const MeshNodeStatus({required this.transportState, required this.neighbors, required this.bufferedPackets});
 
   final TransportState transportState;
   final List<Neighbor> neighbors;
@@ -38,9 +34,9 @@ class MeshNodeStatus {
 /// ```
 class MeshNode {
   MeshNode({required MeshTransport transport, DateTime Function()? clock})
-      : _transport = transport,
-        _clock = clock ?? DateTime.now,
-        _reassembler = Reassembler(clock: clock);
+    : _transport = transport,
+      _clock = clock ?? DateTime.now,
+      _reassembler = Reassembler(clock: clock);
 
   final MeshTransport _transport;
   final DateTime Function() _clock;
@@ -67,9 +63,8 @@ class MeshNode {
   PowerProfile _profile = PowerProfile.foreground;
   DateTime _lastFloodAnnounce = DateTime.fromMillisecondsSinceEpoch(0);
 
-  Duration get _minFloodGap => _profile == PowerProfile.background
-      ? const Duration(seconds: 60)
-      : const Duration(seconds: 15);
+  Duration get _minFloodGap =>
+      _profile == PowerProfile.background ? const Duration(seconds: 60) : const Duration(seconds: 15);
   DateTime _lastTrafficEvent = DateTime.fromMillisecondsSinceEpoch(0);
 
   /// Packets addressed to this node, plus broadcasts (announces).
@@ -87,10 +82,10 @@ class MeshNode {
   PowerProfile get powerProfile => _profile;
 
   MeshNodeStatus get currentStatus => MeshNodeStatus(
-        transportState: _transport.currentState,
-        neighbors: List.unmodifiable(_neighbors.values),
-        bufferedPackets: _router?.bufferedCount ?? 0,
-      );
+    transportState: _transport.currentState,
+    neighbors: List.unmodifiable(_neighbors.values),
+    bufferedPackets: _router?.bufferedCount ?? 0,
+  );
 
   List<Neighbor> get neighbors => List.unmodifiable(_neighbors.values);
   bool get isRunning => _running;
@@ -103,10 +98,7 @@ class MeshNode {
 
   /// Starts the radio. [announcePayload] is broadcast periodically so other
   /// phones learn our public key and name.
-  Future<void> start({
-    required Uint8List localNodeId,
-    required Uint8List announcePayload,
-  }) async {
+  Future<void> start({required Uint8List localNodeId, required Uint8List announcePayload}) async {
     if (_running) return;
     _running = true;
     _localId = localNodeId;
@@ -144,9 +136,7 @@ class MeshNode {
   void _startAnnounceTimer() {
     _announceTimer?.cancel();
     _announceTimer = Timer.periodic(
-      _profile == PowerProfile.background
-          ? MeshConstants.backgroundAnnounceInterval
-          : MeshConstants.announceInterval,
+      _profile == PowerProfile.background ? MeshConstants.backgroundAnnounceInterval : MeshConstants.announceInterval,
       (_) => announce(),
     );
   }
@@ -172,17 +162,16 @@ class MeshNode {
     required Uint8List payload,
     int ttl = MeshConstants.defaultTtl,
     Uint8List? packetId,
-  }) =>
-      MeshPacket(
-        type: type,
-        ttl: ttl,
-        hops: 0,
-        packetId: packetId ?? randomBytes(MeshPacket.packetIdLength),
-        senderId: localNodeId,
-        recipientId: recipientId,
-        timestampMs: _clock().millisecondsSinceEpoch,
-        payload: payload,
-      );
+  }) => MeshPacket(
+    type: type,
+    ttl: ttl,
+    hops: 0,
+    packetId: packetId ?? randomBytes(MeshPacket.packetIdLength),
+    senderId: localNodeId,
+    recipientId: recipientId,
+    timestampMs: _clock().millisecondsSinceEpoch,
+    payload: payload,
+  );
 
   /// Sends a packet created by this node. Returns how many neighbours it was
   /// handed to (0 = no one in range right now; it stays buffered).
@@ -200,10 +189,7 @@ class MeshNode {
   Future<int> resend(MeshPacket packet) async {
     if (_router == null || !_running) return 0;
     // Recipient next to us? Send only to it. Otherwise to every neighbour.
-    final direct = _neighbors.values
-        .where((n) => n.nodeIdHex == packet.recipientHex)
-        .map((n) => n.linkId)
-        .toList();
+    final direct = _neighbors.values.where((n) => n.nodeIdHex == packet.recipientHex).map((n) => n.linkId).toList();
     final all = _neighbors.values.map((n) => n.linkId).toList();
     return _transmit(packet, direct.isNotEmpty ? direct : all);
   }
@@ -213,24 +199,21 @@ class MeshNode {
     final payload = _announcePayload;
     if (payload == null || !_running || _neighbors.isEmpty) return;
     _lastFloodAnnounce = _clock();
-    await send(createPacket(
-      type: PacketType.announce,
-      recipientId: MeshPacket.broadcastId,
-      payload: payload,
-      ttl: MeshConstants.announceTtl,
-    ));
+    await send(
+      createPacket(
+        type: PacketType.announce,
+        recipientId: MeshPacket.broadcastId,
+        payload: payload,
+        ttl: MeshConstants.announceTtl,
+      ),
+    );
   }
 
   Future<void> _announceTo(String linkId) async {
     final payload = _announcePayload;
     if (payload == null || !_running) return;
     await _transmit(
-      createPacket(
-        type: PacketType.announce,
-        recipientId: MeshPacket.broadcastId,
-        payload: payload,
-        ttl: 1,
-      ),
+      createPacket(type: PacketType.announce, recipientId: MeshPacket.broadcastId, payload: payload, ttl: 1),
       [linkId],
     );
   }
@@ -331,19 +314,20 @@ class MeshNode {
     if (links.isEmpty) return 0;
     _noteTraffic();
     final bytes = packet.encode();
-    final results = await Future.wait(links.map((link) async {
-      try {
-        final frames =
-            _fragmenter.split(bytes, _transport.maxFrameSize(link));
-        for (final frame in frames) {
-          await _transport.send(link, frame);
+    final results = await Future.wait(
+      links.map((link) async {
+        try {
+          final frames = _fragmenter.split(bytes, _transport.maxFrameSize(link));
+          for (final frame in frames) {
+            await _transport.send(link, frame);
+          }
+          return true;
+        } catch (e) {
+          debugPrint('[mesh] send on $link failed: $e');
+          return false;
         }
-        return true;
-      } catch (e) {
-        debugPrint('[mesh] send on $link failed: $e');
-        return false;
-      }
-    }));
+      }),
+    );
     return results.where((ok) => ok).length;
   }
 

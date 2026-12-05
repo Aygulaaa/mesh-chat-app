@@ -47,10 +47,7 @@ void main() {
 
   Future<PreparedMedia> prepare(Uint8List bytes, String id) async {
     final src = File('${tmp.path}/$id.jpg')..writeAsBytesSync(bytes);
-    return processor.prepare(
-      AttachmentDraft(path: src.path, kind: AttachmentKind.image),
-      id,
-    );
+    return processor.prepare(AttachmentDraft(path: src.path, kind: AttachmentKind.image), id);
   }
 
   test('an upright, already small JPEG is sent as it is, minus metadata', () async {

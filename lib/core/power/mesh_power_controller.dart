@@ -19,9 +19,9 @@ class MeshPowerController {
     required MeshNode node,
     required AppVisibility visibility,
     required BackgroundService background,
-  })  : _node = node,
-        _visibility = visibility,
-        _background = background;
+  }) : _node = node,
+       _visibility = visibility,
+       _background = background;
 
   final MeshNode _node;
   final AppVisibility _visibility;
@@ -35,16 +35,16 @@ class MeshPowerController {
     _apply(_visibility.isForeground);
     _subs
       ..add(_visibility.foregroundChanges.listen(_apply))
-      ..add(_node.traffic.listen((_) {
-        if (_node.powerProfile == PowerProfile.background) {
-          unawaited(_background.keepAwake(_wakeOnTraffic));
-        }
-      }));
+      ..add(
+        _node.traffic.listen((_) {
+          if (_node.powerProfile == PowerProfile.background) {
+            unawaited(_background.keepAwake(_wakeOnTraffic));
+          }
+        }),
+      );
   }
 
-  void _apply(bool foreground) => _node.setPowerProfile(
-        foreground ? PowerProfile.foreground : PowerProfile.background,
-      );
+  void _apply(bool foreground) => _node.setPowerProfile(foreground ? PowerProfile.foreground : PowerProfile.background);
 
   Future<void> dispose() async {
     for (final s in _subs) {

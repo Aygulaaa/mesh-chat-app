@@ -12,8 +12,7 @@ import 'package:flutter/services.dart';
 ///
 /// Native side: `android/.../MeshEngine.kt` and `MeshRelayService.kt`.
 class BackgroundService {
-  BackgroundService({MethodChannel? channel})
-      : _channel = channel ?? const MethodChannel('meshchat/background');
+  BackgroundService({MethodChannel? channel}) : _channel = channel ?? const MethodChannel('meshchat/background');
 
   final MethodChannel _channel;
   bool _running = false;
@@ -53,10 +52,7 @@ class BackgroundService {
     if (_awakeUntil.difference(now) > duration ~/ 2) return;
     _awakeUntil = now.add(duration);
     try {
-      await _channel.invokeMethod<bool>(
-        'keepAwake',
-        {'ms': duration.inMilliseconds},
-      );
+      await _channel.invokeMethod<bool>('keepAwake', {'ms': duration.inMilliseconds});
     } catch (_) {}
   }
 }

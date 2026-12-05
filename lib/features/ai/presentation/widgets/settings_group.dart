@@ -50,10 +50,7 @@ class SettingsGroup extends StatelessWidget {
           if (footer != null)
             Padding(
               padding: const EdgeInsets.fromLTRB(6, 8, 6, 0),
-              child: Text(
-                footer!,
-                style: TextStyle(fontSize: 12.5, height: 1.35, color: context.palette.subtle),
-              ),
+              child: Text(footer!, style: TextStyle(fontSize: 12.5, height: 1.35, color: context.palette.subtle)),
             ),
         ],
       ),
@@ -76,10 +73,7 @@ class IconTile extends StatelessWidget {
       width: 34,
       height: 34,
       alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: c.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(10),
-      ),
+      decoration: BoxDecoration(color: c.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(10)),
       child: child ?? Icon(icon, size: 19, color: c),
     );
   }
@@ -165,13 +159,13 @@ class SettingsSwitchRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => SettingsRow(
-        leading: leading,
-        title: title,
-        subtitle: subtitle,
-        enabled: onChanged != null,
-        onTap: onChanged == null ? null : () => onChanged!(!value),
-        trailing: Switch(value: value, onChanged: onChanged),
-      );
+    leading: leading,
+    title: title,
+    subtitle: subtitle,
+    enabled: onChanged != null,
+    onTap: onChanged == null ? null : () => onChanged!(!value),
+    trailing: Switch(value: value, onChanged: onChanged),
+  );
 }
 
 /// Small status label: a coloured dot + text.
@@ -182,11 +176,18 @@ class StatusDot extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(width: 7, height: 7, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
-          const SizedBox(width: 6),
-          Text(text, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: color)),
-        ],
-      );
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Container(
+        width: 7,
+        height: 7,
+        decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+      ),
+      const SizedBox(width: 6),
+      Text(
+        text,
+        style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: color),
+      ),
+    ],
+  );
 }

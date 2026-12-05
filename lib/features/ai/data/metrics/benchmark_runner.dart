@@ -48,13 +48,13 @@ class BenchmarkRunner {
     required DeviceProbe device,
     required AiModelSpec? Function() localModel,
     PromptBuilder prompts = const PromptBuilder(),
-  })  : _scheduler = scheduler,
-        _kb = knowledge,
-        _remote = remote,
-        _sink = sink,
-        _device = device,
-        _localModel = localModel,
-        _prompts = prompts;
+  }) : _scheduler = scheduler,
+       _kb = knowledge,
+       _remote = remote,
+       _sink = sink,
+       _device = device,
+       _localModel = localModel,
+       _prompts = prompts;
 
   final InferenceScheduler _scheduler;
   final KnowledgeRepositoryImpl _kb;
@@ -75,9 +75,7 @@ class BenchmarkRunner {
   Future<String> answerLocally(String question, {required bool useKnowledge}) async {
     final spec = _localModel();
     if (spec == null) throw StateError('No local model');
-    final chunks = useKnowledge
-        ? [for (final r in await _kb.retrieve(question)) r.chunk]
-        : const <KnowledgeChunk>[];
+    final chunks = useKnowledge ? [for (final r in await _kb.retrieve(question)) r.chunk] : const <KnowledgeChunk>[];
     final built = _prompts.local(
       question: question,
       chunks: chunks,
@@ -95,15 +93,9 @@ class BenchmarkRunner {
   }
 
   /// [provider] `null` = run on this phone. Returns the run id.
-  Stream<BenchmarkProgress> run({
-    required String runId,
-    ProviderCapability? provider,
-    int repeats = 2,
-  }) async* {
+  Stream<BenchmarkProgress> run({required String runId, ProviderCapability? provider, int repeats = 2}) async* {
     _stop = false;
-    final prompts = [
-      for (var r = 0; r < repeats; r++) ...AiConstants.benchmarkPrompts,
-    ];
+    final prompts = [for (var r = 0; r < repeats; r++) ...AiConstants.benchmarkPrompts];
     _sink.run = runId;
     try {
       for (var i = 0; i < prompts.length; i++) {
@@ -148,20 +140,22 @@ class BenchmarkRunner {
       }
     }
     final end = DateTime.now();
-    _sink(MetricEvent(
-      at: end,
-      kind: MetricKind.localAnswer,
-      modelId: spec.id,
-      loadMs: stats?.loadMs ?? 0,
-      queueMs: stats?.queueMs ?? 0,
-      ttftMs: (first ?? end).difference(started).inMilliseconds,
-      totalMs: end.difference(started).inMilliseconds,
-      outputTokens: stats?.outputTokens ?? 0,
-      batteryPercent: battery.percent,
-      charging: battery.charging,
-      ok: failure == null,
-      note: failure == null ? '' : 'failed',
-    ));
+    _sink(
+      MetricEvent(
+        at: end,
+        kind: MetricKind.localAnswer,
+        modelId: spec.id,
+        loadMs: stats?.loadMs ?? 0,
+        queueMs: stats?.queueMs ?? 0,
+        ttftMs: (first ?? end).difference(started).inMilliseconds,
+        totalMs: end.difference(started).inMilliseconds,
+        outputTokens: stats?.outputTokens ?? 0,
+        batteryPercent: battery.percent,
+        charging: battery.charging,
+        ok: failure == null,
+        note: failure == null ? '' : 'failed',
+      ),
+    );
     if (failure != null) throw Exception(failure);
   }
 
@@ -179,14 +173,16 @@ class BenchmarkRunner {
       if (e is RemoteFailed) error = e.reason;
     }
     if (error != null) {
-      _sink(MetricEvent(
-        at: DateTime.now(),
-        kind: MetricKind.remoteAnswer,
-        modelId: p.modelId,
-        hops: p.hops,
-        ok: false,
-        note: 'failed',
-      ));
+      _sink(
+        MetricEvent(
+          at: DateTime.now(),
+          kind: MetricKind.remoteAnswer,
+          modelId: p.modelId,
+          hops: p.hops,
+          ok: false,
+          note: 'failed',
+        ),
+      );
     }
     return error;
   }

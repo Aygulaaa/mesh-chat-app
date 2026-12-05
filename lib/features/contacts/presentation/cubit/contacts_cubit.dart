@@ -18,14 +18,10 @@ class ContactsState extends Equatable {
 }
 
 class ContactsCubit extends Cubit<ContactsState> {
-  ContactsCubit({
-    required WatchContacts watchContacts,
-    required AddContactFromQr addContactFromQr,
-  })  : _addFromQr = addContactFromQr,
-        super(const ContactsState()) {
-    _sub = watchContacts(const NoParams()).listen(
-      (list) => emit(ContactsState(contacts: list, loading: false)),
-    );
+  ContactsCubit({required WatchContacts watchContacts, required AddContactFromQr addContactFromQr})
+    : _addFromQr = addContactFromQr,
+      super(const ContactsState()) {
+    _sub = watchContacts(const NoParams()).listen((list) => emit(ContactsState(contacts: list, loading: false)));
   }
 
   final AddContactFromQr _addFromQr;

@@ -39,8 +39,7 @@ class MediaStore {
   /// folder changes on every install or update, so an absolute path saved
   /// yesterday may point nowhere today. Older rows hold absolute paths;
   /// taking the base name re-roots those too.
-  static String resolveIn(String mediaDirPath, String storedPath) =>
-      p.join(mediaDirPath, p.basename(storedPath));
+  static String resolveIn(String mediaDirPath, String storedPath) => p.join(mediaDirPath, p.basename(storedPath));
 
   Future<File> copyInto(String sourcePath, String destPath) async {
     await Directory(p.dirname(destPath)).create(recursive: true);
@@ -49,9 +48,9 @@ class MediaStore {
 
   /// SHA-256 of a whole file, computed off the UI thread.
   Future<Uint8List> sha256OfFile(String path) => Isolate.run(() {
-        final bytes = File(path).readAsBytesSync();
-        return Uint8List.fromList(const DartSha256().hashSync(bytes).bytes);
-      });
+    final bytes = File(path).readAsBytesSync();
+    return Uint8List.fromList(const DartSha256().hashSync(bytes).bytes);
+  });
 
   /// Creates (or truncates) the file a download is written into.
   Future<void> allocate(String path) async {
@@ -71,12 +70,7 @@ class MediaStore {
 
   /// Random-access write: chunks may arrive in any order.
   /// (Dart's `FileMode.append` opens read/write and allows seeking.)
-  Future<void> writeChunk(
-    String path,
-    int index,
-    int chunkSize,
-    Uint8List data,
-  ) async {
+  Future<void> writeChunk(String path, int index, int chunkSize, Uint8List data) async {
     final raf = await File(path).open(mode: FileMode.append);
     try {
       await raf.setPosition(index * chunkSize);

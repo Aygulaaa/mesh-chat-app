@@ -20,26 +20,22 @@ class AssistantLocalDataSource {
     return rows.map(_fromRow).toList();
   }
 
-  Future<void> upsert(AssistantMessage m) => _db.db.insert(
-        _t,
-        {
-          'id': m.id,
-          'role': m.role.index,
-          'body': m.text,
-          'created_at': m.createdAt.millisecondsSinceEpoch,
-          'status': m.status.index,
-          'sources': jsonEncode([
-            for (final s in m.sources) {'id': s.chunkId, 't': s.title, 's': s.section},
-          ]),
-          'from_kb': m.fromKnowledgeBase ? 1 : 0,
-          'emergency': m.emergency ? 1 : 0,
-          'dose_warning': m.doseWarning ? 1 : 0,
-          'served_by': m.servedBy,
-          'notice': m.notice,
-          'error': m.error,
-        },
-        conflictAlgorithm: ConflictAlgorithm.replace,
-      );
+  Future<void> upsert(AssistantMessage m) => _db.db.insert(_t, {
+    'id': m.id,
+    'role': m.role.index,
+    'body': m.text,
+    'created_at': m.createdAt.millisecondsSinceEpoch,
+    'status': m.status.index,
+    'sources': jsonEncode([
+      for (final s in m.sources) {'id': s.chunkId, 't': s.title, 's': s.section},
+    ]),
+    'from_kb': m.fromKnowledgeBase ? 1 : 0,
+    'emergency': m.emergency ? 1 : 0,
+    'dose_warning': m.doseWarning ? 1 : 0,
+    'served_by': m.servedBy,
+    'notice': m.notice,
+    'error': m.error,
+  }, conflictAlgorithm: ConflictAlgorithm.replace);
 
   Future<void> clear() => _db.db.delete(_t);
 
@@ -48,11 +44,7 @@ class AssistantLocalDataSource {
     try {
       for (final s in jsonDecode(r['sources'] as String? ?? '[]') as List) {
         final m = s as Map<String, dynamic>;
-        sources.add(SourceRef(
-          chunkId: m['id'] as String,
-          title: m['t'] as String,
-          section: m['s'] as String,
-        ));
+        sources.add(SourceRef(chunkId: m['id'] as String, title: m['t'] as String, section: m['s'] as String));
       }
     } on FormatException {
       // ignore broken rows
@@ -85,22 +77,22 @@ class MetricsRepositoryImpl implements MetricsRepository {
 
   @override
   Future<void> record(MetricEvent e) => _db.db.insert(_t, {
-        'at': e.at.millisecondsSinceEpoch,
-        'kind': e.kind.index,
-        'model': e.modelId,
-        'hops': e.hops,
-        'load_ms': e.loadMs,
-        'queue_ms': e.queueMs,
-        'ttft_ms': e.ttftMs,
-        'total_ms': e.totalMs,
-        'output_tokens': e.outputTokens,
-        'failovers': e.failovers,
-        'battery': e.batteryPercent,
-        'charging': e.charging ? 1 : 0,
-        'ok': e.ok ? 1 : 0,
-        'run': e.benchmarkRun,
-        'note': e.note,
-      });
+    'at': e.at.millisecondsSinceEpoch,
+    'kind': e.kind.index,
+    'model': e.modelId,
+    'hops': e.hops,
+    'load_ms': e.loadMs,
+    'queue_ms': e.queueMs,
+    'ttft_ms': e.ttftMs,
+    'total_ms': e.totalMs,
+    'output_tokens': e.outputTokens,
+    'failovers': e.failovers,
+    'battery': e.batteryPercent,
+    'charging': e.charging ? 1 : 0,
+    'ok': e.ok ? 1 : 0,
+    'run': e.benchmarkRun,
+    'note': e.note,
+  });
 
   @override
   Future<List<MetricEvent>> all() async {

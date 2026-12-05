@@ -35,12 +35,12 @@ enum MessageStatus {
 
   /// Rank on the outgoing path, used to never move a status backwards.
   int get progress => switch (this) {
-        queued || failed => 0,
-        sent => 1,
-        delivered => 2,
-        read => 3,
-        received => -1,
-      };
+    queued || failed => 0,
+    sent => 1,
+    delivered => 2,
+    read => 3,
+    received => -1,
+  };
 }
 
 enum MessageKind { text, sticker, attachment }
@@ -62,11 +62,7 @@ enum AttachmentStatus {
 
 /// Reference to a bundled sticker.
 class StickerRef extends Equatable {
-  const StickerRef({
-    required this.packId,
-    required this.stickerId,
-    required this.emoji,
-  });
+  const StickerRef({required this.packId, required this.stickerId, required this.emoji});
 
   final String packId;
   final String stickerId;
@@ -112,15 +108,12 @@ class Attachment extends Equatable {
   final Uint8List? waveform;
 
   bool get isComplete => status == AttachmentStatus.complete;
-  bool get isImageLike =>
-      kind == AttachmentKind.image || kind == AttachmentKind.sticker;
+  bool get isImageLike => kind == AttachmentKind.image || kind == AttachmentKind.sticker;
 
-  double get aspectRatio =>
-      (width > 0 && height > 0) ? width / height : 4 / 3;
+  double get aspectRatio => (width > 0 && height > 0) ? width / height : 4 / 3;
 
   @override
-  List<Object?> get props =>
-      [transferId, status, progress, localPath, width, height];
+  List<Object?> get props => [transferId, status, progress, localPath, width, height];
 }
 
 class ChatMessage extends Equatable {
@@ -153,44 +146,39 @@ class ChatMessage extends Equatable {
 
   /// Shown in the chat list.
   String get preview => switch (kind) {
-        MessageKind.text => text,
-        MessageKind.sticker => '${sticker?.emoji ?? ''} Sticker'.trim(),
-        MessageKind.attachment => switch (attachment?.kind) {
-            AttachmentKind.image => '📷 Photo${_caption()}',
-            AttachmentKind.video => '🎬 Video${_caption()}',
-            AttachmentKind.audio => '🎤 Voice message',
-            AttachmentKind.sticker => '✨ Sticker',
-            _ => '📎 ${attachment?.fileName ?? 'File'}',
-          },
-      };
+    MessageKind.text => text,
+    MessageKind.sticker => '${sticker?.emoji ?? ''} Sticker'.trim(),
+    MessageKind.attachment => switch (attachment?.kind) {
+      AttachmentKind.image => '📷 Photo${_caption()}',
+      AttachmentKind.video => '🎬 Video${_caption()}',
+      AttachmentKind.audio => '🎤 Voice message',
+      AttachmentKind.sticker => '✨ Sticker',
+      _ => '📎 ${attachment?.fileName ?? 'File'}',
+    },
+  };
 
   String _caption() => text.isEmpty ? '' : ' · $text';
 
   ChatMessage withStatus(MessageStatus s) => ChatMessage(
-        id: id,
-        contactId: contactId,
-        text: text,
-        isOutgoing: isOutgoing,
-        timestamp: timestamp,
-        status: s,
-        kind: kind,
-        sticker: sticker,
-        attachment: attachment,
-        isRead: isRead,
-      );
+    id: id,
+    contactId: contactId,
+    text: text,
+    isOutgoing: isOutgoing,
+    timestamp: timestamp,
+    status: s,
+    kind: kind,
+    sticker: sticker,
+    attachment: attachment,
+    isRead: isRead,
+  );
 
   @override
-  List<Object?> get props =>
-      [id, text, status, kind, sticker, attachment, isRead];
+  List<Object?> get props => [id, text, status, kind, sticker, attachment, isRead];
 }
 
 /// One row of the chat list.
 class ConversationSummary extends Equatable {
-  const ConversationSummary({
-    required this.contactId,
-    required this.lastMessage,
-    required this.unreadCount,
-  });
+  const ConversationSummary({required this.contactId, required this.lastMessage, required this.unreadCount});
 
   final String contactId;
   final ChatMessage lastMessage;

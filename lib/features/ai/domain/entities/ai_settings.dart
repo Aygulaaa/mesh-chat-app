@@ -36,16 +36,14 @@ class AiSettings extends Equatable {
     bool? smartReplies,
     bool? useNearbyAi,
     bool? shareMyAi,
-  }) =>
-      AiSettings(
-        enabled: enabled ?? this.enabled,
-        languageModelId: languageModelId ?? this.languageModelId,
-        smartReplies: smartReplies ?? this.smartReplies,
-        useNearbyAi: useNearbyAi ?? this.useNearbyAi,
-        shareMyAi: shareMyAi ?? this.shareMyAi,
-      );
+  }) => AiSettings(
+    enabled: enabled ?? this.enabled,
+    languageModelId: languageModelId ?? this.languageModelId,
+    smartReplies: smartReplies ?? this.smartReplies,
+    useNearbyAi: useNearbyAi ?? this.useNearbyAi,
+    shareMyAi: shareMyAi ?? this.shareMyAi,
+  );
 
   @override
-  List<Object?> get props =>
-      [enabled, languageModelId, smartReplies, useNearbyAi, shareMyAi];
+  List<Object?> get props => [enabled, languageModelId, smartReplies, useNearbyAi, shareMyAi];
 }

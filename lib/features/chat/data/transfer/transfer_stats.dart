@@ -50,16 +50,16 @@ class TransferStat {
   double get kbPerSecond => elapsedMs <= 0 ? 0 : bytes / 1024 / (elapsedMs / 1000);
 
   Map<String, Object> toJson() => {
-        'out': outgoing,
-        'kind': kind,
-        'bytes': bytes,
-        'chunks': chunks,
-        'ms': elapsedMs,
-        'hops': hops,
-        'req': requests,
-        'extra': extraChunks,
-        'at': finishedAt.millisecondsSinceEpoch,
-      };
+    'out': outgoing,
+    'kind': kind,
+    'bytes': bytes,
+    'chunks': chunks,
+    'ms': elapsedMs,
+    'hops': hops,
+    'req': requests,
+    'extra': extraChunks,
+    'at': finishedAt.millisecondsSinceEpoch,
+  };
 
   static TransferStat? fromJson(Object? j) {
     if (j is! Map) return null;
@@ -80,21 +80,20 @@ class TransferStat {
     }
   }
 
-  static const csvHeader =
-      'finished_at,direction,kind,bytes,chunks,elapsed_ms,kb_per_s,hops,requests,extra_chunks';
+  static const csvHeader = 'finished_at,direction,kind,bytes,chunks,elapsed_ms,kb_per_s,hops,requests,extra_chunks';
 
   String toCsvRow() => [
-        finishedAt.toIso8601String(),
-        outgoing ? 'out' : 'in',
-        kind,
-        bytes,
-        chunks,
-        elapsedMs,
-        kbPerSecond.toStringAsFixed(2),
-        hops,
-        requests,
-        extraChunks,
-      ].join(',');
+    finishedAt.toIso8601String(),
+    outgoing ? 'out' : 'in',
+    kind,
+    bytes,
+    chunks,
+    elapsedMs,
+    kbPerSecond.toStringAsFixed(2),
+    hops,
+    requests,
+    extraChunks,
+  ].join(',');
 }
 
 /// The last [capacity] transfers, kept in a small JSON-lines file so the
@@ -120,10 +119,7 @@ class TransferStatsLog {
     if (list.length > capacity) list.removeRange(capacity, list.length);
     try {
       await file.parent.create(recursive: true);
-      await file.writeAsString(
-        list.reversed.map((s) => jsonEncode(s.toJson())).join('\n'),
-        flush: true,
-      );
+      await file.writeAsString(list.reversed.map((s) => jsonEncode(s.toJson())).join('\n'), flush: true);
     } catch (e) {
       debugPrint('[transfer] could not save stats: $e');
     }
@@ -138,8 +134,7 @@ class TransferStatsLog {
     _changes.add(const []);
   }
 
-  Future<String> csv() async =>
-      [TransferStat.csvHeader, ...(await _load()).map((s) => s.toCsvRow())].join('\n');
+  Future<String> csv() async => [TransferStat.csvHeader, ...(await _load()).map((s) => s.toCsvRow())].join('\n');
 
   Future<List<TransferStat>> _load() async {
     final cached = _cache;

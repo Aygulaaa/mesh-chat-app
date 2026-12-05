@@ -14,11 +14,7 @@ import 'media_content.dart';
 /// One message in the conversation. Consecutive messages from the same
 /// sender are grouped: only the last one in a group gets the "tail" corner.
 class MessageBubble extends StatelessWidget {
-  const MessageBubble({
-    super.key,
-    required this.message,
-    this.isLastInGroup = true,
-  });
+  const MessageBubble({super.key, required this.message, this.isLastInGroup = true});
 
   final ChatMessage message;
   final bool isLastInGroup;
@@ -34,23 +30,19 @@ class MessageBubble extends StatelessWidget {
 
     final content = switch (message.kind) {
       MessageKind.sticker => _StickerMessage(message: message),
-      MessageKind.attachment
-          when message.attachment?.kind == AttachmentKind.sticker =>
-        _CustomStickerMessage(message: message),
-      MessageKind.attachment when message.attachment != null =>
-        _bubble(context, _AttachmentBody(message: message, maxWidth: maxWidth - 6)),
-      MessageKind.attachment =>
-        _bubble(context, _TextBody(message: message, placeholder: true)),
+      MessageKind.attachment when message.attachment?.kind == AttachmentKind.sticker => _CustomStickerMessage(
+        message: message,
+      ),
+      MessageKind.attachment when message.attachment != null => _bubble(
+        context,
+        _AttachmentBody(message: message, maxWidth: maxWidth - 6),
+      ),
+      MessageKind.attachment => _bubble(context, _TextBody(message: message, placeholder: true)),
       MessageKind.text => _bubble(context, _TextBody(message: message)),
     };
 
     return Padding(
-      padding: EdgeInsets.only(
-        left: mine ? 56 : 10,
-        right: mine ? 10 : 56,
-        top: 1.5,
-        bottom: isLastInGroup ? 8 : 1.5,
-      ),
+      padding: EdgeInsets.only(left: mine ? 56 : 10, right: mine ? 10 : 56, top: 1.5, bottom: isLastInGroup ? 8 : 1.5),
       child: Align(
         alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
         child: ConstrainedBox(
@@ -66,12 +58,7 @@ class MessageBubble extends StatelessWidget {
     final mine = message.isOutgoing;
     final r = const Radius.circular(_radius);
     final t = Radius.circular(isLastInGroup ? _tail : _radius);
-    final shape = BorderRadius.only(
-      topLeft: r,
-      topRight: r,
-      bottomLeft: mine ? r : t,
-      bottomRight: mine ? t : r,
-    );
+    final shape = BorderRadius.only(topLeft: r, topRight: r, bottomLeft: mine ? r : t, bottomRight: mine ? t : r);
     return DecoratedBox(
       decoration: BoxDecoration(
         gradient: mine ? palette.outgoingBubble : null,
@@ -108,10 +95,7 @@ class _TextBody extends StatelessWidget {
         crossAxisAlignment: WrapCrossAlignment.end,
         spacing: 8,
         children: [
-          Text(
-            placeholder ? '📎 Attachment' : message.text,
-            style: TextStyle(color: fg, fontSize: 15.5, height: 1.3),
-          ),
+          Text(placeholder ? '📎 Attachment' : message.text, style: TextStyle(color: fg, fontSize: 15.5, height: 1.3)),
           Padding(
             padding: const EdgeInsets.only(top: 4),
             child: MessageMeta(message: message, color: fg.withValues(alpha: 0.75)),
@@ -157,10 +141,7 @@ class _AttachmentBody extends StatelessWidget {
                       right: 8,
                       bottom: 8,
                       child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 7,
-                          vertical: 3,
-                        ),
+                        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
                         decoration: BoxDecoration(
                           color: Colors.black.withValues(alpha: 0.45),
                           borderRadius: BorderRadius.circular(10),
@@ -210,16 +191,13 @@ class _StickerMessage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ref = message.sticker!;
-    final sticker = context.select<StickersCubit, Sticker?>(
-      (c) => c.state.find(ref.packId, ref.stickerId),
-    );
+    final sticker = context.select<StickersCubit, Sticker?>((c) => c.state.find(ref.packId, ref.stickerId));
     return _StickerFrame(
       message: message,
       child: StickerPop(
         id: message.id,
         child: sticker == null
-            ? Text(ref.emoji.isEmpty ? '❔' : ref.emoji,
-                style: const TextStyle(fontSize: 96))
+            ? Text(ref.emoji.isEmpty ? '❔' : ref.emoji, style: const TextStyle(fontSize: 96))
             : StickerView(sticker: sticker, size: 148),
       ),
     );
@@ -234,17 +212,13 @@ class _CustomStickerMessage extends StatelessWidget {
   Widget build(BuildContext context) {
     final a = message.attachment!;
     final path = a.localPath;
-    final ready = path != null &&
-        (a.isComplete || a.status == AttachmentStatus.uploading);
+    final ready = path != null && (a.isComplete || a.status == AttachmentStatus.uploading);
     return _StickerFrame(
       message: message,
       child: SizedBox.square(
         dimension: 148,
         child: ready
-            ? StickerPop(
-                id: message.id,
-                child: Image.file(File(path), gaplessPlayback: true),
-              )
+            ? StickerPop(id: message.id, child: Image.file(File(path), gaplessPlayback: true))
             : Center(child: TransferProgress(attachment: a)),
       ),
     );
@@ -260,8 +234,7 @@ class _StickerFrame extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Column(
-      crossAxisAlignment:
-          message.isOutgoing ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+      crossAxisAlignment: message.isOutgoing ? CrossAxisAlignment.end : CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
         child,
@@ -294,10 +267,7 @@ class MessageMeta extends StatelessWidget {
           formatClock(message.timestamp),
           style: TextStyle(color: color, fontSize: 11, fontWeight: FontWeight.w500),
         ),
-        if (message.isOutgoing) ...[
-          const SizedBox(width: 3),
-          StatusTicks(status: message.status, color: color),
-        ],
+        if (message.isOutgoing) ...[const SizedBox(width: 3), StatusTicks(status: message.status, color: color)],
       ],
     );
   }
@@ -312,12 +282,7 @@ class MessageMeta extends StatelessWidget {
 /// | ✓✓ | delivered: the recipient's phone confirmed (encrypted ACK) |
 /// | ✓✓ coloured | read: the recipient opened the chat (encrypted receipt) |
 class StatusTicks extends StatelessWidget {
-  const StatusTicks({
-    super.key,
-    required this.status,
-    required this.color,
-    this.readColor = const Color(0xFF7CF5C4),
-  });
+  const StatusTicks({super.key, required this.status, required this.color, this.readColor = const Color(0xFF7CF5C4)});
   final MessageStatus status;
   final Color color;
 
@@ -339,8 +304,7 @@ class StatusTicks extends StatelessWidget {
       message: tip,
       child: AnimatedSwitcher(
         duration: const Duration(milliseconds: 250),
-        transitionBuilder: (child, anim) =>
-            ScaleTransition(scale: anim, child: child),
+        transitionBuilder: (child, anim) => ScaleTransition(scale: anim, child: child),
         child: Icon(icon, key: ValueKey(status), size: 15, color: c),
       ),
     );

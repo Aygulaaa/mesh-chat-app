@@ -34,8 +34,7 @@ class AnnouncePayload {
     if (bytes.length < 33 + len) return null;
     return AnnouncePayload(
       publicKey: Uint8List.fromList(bytes.sublist(0, 32)),
-      displayName:
-          utf8.decode(bytes.sublist(33, 33 + len), allowMalformed: true),
+      displayName: utf8.decode(bytes.sublist(33, 33 + len), allowMalformed: true),
     );
   }
 }
@@ -47,18 +46,16 @@ class AnnouncePayload {
 /// message even if it has never heard an announce from the sender
 /// (the first contact may happen many hops away).
 class EncryptedMessagePayload {
-  const EncryptedMessagePayload({
-    required this.senderPublicKey,
-    required this.box,
-  });
+  const EncryptedMessagePayload({required this.senderPublicKey, required this.box});
 
   final Uint8List senderPublicKey;
   final SealedBox box;
 
-  Uint8List encode() => (BytesBuilder(copy: false)
-        ..add(senderPublicKey)
-        ..add(box.toBytes()))
-      .toBytes();
+  Uint8List encode() =>
+      (BytesBuilder(copy: false)
+            ..add(senderPublicKey)
+            ..add(box.toBytes()))
+          .toBytes();
 
   static EncryptedMessagePayload? decode(Uint8List bytes) {
     if (bytes.length < 32 + SealedBox.nonceLength + SealedBox.macLength) {
@@ -115,12 +112,7 @@ abstract final class ReadReceiptPlaintext {
     if (bytes.isEmpty) return null;
     final n = bytes[0];
     if (n == 0 || bytes.length != 1 + n * idLength) return null;
-    return [
-      for (var i = 0; i < n; i++)
-        Uint8List.fromList(
-          bytes.sublist(1 + i * idLength, 1 + (i + 1) * idLength),
-        ),
-    ];
+    return [for (var i = 0; i < n; i++) Uint8List.fromList(bytes.sublist(1 + i * idLength, 1 + (i + 1) * idLength))];
   }
 }
 
@@ -131,21 +123,18 @@ abstract final class ReadReceiptPlaintext {
 /// transfer before decrypting; both are also bound into the AES-GCM
 /// associated data so they cannot be altered.
 class ChunkPayload {
-  const ChunkPayload({
-    required this.transferId,
-    required this.index,
-    required this.box,
-  });
+  const ChunkPayload({required this.transferId, required this.index, required this.box});
 
   final Uint8List transferId;
   final int index;
   final SealedBox box;
 
-  Uint8List encode() => (BytesBuilder(copy: false)
-        ..add(transferId)
-        ..add([(index >> 8) & 0xFF, index & 0xFF])
-        ..add(box.toBytes()))
-      .toBytes();
+  Uint8List encode() =>
+      (BytesBuilder(copy: false)
+            ..add(transferId)
+            ..add([(index >> 8) & 0xFF, index & 0xFF])
+            ..add(box.toBytes()))
+          .toBytes();
 
   /// Extra associated data for this chunk (appended to the header AAD).
   static Uint8List aadSuffix(Uint8List transferId, int index) =>

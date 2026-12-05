@@ -50,10 +50,7 @@ class BlePeripheralServer {
               // sends indications, so centrals must subscribe for them.
               CharacteristicProperties.indicate.index,
             ],
-            permissions: [
-              AttributePermissions.readable.index,
-              AttributePermissions.writeable.index,
-            ],
+            permissions: [AttributePermissions.readable.index, AttributePermissions.writeable.index],
             value: null,
           ),
         ],
@@ -63,9 +60,7 @@ class BlePeripheralServer {
     // No localName: on Android the plugin would rename the phone's Bluetooth
     // adapter and the 128-bit UUID + name would exceed the 31-byte
     // advertisement limit. Nodes identify each other via a HELLO handshake.
-    await BlePeripheral.startAdvertising(
-      services: [MeshConstants.serviceUuid],
-    );
+    await BlePeripheral.startAdvertising(services: [MeshConstants.serviceUuid]);
     _running = true;
   }
 
@@ -88,21 +83,17 @@ class BlePeripheralServer {
     });
 
     // Both platforms: a central enabling indications = link ready.
-    BlePeripheral.setCharacteristicSubscriptionChangeCallback(
-      (deviceId, characteristicId, isSubscribed, name) {
-        if (!_isOurChar(characteristicId)) return;
-        if (isSubscribed) {
-          if (_subscribed.add(deviceId)) {
-            _queues[deviceId] = SerialQueue();
-            _events.add(
-              RawLinkConnected(linkIdFor(deviceId), LinkRole.peripheral),
-            );
-          }
-        } else {
-          _drop(deviceId);
+    BlePeripheral.setCharacteristicSubscriptionChangeCallback((deviceId, characteristicId, isSubscribed, name) {
+      if (!_isOurChar(characteristicId)) return;
+      if (isSubscribed) {
+        if (_subscribed.add(deviceId)) {
+          _queues[deviceId] = SerialQueue();
+          _events.add(RawLinkConnected(linkIdFor(deviceId), LinkRole.peripheral));
         }
-      },
-    );
+      } else {
+        _drop(deviceId);
+      }
+    });
 
     // Android only: physical disconnects.
     BlePeripheral.setConnectionStateChangeCallback((deviceId, connected) {
@@ -116,29 +107,22 @@ class BlePeripheralServer {
       _payloadSize[deviceId] = payload.clamp(20, 512);
     });
 
-    BlePeripheral.setWriteRequestCallback(
-      (deviceId, characteristicId, offset, value) {
-        if (_isOurChar(characteristicId) && value != null && value.isNotEmpty) {
-          if (!_subscribed.contains(deviceId)) {
-            // Data before subscription (some stacks do this): treat the
-            // write as the connection signal.
-            _subscribed.add(deviceId);
-            _queues[deviceId] = SerialQueue();
-            _events.add(
-              RawLinkConnected(linkIdFor(deviceId), LinkRole.peripheral),
-            );
-          }
-          _events.add(
-            RawLinkData(linkIdFor(deviceId), Uint8List.fromList(value)),
-          );
+    BlePeripheral.setWriteRequestCallback((deviceId, characteristicId, offset, value) {
+      if (_isOurChar(characteristicId) && value != null && value.isNotEmpty) {
+        if (!_subscribed.contains(deviceId)) {
+          // Data before subscription (some stacks do this): treat the
+          // write as the connection signal.
+          _subscribed.add(deviceId);
+          _queues[deviceId] = SerialQueue();
+          _events.add(RawLinkConnected(linkIdFor(deviceId), LinkRole.peripheral));
         }
-        return null; // plugin answers GATT_SUCCESS
-      },
-    );
+        _events.add(RawLinkData(linkIdFor(deviceId), Uint8List.fromList(value)));
+      }
+      return null; // plugin answers GATT_SUCCESS
+    });
   }
 
-  bool _isOurChar(String id) =>
-      id.toLowerCase() == MeshConstants.dataCharacteristicUuid.toLowerCase();
+  bool _isOurChar(String id) => id.toLowerCase() == MeshConstants.dataCharacteristicUuid.toLowerCase();
 
   void _drop(String deviceId) {
     if (!_subscribed.remove(deviceId)) return;

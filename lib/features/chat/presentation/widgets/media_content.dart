@@ -15,12 +15,7 @@ import '../pages/media_viewer_pages.dart';
 
 /// Ring showing how much of an attachment has travelled.
 class TransferProgress extends StatelessWidget {
-  const TransferProgress({
-    super.key,
-    required this.attachment,
-    this.color = Colors.white,
-    this.size = 48,
-  });
+  const TransferProgress({super.key, required this.attachment, this.color = Colors.white, this.size = 48});
 
   final Attachment attachment;
   final Color color;
@@ -32,10 +27,7 @@ class TransferProgress extends StatelessWidget {
     return Container(
       width: size,
       height: size,
-      decoration: BoxDecoration(
-        color: Colors.black.withValues(alpha: 0.35),
-        shape: BoxShape.circle,
-      ),
+      decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.35), shape: BoxShape.circle),
       padding: const EdgeInsets.all(6),
       child: Stack(
         alignment: Alignment.center,
@@ -56,11 +48,7 @@ class TransferProgress extends StatelessWidget {
               // Floor, not round: 99.6 % must not read "100%" while the last
               // chunk is still missing.
               '${(p * 100).floor()}%',
-              style: TextStyle(
-                color: color,
-                fontSize: size * 0.22,
-                fontWeight: FontWeight.w800,
-              ),
+              style: TextStyle(color: color, fontSize: size * 0.22, fontWeight: FontWeight.w800),
             ),
         ],
       ),
@@ -70,8 +58,7 @@ class TransferProgress extends StatelessWidget {
 
 /// Whether a still-moving outgoing transfer should show its progress ring.
 bool _showProgress(Attachment a) =>
-    a.status == AttachmentStatus.receiving ||
-    (a.status == AttachmentStatus.uploading && a.progress < 1);
+    a.status == AttachmentStatus.receiving || (a.status == AttachmentStatus.uploading && a.progress < 1);
 
 // ============================================================================
 // Photo
@@ -110,9 +97,7 @@ class ImageContent extends StatelessWidget {
     }
 
     return GestureDetector(
-      onTap: ready && path != null
-          ? () => Navigator.of(context).push(ImageViewerPage.route(a))
-          : null,
+      onTap: ready && path != null ? () => Navigator.of(context).push(ImageViewerPage.route(a)) : null,
       child: Stack(
         alignment: Alignment.center,
         children: [
@@ -165,18 +150,14 @@ class VideoContent extends StatelessWidget {
     final a = attachment;
     final width = maxWidth;
     final height = (width / a.aspectRatio).clamp(140.0, 340.0);
-    final playable = a.localPath != null &&
-        (a.isComplete || a.status == AttachmentStatus.uploading);
+    final playable = a.localPath != null && (a.isComplete || a.status == AttachmentStatus.uploading);
     final thumb = a.thumbnail;
     // The manifest preview is tiny (≤ maxThumbnailBytes) and is blurred to
     // hide that. Once the video is here it is replaced by a sharp poster.
-    final isTinyPreview =
-        thumb != null && thumb.length <= MeshConstants.maxThumbnailBytes;
+    final isTinyPreview = thumb != null && thumb.length <= MeshConstants.maxThumbnailBytes;
 
     return GestureDetector(
-      onTap: playable
-          ? () => Navigator.of(context).push(VideoPlayerPage.route(a))
-          : null,
+      onTap: playable ? () => Navigator.of(context).push(VideoPlayerPage.route(a)) : null,
       child: Stack(
         alignment: Alignment.center,
         children: [
@@ -186,13 +167,11 @@ class VideoContent extends StatelessWidget {
             child: thumb == null
                 ? const ColoredBox(color: Colors.black87)
                 : isTinyPreview
-                    ? ImageFiltered(
-                        imageFilter: ImageFilter.blur(sigmaX: 3, sigmaY: 3),
-                        child: Image.memory(thumb,
-                            fit: BoxFit.cover, gaplessPlayback: true),
-                      )
-                    : Image.memory(thumb,
-                        fit: BoxFit.cover, gaplessPlayback: true),
+                ? ImageFiltered(
+                    imageFilter: ImageFilter.blur(sigmaX: 3, sigmaY: 3),
+                    child: Image.memory(thumb, fit: BoxFit.cover, gaplessPlayback: true),
+                  )
+                : Image.memory(thumb, fit: BoxFit.cover, gaplessPlayback: true),
           ),
           if (_showProgress(a))
             TransferProgress(attachment: a)
@@ -205,8 +184,7 @@ class VideoContent extends StatelessWidget {
                 shape: BoxShape.circle,
                 border: Border.all(color: Colors.white70, width: 1.5),
               ),
-              child: const Icon(Icons.play_arrow_rounded,
-                  color: Colors.white, size: 34),
+              child: const Icon(Icons.play_arrow_rounded, color: Colors.white, size: 34),
             ),
           Positioned(
             left: 8,
@@ -231,17 +209,13 @@ class _Chip extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      decoration: BoxDecoration(
-        color: Colors.black.withValues(alpha: 0.5),
-        borderRadius: BorderRadius.circular(10),
-      ),
+      decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.5), borderRadius: BorderRadius.circular(10)),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           Icon(icon, size: 13, color: Colors.white),
           const SizedBox(width: 4),
-          Text(text,
-              style: const TextStyle(color: Colors.white, fontSize: 11.5)),
+          Text(text, style: const TextStyle(color: Colors.white, fontSize: 11.5)),
         ],
       ),
     );
@@ -253,12 +227,7 @@ class _Chip extends StatelessWidget {
 // ============================================================================
 
 class AudioContent extends StatefulWidget {
-  const AudioContent({
-    super.key,
-    required this.attachment,
-    required this.foreground,
-    required this.accent,
-  });
+  const AudioContent({super.key, required this.attachment, required this.foreground, required this.accent});
 
   final Attachment attachment;
   final Color foreground;
@@ -285,22 +254,25 @@ class _AudioContentState extends State<AudioContent> {
       player = _player = AudioPlayer();
       await player.setFilePath(path);
       _subs
-        ..add(player.playerStateStream.listen((s) {
-          if (s.processingState == ProcessingState.completed) {
-            player!
-              ..pause()
-              ..seek(Duration.zero);
-            if (mounted) setState(() => _position = 0);
-          }
-          if (mounted) setState(() => _playing = s.playing);
-        }))
-        ..add(player.positionStream.listen((pos) {
-          final total = player!.duration?.inMilliseconds ??
-              widget.attachment.durationMs;
-          if (total > 0 && mounted) {
-            setState(() => _position = pos.inMilliseconds / total);
-          }
-        }));
+        ..add(
+          player.playerStateStream.listen((s) {
+            if (s.processingState == ProcessingState.completed) {
+              player!
+                ..pause()
+                ..seek(Duration.zero);
+              if (mounted) setState(() => _position = 0);
+            }
+            if (mounted) setState(() => _playing = s.playing);
+          }),
+        )
+        ..add(
+          player.positionStream.listen((pos) {
+            final total = player!.duration?.inMilliseconds ?? widget.attachment.durationMs;
+            if (total > 0 && mounted) {
+              setState(() => _position = pos.inMilliseconds / total);
+            }
+          }),
+        );
     }
     if (player.playing) {
       await player.pause();
@@ -337,16 +309,11 @@ class _AudioContentState extends State<AudioContent> {
             child: Container(
               width: 44,
               height: 44,
-              decoration: BoxDecoration(
-                color: widget.accent,
-                shape: BoxShape.circle,
-              ),
+              decoration: BoxDecoration(color: widget.accent, shape: BoxShape.circle),
               child: ready
                   ? Icon(
                       _playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
-                      color: widget.accent.computeLuminance() > 0.5
-                          ? Colors.black87
-                          : Colors.white,
+                      color: widget.accent.computeLuminance() > 0.5 ? Colors.black87 : Colors.white,
                       size: 28,
                     )
                   : Padding(
@@ -379,9 +346,7 @@ class _AudioContentState extends State<AudioContent> {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  ready
-                      ? formatDuration(a.durationMs)
-                      : 'Receiving… ${(a.progress * 100).floor()}%',
+                  ready ? formatDuration(a.durationMs) : 'Receiving… ${(a.progress * 100).floor()}%',
                   style: TextStyle(color: fg.withValues(alpha: 0.75), fontSize: 12),
                 ),
               ],
@@ -394,12 +359,7 @@ class _AudioContentState extends State<AudioContent> {
 }
 
 class _WaveformPainter extends CustomPainter {
-  _WaveformPainter({
-    required this.samples,
-    required this.progress,
-    required this.played,
-    required this.rest,
-  });
+  _WaveformPainter({required this.samples, required this.progress, required this.played, required this.rest});
 
   final List<int> samples;
   final double progress;
@@ -420,17 +380,12 @@ class _WaveformPainter extends CustomPainter {
       paint
         ..color = (i / n) <= progress ? played : rest
         ..strokeWidth = barW;
-      canvas.drawLine(
-        Offset(x, (size.height - h) / 2),
-        Offset(x, (size.height + h) / 2),
-        paint,
-      );
+      canvas.drawLine(Offset(x, (size.height - h) / 2), Offset(x, (size.height + h) / 2), paint);
     }
   }
 
   @override
-  bool shouldRepaint(_WaveformPainter old) =>
-      old.progress != progress || old.samples != samples;
+  bool shouldRepaint(_WaveformPainter old) => old.progress != progress || old.samples != samples;
 }
 
 // ============================================================================
@@ -438,11 +393,7 @@ class _WaveformPainter extends CustomPainter {
 // ============================================================================
 
 class FileContent extends StatelessWidget {
-  const FileContent({
-    super.key,
-    required this.attachment,
-    required this.foreground,
-  });
+  const FileContent({super.key, required this.attachment, required this.foreground});
 
   final Attachment attachment;
   final Color foreground;
@@ -476,9 +427,9 @@ class FileContent extends StatelessWidget {
           ? () async {
               final r = await OpenFilex.open(a.localPath!);
               if (r.type != ResultType.done && context.mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text('No app can open this file: ${r.message}')),
-                );
+                ScaffoldMessenger.of(
+                  context,
+                ).showSnackBar(SnackBar(content: Text('No app can open this file: ${r.message}')));
               }
             }
           : null,
@@ -489,10 +440,7 @@ class FileContent extends StatelessWidget {
             Container(
               width: 46,
               height: 46,
-              decoration: BoxDecoration(
-                color: color,
-                borderRadius: BorderRadius.circular(14),
-              ),
+              decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(14)),
               child: moving
                   ? Padding(
                       padding: const EdgeInsets.all(11),
@@ -513,21 +461,14 @@ class FileContent extends StatelessWidget {
                     a.fileName,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: foreground,
-                      fontWeight: FontWeight.w700,
-                      fontSize: 14,
-                    ),
+                    style: TextStyle(color: foreground, fontWeight: FontWeight.w700, fontSize: 14),
                   ),
                   const SizedBox(height: 2),
                   Text(
                     moving
                         ? '${formatBytes((a.sizeBytes * a.progress).round())} / ${formatBytes(a.sizeBytes)}'
                         : formatBytes(a.sizeBytes),
-                    style: TextStyle(
-                      color: foreground.withValues(alpha: 0.7),
-                      fontSize: 12,
-                    ),
+                    style: TextStyle(color: foreground.withValues(alpha: 0.7), fontSize: 12),
                   ),
                 ],
               ),

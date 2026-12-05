@@ -94,15 +94,17 @@ class _AiDebugPageState extends State<AiDebugPage> {
                         ],
                         rows: [
                           for (final r in s.rows)
-                            DataRow(cells: [
-                              DataCell(Text(r.mode == 'local' ? 'This phone' : 'Mesh')),
-                              DataCell(Text(r.mode == 'local' ? '–' : '${r.hops}')),
-                              DataCell(Text('${r.runs} (${r.ok} ok)')),
-                              DataCell(Text('${(r.medianTtftMs / 1000).toStringAsFixed(2)} s')),
-                              DataCell(Text('${(r.medianTotalMs / 1000).toStringAsFixed(2)} s')),
-                              DataCell(Text(r.meanTokensPerSecond.toStringAsFixed(1))),
-                              DataCell(Text('${r.failovers}')),
-                            ]),
+                            DataRow(
+                              cells: [
+                                DataCell(Text(r.mode == 'local' ? 'This phone' : 'Mesh')),
+                                DataCell(Text(r.mode == 'local' ? '–' : '${r.hops}')),
+                                DataCell(Text('${r.runs} (${r.ok} ok)')),
+                                DataCell(Text('${(r.medianTtftMs / 1000).toStringAsFixed(2)} s')),
+                                DataCell(Text('${(r.medianTotalMs / 1000).toStringAsFixed(2)} s')),
+                                DataCell(Text(r.meanTokensPerSecond.toStringAsFixed(1))),
+                                DataCell(Text('${r.failovers}')),
+                              ],
+                            ),
                         ],
                       ),
                     ),
@@ -126,7 +128,8 @@ class _AiDebugPageState extends State<AiDebugPage> {
               ),
               SettingsGroup(
                 header: 'Benchmark',
-                footer: 'Runs the same fixed questions twice each, so this phone and 1–3 hops compare '
+                footer:
+                    'Runs the same fixed questions twice each, so this phone and 1–3 hops compare '
                     'directly. Unplug the phone to measure battery.',
                 children: [
                   if (running != null)
@@ -156,7 +159,7 @@ class _AiDebugPageState extends State<AiDebugPage> {
                       title: 'Accuracy test',
                       subtitle: widget.hasLocalModel
                           ? '${evalSet.length} questions: the guide, plus exam-style math, science, '
-                              'geography, language and logic'
+                                'geography, language and logic'
                           : 'Needs a model on this phone',
                       enabled: widget.hasLocalModel,
                       trailing: Icon(Icons.play_arrow_rounded, color: scheme.primary),
@@ -225,7 +228,8 @@ class _AiDebugPageState extends State<AiDebugPage> {
               if (!kReleaseMode)
                 SettingsGroup(
                   header: 'Debug · mesh topology',
-                  footer: 'To measure 1/2/3 hops on one desk, untick neighbours so the phones form a line '
+                  footer:
+                      'To measure 1/2/3 hops on one desk, untick neighbours so the phones form a line '
                       '(A–B–C–D). Applies to this phone only and resets on restart.',
                   children: [
                     if (s.linkedPeers.isEmpty)
@@ -240,8 +244,7 @@ class _AiDebugPageState extends State<AiDebugPage> {
                         value: s.allowlist == null || s.allowlist!.contains(id),
                         onChanged: (_) => cubit.toggleAllowed(id),
                       ),
-                    if (s.allowlist != null)
-                      SettingsRow(title: 'Use all neighbours again', onTap: cubit.resetTopology),
+                    if (s.allowlist != null) SettingsRow(title: 'Use all neighbours again', onTap: cubit.resetTopology),
                   ],
                 ),
             ],

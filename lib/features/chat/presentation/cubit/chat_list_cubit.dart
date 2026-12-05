@@ -8,11 +8,8 @@ import '../../domain/usecases/chat_usecases.dart';
 
 /// Last message + unread count per contact, keyed by contact id.
 class ChatListCubit extends Cubit<Map<String, ConversationSummary>> {
-  ChatListCubit({required WatchConversationSummaries watchSummaries})
-      : super(const {}) {
-    _sub = watchSummaries(const NoParams()).listen(
-      (list) => emit({for (final s in list) s.contactId: s}),
-    );
+  ChatListCubit({required WatchConversationSummaries watchSummaries}) : super(const {}) {
+    _sub = watchSummaries(const NoParams()).listen((list) => emit({for (final s in list) s.contactId: s}));
   }
 
   late final StreamSubscription<List<ConversationSummary>> _sub;

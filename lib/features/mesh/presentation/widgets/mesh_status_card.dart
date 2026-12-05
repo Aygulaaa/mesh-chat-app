@@ -23,44 +23,38 @@ class MeshStatusCard extends StatelessWidget {
         final palette = context.palette;
         final (title, subtitle, searching, problem, canStart) = switch (s.state) {
           MeshState.running when s.neighborCount == 0 => (
-              'Looking for nearby phones',
-              'Keep Bluetooth on — messages wait safely until a path appears',
-              true,
-              false,
-              false,
-            ),
+            'Looking for nearby phones',
+            'Keep Bluetooth on — messages wait safely until a path appears',
+            true,
+            false,
+            false,
+          ),
           MeshState.running => (
-              '${s.neighborCount} phone${s.neighborCount == 1 ? '' : 's'} in range',
-              s.bufferedPackets > 0
-                  ? 'Mesh active · carrying ${s.bufferedPackets} packet'
+            '${s.neighborCount} phone${s.neighborCount == 1 ? '' : 's'} in range',
+            s.bufferedPackets > 0
+                ? 'Mesh active · carrying ${s.bufferedPackets} packet'
                       '${s.bufferedPackets == 1 ? '' : 's'} for others'
-                  : 'Mesh active · messages can hop through them',
-              false,
-              false,
-              false,
-            ),
+                : 'Mesh active · messages can hop through them',
+            false,
+            false,
+            false,
+          ),
           MeshState.starting => ('Starting mesh…', 'Turning on Bluetooth LE', true, false, false),
-          MeshState.bluetoothOff => (
-              'Bluetooth is off',
-              'Turn it on to join the mesh',
-              false,
-              true,
-              false,
-            ),
+          MeshState.bluetoothOff => ('Bluetooth is off', 'Turn it on to join the mesh', false, true, false),
           MeshState.permissionDenied => (
-              'Permission needed',
-              'Allow "Nearby devices" to find other phones',
-              false,
-              true,
-              true,
-            ),
+            'Permission needed',
+            'Allow "Nearby devices" to find other phones',
+            false,
+            true,
+            true,
+          ),
           MeshState.unsupported => (
-              'Bluetooth LE not supported',
-              'This device cannot join the mesh',
-              false,
-              true,
-              false,
-            ),
+            'Bluetooth LE not supported',
+            'This device cannot join the mesh',
+            false,
+            true,
+            false,
+          ),
           MeshState.stopped => ('Mesh paused', 'Tap start to go online', false, true, true),
         };
 
@@ -77,8 +71,7 @@ class MeshStatusCard extends StatelessWidget {
             borderRadius: BorderRadius.circular(24),
             boxShadow: [
               BoxShadow(
-                color: (problem ? const Color(0xFFFF7A7A) : const Color(0xFF7B61FF))
-                    .withValues(alpha: 0.3),
+                color: (problem ? const Color(0xFFFF7A7A) : const Color(0xFF7B61FF)).withValues(alpha: 0.3),
                 blurRadius: 20,
                 offset: const Offset(0, 8),
               ),
@@ -94,11 +87,7 @@ class MeshStatusCard extends StatelessWidget {
                   children: [
                     Text(
                       title,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 16,
-                        fontWeight: FontWeight.w800,
-                      ),
+                      style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w800),
                     ),
                     const SizedBox(height: 2),
                     Text(
@@ -150,10 +139,7 @@ class _Radar extends StatefulWidget {
 }
 
 class _RadarState extends State<_Radar> with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 1800),
-  );
+  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 1800));
 
   @override
   void initState() {
@@ -186,24 +172,18 @@ class _RadarState extends State<_Radar> with SingleTickerProviderStateMixin {
     final icon = widget.problem
         ? Icons.bluetooth_disabled_rounded
         : widget.count > 0
-            ? Icons.hub_rounded
-            : Icons.bluetooth_searching_rounded;
+        ? Icons.hub_rounded
+        : Icons.bluetooth_searching_rounded;
     return SizedBox.square(
       dimension: 48,
       child: AnimatedBuilder(
         animation: _c,
-        builder: (_, child) => CustomPaint(
-          painter: _RingsPainter(widget.active ? _c.value : -1),
-          child: child,
-        ),
+        builder: (_, child) => CustomPaint(painter: _RingsPainter(widget.active ? _c.value : -1), child: child),
         child: Center(
           child: Container(
             width: 36,
             height: 36,
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.22),
-              shape: BoxShape.circle,
-            ),
+            decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.22), shape: BoxShape.circle),
             child: Icon(icon, color: Colors.white, size: 20),
           ),
         ),

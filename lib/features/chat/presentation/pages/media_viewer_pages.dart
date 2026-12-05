@@ -12,12 +12,11 @@ class ImageViewerPage extends StatelessWidget {
   final Attachment attachment;
 
   static Route<void> route(Attachment a) => PageRouteBuilder(
-        opaque: false,
-        barrierColor: Colors.black,
-        pageBuilder: (_, _, _) => ImageViewerPage(attachment: a),
-        transitionsBuilder: (_, anim, _, child) =>
-            FadeTransition(opacity: anim, child: child),
-      );
+    opaque: false,
+    barrierColor: Colors.black,
+    pageBuilder: (_, _, _) => ImageViewerPage(attachment: a),
+    transitionsBuilder: (_, anim, _, child) => FadeTransition(opacity: anim, child: child),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -40,10 +39,7 @@ class ImageViewerPage extends StatelessWidget {
         child: Center(
           child: InteractiveViewer(
             maxScale: 5,
-            child: Hero(
-              tag: 'media-${attachment.transferId}',
-              child: Image.file(File(attachment.localPath!)),
-            ),
+            child: Hero(tag: 'media-${attachment.transferId}', child: Image.file(File(attachment.localPath!))),
           ),
         ),
       ),
@@ -55,16 +51,14 @@ class VideoPlayerPage extends StatefulWidget {
   const VideoPlayerPage({super.key, required this.attachment});
   final Attachment attachment;
 
-  static Route<void> route(Attachment a) =>
-      MaterialPageRoute(builder: (_) => VideoPlayerPage(attachment: a));
+  static Route<void> route(Attachment a) => MaterialPageRoute(builder: (_) => VideoPlayerPage(attachment: a));
 
   @override
   State<VideoPlayerPage> createState() => _VideoPlayerPageState();
 }
 
 class _VideoPlayerPageState extends State<VideoPlayerPage> {
-  late final VideoPlayerController _c =
-      VideoPlayerController.file(File(widget.attachment.localPath!));
+  late final VideoPlayerController _c = VideoPlayerController.file(File(widget.attachment.localPath!));
   bool _showControls = true;
 
   @override
@@ -91,10 +85,7 @@ class _VideoPlayerPageState extends State<VideoPlayerPage> {
     final v = _c.value;
     return Scaffold(
       backgroundColor: Colors.black,
-      appBar: AppBar(
-        backgroundColor: Colors.black,
-        foregroundColor: Colors.white,
-      ),
+      appBar: AppBar(backgroundColor: Colors.black, foregroundColor: Colors.white),
       // SafeArea keeps the time and scrubber clear of the notch and the
       // gesture bar when the phone is turned sideways.
       body: SafeArea(
@@ -116,15 +107,10 @@ class _VideoPlayerPageState extends State<VideoPlayerPage> {
                             child: Center(
                               child: IconButton.filled(
                                 iconSize: 42,
-                                style: IconButton.styleFrom(
-                                  backgroundColor: Colors.white24,
-                                ),
-                                onPressed: () =>
-                                    v.isPlaying ? _c.pause() : _c.play(),
+                                style: IconButton.styleFrom(backgroundColor: Colors.white24),
+                                onPressed: () => v.isPlaying ? _c.pause() : _c.play(),
                                 icon: Icon(
-                                  v.isPlaying
-                                      ? Icons.pause_rounded
-                                      : Icons.play_arrow_rounded,
+                                  v.isPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded,
                                   color: Colors.white,
                                 ),
                               ),

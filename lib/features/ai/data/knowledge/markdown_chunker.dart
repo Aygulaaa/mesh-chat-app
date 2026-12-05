@@ -102,14 +102,16 @@ class MarkdownChunker {
     final chunks = <KnowledgeChunk>[];
     for (final section in _sections(body, meta.title)) {
       for (final text in _pack(section.body)) {
-        chunks.add(KnowledgeChunk(
-          id: chunkId(path, section.path, text),
-          docPath: path,
-          title: meta.title,
-          headingPath: section.path,
-          text: text,
-          language: meta.language,
-        ));
+        chunks.add(
+          KnowledgeChunk(
+            id: chunkId(path, section.path, text),
+            docPath: path,
+            title: meta.title,
+            headingPath: section.path,
+            text: text,
+            language: meta.language,
+          ),
+        );
       }
     }
     return ParsedKnowledgeFile(
@@ -197,9 +199,7 @@ class MarkdownChunker {
         continue;
       }
       // Lines first (lists), then sentences, then words.
-      final pieces = para.contains('\n')
-          ? para.split('\n')
-          : para.split(RegExp(r'(?<=[.!?])\s+'));
+      final pieces = para.contains('\n') ? para.split('\n') : para.split(RegExp(r'(?<=[.!?])\s+'));
       var buf = StringBuffer();
       for (final piece in pieces) {
         if (estimateTokens(piece) > targetTokens) {
