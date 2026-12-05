@@ -1,0 +1,5 @@
+# Formatting-only commits. Use with:
+#   git config blame.ignoreRevsFile .git-blame-ignore-revs
+
+# style: dart format the whole code base at page width 120
+20559259f5781b2b92d8f7cd7783b930365cd02a
