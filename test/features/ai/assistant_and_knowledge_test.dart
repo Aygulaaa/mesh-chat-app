@@ -78,7 +78,7 @@ void main() {
       await kb.initialize();
       final s = kb.current;
       expect(s.docs.map((d) => d.title), containsAll(['First aid basics', 'Heat illness and dehydration']));
-      expect(s.docs, hasLength(4));
+      expect(s.docs, hasLength(9));
       expect(s.status, KnowledgeIndexStatus.ready);
       expect(s.contentHash, hasLength(16));
       final total = s.docs.fold<int>(0, (n, d) => n + d.chunkCount);
@@ -113,7 +113,7 @@ void main() {
       );
       await noEmb.initialize();
       expect(noEmb.current.status, KnowledgeIndexStatus.noEmbedder);
-      expect(noEmb.current.docs, hasLength(4));
+      expect(noEmb.current.docs, hasLength(9));
       expect(await noEmb.retrieve('burn'), isEmpty);
       // Chunks can still be resolved by id (needed by a provider).
       final any = noEmb.chunksOf('first_aid_basics.md').first;

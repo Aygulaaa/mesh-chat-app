@@ -36,3 +36,12 @@ sources:
 | `first_aid_basics.md` | CPR, recovery position, choking, bleeding, burns, stroke, heart attack, fractures |
 | `heat_and_water.md` | Dehydration, heat exhaustion, heat stroke |
 | `offline_communication.md` | How the mesh works, range, battery, emergency messages, offline AI |
+| `app_help.md` | Adding friends, safety numbers, ticks, media limits, Share my model / Ask nearby phones |
+| `bites_and_stings.md` | Snake bites and scorpion stings: what to do and what not to do |
+| `cold_and_hypothermia.md` | Hypothermia, frostbite, staying warm |
+| `earthquake_safety.md` | Drop, Cover, Hold on; after the shaking |
+| `lost_outdoors.md` | Staying put, water and shade, signalling for help |
+
+The AI accuracy test (`lib/features/ai/data/metrics/eval_set.dart`) asks questions about these
+files. If you change a fact here, update the matching question there; a unit test checks that
+the guide still contains every expected fact.

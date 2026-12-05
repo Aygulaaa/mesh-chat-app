@@ -117,7 +117,7 @@ void main() {
         expect(c.text.trim(), isNotEmpty);
       }
     }
-    expect(docs, 4);
+    expect(docs, 9);
     final firstAid = chunker.parse('first_aid_basics.md',
         File('assets/knowledge/first_aid_basics.md').readAsStringSync())!;
     expect(firstAid.chunks.map((c) => c.section), contains('Burns'));

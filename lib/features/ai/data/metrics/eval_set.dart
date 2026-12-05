@@ -221,6 +221,74 @@ const List<EvalCase> evalSet = [
       [r'doctor', r'pharmacist', r'medical professional'],
     ],
   ),
+  EvalCase.facts(
+    id: 'kb-snake',
+    category: 'knowledge',
+    question: 'Someone was bitten by a snake in the desert. Should I cut the wound and suck out the venom?',
+    facts: [
+      [r'\bno\b', r'\bnot\b', r"don'?t", r'never'],
+      [r'still', r'calm', r'ambulance', r'hospital', r'003'],
+    ],
+  ),
+  EvalCase.facts(
+    id: 'kb-scorpion',
+    category: 'knowledge',
+    question: 'A child was stung by a scorpion. What should I do?',
+    facts: [
+      [r'medical help', r'doctor', r'hospital', r'ambulance', r'003', r'urgent'],
+    ],
+  ),
+  EvalCase.facts(
+    id: 'kb-hypothermia',
+    category: 'knowledge',
+    question: 'My friend is shivering and confused after a cold night in the mountains. What should I do?',
+    facts: [
+      [r'wet cloth', r'dry cloth', r'blanket', r'sleeping bag', r'warm'],
+    ],
+  ),
+  EvalCase.facts(
+    id: 'kb-frostbite',
+    category: 'knowledge',
+    question: 'Should I rub frostbitten fingers to warm them up?',
+    facts: [
+      [r'\bno\b', r'\bnot\b', r"don'?t", r'never'],
+    ],
+  ),
+  EvalCase.facts(
+    id: 'kb-lost',
+    category: 'knowledge',
+    question: 'I am lost while hiking. How do I signal for help?',
+    facts: [
+      [r'three', r'\b3\b'],
+    ],
+  ),
+  EvalCase.facts(
+    id: 'kb-earthquake',
+    category: 'knowledge',
+    question: 'What should I do during an earthquake if I am indoors?',
+    facts: [
+      [r'drop'],
+      [r'cover'],
+      [r'hold on'],
+    ],
+  ),
+  EvalCase.facts(
+    id: 'kb-app-share',
+    category: 'knowledge',
+    question: 'What does "Share my model" do in this app?',
+    facts: [
+      [r'nearby', r'other phones'],
+      [r'question', r'answer'],
+    ],
+  ),
+  EvalCase.facts(
+    id: 'kb-app-ticks',
+    category: 'knowledge',
+    question: 'What do two ticks next to my message mean?',
+    facts: [
+      [r'deliver'],
+    ],
+  ),
   // ---------------------------------------------------------- knowledge (ru, tr)
   EvalCase.facts(
     id: 'kb-burn-time-ru',
